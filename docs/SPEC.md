@@ -2,6 +2,8 @@
 
 Date: 2026-12-17
 
+Build workflow (skeleton, task split, Noodle): see [DEVELOPMENT.md](DEVELOPMENT.md).
+
 ## Intent
 
 A public website of Flesh and Blood deck journals. Each article follows one hero/deck the author is currently playing and works as both a **logging tool** (games played, results) and a **guide** (the author's findings and reasoning, written as dated entries). The author updates articles from a laptop; readers see changes shortly after.
