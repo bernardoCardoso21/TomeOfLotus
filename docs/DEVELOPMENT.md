@@ -57,6 +57,6 @@ Expected v1 tasks (estimate): card dataset loader; decklist parser and rendering
 - Let Noodle work; review and merge.
 - If agents repeat a mistake, fix the skill or `CLAUDE.md`, not just the code.
 
-## Open item: card image rules
+## Resolved: card image rules
 
-SPEC.md hotlinks card images from the open dataset with a non-affiliation footer. Legend Story Studios' current fan-content rules have **not** been checked. Check before the build depends on images. If they disallow it, the decklist falls back to text plus a FaBrary link; only that part of the spec changes.
+Closed 2026-12-17 by the author: card images are Legend Story Studios marketing assets, widely used by other fan sites. Hotlinking them from the dataset with the non-affiliation footer, as SPEC.md describes, stands.
