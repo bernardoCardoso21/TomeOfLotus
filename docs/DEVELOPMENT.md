@@ -28,12 +28,12 @@ Interview completed; `docs/SPEC.md` written and committed.
 
 ## Step 2: Skeleton (by hand, no Noodle)
 
-- [ ] GitHub repo (none yet) and Astro project (TypeScript, npm)
-- [ ] Short `CLAUDE.md`: content locations, file conventions, run `npm run check` before finishing
-- [ ] Hooks, including a TypeScript check
-- [ ] `npm run check`: tests (Vitest) + type check + build, the single acceptance gate for every PR
-- [ ] GitHub Actions deploy to GitHub Pages on push to `main`
-- [ ] One thin slice end to end: one article folder renders on the public site
+- [x] GitHub repo and Astro project (TypeScript, npm; Astro 6.4 because local Node is 22.17)
+- [x] Short `CLAUDE.md`: content locations, file conventions, run `npm run check` before finishing
+- [x] Hooks: Stop hook runs `astro check` (`.claude/hooks/typecheck.mjs`)
+- [x] `npm run check`: tests (Vitest) + type check + build, the single acceptance gate for every PR
+- [x] GitHub Actions deploy to GitHub Pages on push to `main`
+- [x] One thin slice end to end: one article folder renders on the public site
 - [ ] Deploy it
 
 Structure for parallel agents: card loader, deck parser, stats, journal parsing and each page component in their own small modules with clear interfaces, so tasks touch separate files.
