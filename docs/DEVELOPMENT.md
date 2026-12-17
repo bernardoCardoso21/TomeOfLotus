@@ -34,7 +34,7 @@ Interview completed; `docs/SPEC.md` written and committed.
 - [x] `npm run check`: tests (Vitest) + type check + build, the single acceptance gate for every PR
 - [x] GitHub Actions deploy to GitHub Pages on push to `main`
 - [x] One thin slice end to end: one article folder renders on the public site
-- [ ] Deploy it
+- [x] Deploy it: https://bernardocardoso21.github.io/TomeOfLotus/
 
 Structure for parallel agents: card loader, deck parser, stats, journal parsing and each page component in their own small modules with clear interfaces, so tasks touch separate files.
 
