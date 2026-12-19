@@ -44,6 +44,8 @@ Remaining v1 work into `brain/todos.md`, one plan file per task (goal, files it 
 
 Expected v1 tasks (estimate): card dataset loader; decklist parser and rendering; game log and stats; journal entries and `[[card]]` mentions; home page; styling; Viserai and Aurora content. Most depend on the card loader.
 
+- [x] Done 2026-12-19: 14 v1 tasks plus v2 backlog in [`brain/todos.md`](../brain/todos.md), plan files in `brain/plans/`. Design: [task split design](superpowers/specs/2026-12-18-task-split-design.md). Format is provisional until step 4.
+
 ## Step 4: Turn on Noodle
 
 - [ ] Install; add `.noodle.toml` in supervised mode (author has the file; not yet reviewed here)
