@@ -108,10 +108,10 @@ export function buildJournal(input: JournalInput, cards: CardIndex): Journal;
 
 ## Steps
 
-- [ ] Write `tests/deckFiles.test.ts` against an in-memory fake `DirFs`:
+- [x] Write `tests/deckFiles.test.ts` against an in-memory fake `DirFs`:
   - `returns {} when decks/ is missing`
   - `reads only .txt files keyed by file name`
-- [ ] Write `tests/journal.test.ts`. Use `buildCardIndex` over `tests/fixtures/cards.json`. Deck texts use fixture cards (`1x Viserai, Rune Blood`, `1x Nebula Blade`, `3x Snatch (red)`, `2x Sink Below`) plus a `Fabrary: https://fabrary.net/decks/AAA` line. File `src/content/articles/viserai/article.md`. Tests:
+- [x] Write `tests/journal.test.ts`. Use `buildCardIndex` over `tests/fixtures/cards.json`. Deck texts use fixture cards (`1x Viserai, Rune Blood`, `1x Nebula Blade`, `3x Snatch (red)`, `2x Sink Below`) plus a `Fabrary: https://fabrary.net/decks/AAA` line. File `src/content/articles/viserai/article.md`. Tests:
   - `builds a version introduced in a section`: one section with ```` ```deck v1 ```` and a games block of two games. Expect `versions[0]` to have id `v1`, `sectionId` `entry-2026-12-02`, fabrary URL, `stats.overall` 1-1, and both games to have `deck: 'v1'`.
   - `name falls back to the id without a Name: line`
   - `games go to the latest version introduced before them`: v1 on 12-02, v2 on 12-09, games on 12-02 and 12-16, written in the file newest first. Expect deck ids `v1` and `v2`.
@@ -133,11 +133,11 @@ export function buildJournal(input: JournalInput, cards: CardIndex): Journal;
     - `deck block without id fails`
     - `unclosed block fails`
     - `deck file without FaBrary link fails naming the deck file`
-- [ ] Run `npx vitest run tests/journal.test.ts tests/deckFiles.test.ts`. They fail.
-- [ ] Implement `src/lib/deckFiles.ts` and `src/lib/journal.ts`.
-- [ ] Run the same command. All tests pass.
-- [ ] Run `npm run check`. It passes.
-- [ ] Commit: `feat: journal model for deck versions and games (23 journal)`
+- [x] Run `npx vitest run tests/journal.test.ts tests/deckFiles.test.ts`. They fail.
+- [x] Implement `src/lib/deckFiles.ts` and `src/lib/journal.ts`.
+- [x] Run the same command. All tests pass.
+- [x] Run `npm run check`. It passes.
+- [x] Commit: `feat: journal model for deck versions and games (23 journal)`
 
 ## Acceptance
 

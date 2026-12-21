@@ -30,7 +30,7 @@ Design: `docs/superpowers/specs/2026-12-21-sections-and-deck-versions-design.md`
 20. [x] deck-meta #parallel [[plans/20-deck-meta]] deps: none
 21. [x] game-blocks #parallel [[plans/21-game-blocks]] deps: none
 22. [x] collapsible-sections #parallel [[plans/22-collapsible-sections]] deps: none
-23. [ ] journal #parallel [[plans/23-journal]] deps: 20, 21
+23. [x] journal #parallel [[plans/23-journal]] deps: 20, 21
 24. [ ] journal-html #parallel [[plans/24-journal-html]] deps: 23
 25. [ ] remark-journal #parallel [[plans/25-remark-journal]] deps: 23, 24
 26. [ ] journal-page #sequential [[plans/26-journal-page]] deps: 22, 25
