@@ -161,9 +161,12 @@ Unit tests (Vitest) for: decklist parsing (counts, pitch, sideboard split, ignor
 ## Left to the builder
 
 - Verify first that the pinned dataset release exposes usable image URLs per printing; if not, choose another open image source and note it here.
-
+  - **Done (`v8.2.0`):** every hero has `printings[].image_url` populated (Viserai and Aurora checked). URLs are hotlinked from several hosts (`storage.googleapis.com/fabmaster`, `d2wlb52bya4y8z.cloudfront.net`, `legendstory-production-s3-public.s3.amazonaws.com`). The dataset has one object per name + pitch.
 - Exact hero-name resolution rules (within the "fail on ambiguity" constraint).
+  - **Done (`src/lib/cards.ts`):** young heroes are separate objects whose `types` include `Young` and whose name is the bare short name (`Viserai`, `Aurora`); adult heroes carry a subtitle (`Viserai, Rune Blood`). Rules: (1) an exact full-name match wins unless it is `Young`; (2) else heroes whose name before the first comma equals the input; (3) if those mix `Young` and non-`Young`, keep the non-`Young`; (4) one left resolves, otherwise fail (unknown or ambiguous, listing candidates). A young hero cannot be selected while an adult with the same short name exists.
+  - Consequences: `Viserai` → `Viserai, Rune Blood`. `Aurora` is ambiguous (`Aurora, Shooting Star` and `Aurora, Legacy of Tempest`), so write the full name.
 - Which printing's image to show when a card has several.
+  - **Done:** the first printing with a non-null `image_url` in dataset order. Some first printings are lower-resolution (`…width-450.png`); revisit if that looks poor.
 - Hover-preview implementation (CSS vs small script); tap behaviour on touch devices.
 - Styling, typography, layout specifics.
 - Hosting fallback if GitHub Pages is impractical.

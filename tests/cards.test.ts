@@ -1,0 +1,74 @@
+import { describe, expect, it } from 'vitest';
+import { buildCardIndex, heroShortName } from '../src/lib/cards';
+import raw from './fixtures/cards.json';
+
+const index = buildCardIndex(raw);
+const ctx = 'viserai/deck.txt';
+
+describe('cards', () => {
+  it('pitch "1"/"2"/"3"/"" maps to red/yellow/blue/null', () => {
+    expect(index.find('Snatch', 'red', ctx).pitch).toBe('red');
+    expect(index.find('Snatch', 'yellow', ctx).pitch).toBe('yellow');
+    expect(index.find('Snatch', 'blue', ctx).pitch).toBe('blue');
+    expect(index.find('Nebula Blade', undefined, ctx).pitch).toBeNull();
+  });
+
+  it('find returns the card for an exact pitch', () => {
+    expect(index.find('Snatch', 'yellow', ctx)).toEqual({
+      name: 'Snatch',
+      pitch: 'yellow',
+      types: ['Generic', 'Action', 'Attack'],
+      imageUrl: 'https://example.com/snatch-yellow.webp',
+    });
+  });
+
+  it('find throws naming context and card for an unknown name', () => {
+    expect(() => index.find('Not A Card', undefined, ctx)).toThrow('viserai/deck.txt: unknown card "Not A Card"');
+  });
+
+  it('find throws when pitch is missing and the card has several pitches', () => {
+    expect(() => index.find('Snatch', undefined, ctx)).toThrow(
+      'viserai/deck.txt: "Snatch" exists in several pitches, add (red), (yellow) or (blue)',
+    );
+  });
+
+  it('find without pitch works for a single-pitch card', () => {
+    expect(index.find('Sink Below', undefined, ctx).pitch).toBe('red');
+  });
+
+  it('findAny without pitch returns a card for a multi-pitch name', () => {
+    expect(index.findAny('Snatch', undefined, ctx).name).toBe('Snatch');
+  });
+
+  it('name lookup is case-insensitive', () => {
+    expect(index.find('  sNATCH ', 'blue', ctx).name).toBe('Snatch');
+  });
+
+  it('resolveHero matches short name "Aurora" to "Aurora, Shooting Star"', () => {
+    expect(index.resolveHero('Aurora', ctx).name).toBe('Aurora, Shooting Star');
+  });
+
+  it('resolveHero prefers the adult hero when a young version also matches', () => {
+    expect(index.resolveHero('Viserai', ctx).name).toBe('Viserai, Rune Blood');
+  });
+
+  it('resolveHero throws on two non-young candidates', () => {
+    expect(() => index.resolveHero('Prism', ctx)).toThrow(
+      'viserai/deck.txt: hero "Prism" is ambiguous: Prism, Sculptor of Arc Light, Prism, Awakener of Sol',
+    );
+  });
+
+  it('resolveHero ignores non-hero cards with the same name', () => {
+    expect(index.resolveHero('Kano', ctx).name).toBe('Kano, Dracai of Aether');
+    expect(() => index.resolveHero('Snatch', ctx)).toThrow('viserai/deck.txt: unknown hero "Snatch"');
+  });
+
+  it('imageUrl is null when no printing has an image', () => {
+    expect(index.find('Nebula Blade', undefined, ctx).imageUrl).toBeNull();
+    expect(index.find('Snatch', 'red', ctx).imageUrl).toBe('https://example.com/snatch-red.webp');
+  });
+
+  it('heroShortName strips the subtitle', () => {
+    expect(heroShortName(index.resolveHero('Aurora', ctx))).toBe('Aurora');
+  });
+});
