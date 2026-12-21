@@ -1,10 +1,17 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { dirname } from 'node:path';
-
 export const DATASET_TAG = 'v8.2.0';
 
 const DATASET_URL = `https://raw.githubusercontent.com/the-fab-cube/flesh-and-blood-cards/${DATASET_TAG}/json/english/card.json`;
-const CACHE_PATH = `.cache/cards-${DATASET_TAG}.json`;
+const CACHE_DIR = '.cache';
+const CACHE_PATH = `${CACHE_DIR}/cards-${DATASET_TAG}.json`;
+
+interface Fs {
+  readFile(path: string, encoding: 'utf8'): Promise<string>;
+  writeFile(path: string, data: string): Promise<void>;
+  mkdir(path: string, options: { recursive: true }): Promise<unknown>;
+}
+
+// @types/node is not installed and adding it would edit package.json, so fs is typed locally.
+const loadFs = (): Promise<Fs> => import(/* @vite-ignore */ 'node:fs/promises' as string);
 
 export type Pitch = 'red' | 'yellow' | 'blue';
 
@@ -85,14 +92,15 @@ export function buildCardIndex(raw: unknown[]): CardIndex {
 }
 
 async function readDataset(): Promise<unknown[]> {
+  const fs = await loadFs();
   try {
-    return JSON.parse(await readFile(CACHE_PATH, 'utf8'));
+    return JSON.parse(await fs.readFile(CACHE_PATH, 'utf8'));
   } catch {
     const res = await fetch(DATASET_URL);
     if (!res.ok) throw new Error(`card dataset: ${res.status} fetching ${DATASET_URL}`);
     const text = await res.text();
-    await mkdir(dirname(CACHE_PATH), { recursive: true });
-    await writeFile(CACHE_PATH, text);
+    await fs.mkdir(CACHE_DIR, { recursive: true });
+    await fs.writeFile(CACHE_PATH, text);
     return JSON.parse(text);
   }
 }
