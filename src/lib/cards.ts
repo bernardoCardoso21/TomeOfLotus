@@ -39,9 +39,15 @@ const PITCHES: Record<string, Pitch | null> = { '1': 'red', '2': 'yellow', '3': 
 
 const key = (name: string) => name.trim().toLowerCase();
 
+// The dataset still links these CloudFront distributions, but they no longer resolve in DNS.
+const DEAD_IMAGE_HOSTS = ['d2wlb52bya4y8z.cloudfront.net', 'dhhim4ltzu1pj.cloudfront.net'];
+
+const isLiveImage = (url: string | null | undefined): url is string =>
+  !!url && !DEAD_IMAGE_HOSTS.includes(new URL(url).host);
+
 function toCard(raw: RawCard): Card {
   const pitch = PITCHES[raw.pitch] ?? null;
-  const imageUrl = raw.printings?.find((p) => p.image_url)?.image_url ?? null;
+  const imageUrl = raw.printings?.find((p) => isLiveImage(p.image_url))?.image_url ?? null;
   return { name: raw.name, pitch, types: raw.types, imageUrl };
 }
 

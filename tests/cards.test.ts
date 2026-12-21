@@ -68,6 +68,22 @@ describe('cards', () => {
     expect(index.find('Snatch', 'red', ctx).imageUrl).toBe('https://example.com/snatch-red.webp');
   });
 
+  it('imageUrl skips printings hosted on the defunct CloudFront distributions', () => {
+    const card = (urls: string[]) => ({
+      name: 'Test Card',
+      pitch: '',
+      types: ['Generic', 'Action'],
+      printings: urls.map((image_url) => ({ image_url })),
+    });
+    const live = 'https://storage.googleapis.com/fabmaster/cardfaces/TST001.png';
+    const dead = [
+      'https://d2wlb52bya4y8z.cloudfront.net/media/cards/large/TST001.webp',
+      'https://dhhim4ltzu1pj.cloudfront.net/media/images/TST001.width-450.png',
+    ];
+    expect(buildCardIndex([card([...dead, live])]).find('Test Card', undefined, ctx).imageUrl).toBe(live);
+    expect(buildCardIndex([card(dead)]).find('Test Card', undefined, ctx).imageUrl).toBeNull();
+  });
+
   it('heroShortName strips the subtitle', () => {
     expect(heroShortName(index.resolveHero('Aurora', ctx))).toBe('Aurora');
   });
