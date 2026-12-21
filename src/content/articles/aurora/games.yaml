@@ -1,11 +1,33 @@
-- date: 2026-12-20
+- date: 2026-12-06
   opponent: Oldhim
   order: second
   result: L
   event: Armory
   note: "Placeholder game"
-- date: 2026-12-21
+- date: 2026-12-06
   opponent: Viserai
   order: first
   result: W
   event: Armory
+- date: 2026-12-06
+  opponent: Dash
+  order: first
+  result: W
+  event: Armory
+- date: 2026-12-13
+  opponent: Rhinar
+  order: second
+  result: L
+  event: Practice
+  note: "Placeholder game"
+- date: 2026-12-20
+  opponent: Kano
+  order: first
+  result: W
+  event: Armory
+- date: 2026-12-20
+  opponent: Oldhim
+  order: first
+  result: L
+  event: Armory
+  note: "Placeholder game"
