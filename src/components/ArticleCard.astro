@@ -1,0 +1,30 @@
+---
+import type { WinLoss } from '../lib/stats';
+import { formatShortDate } from '../lib/entries';
+
+interface Props {
+  href: string;
+  title: string;
+  summary: string;
+  heroName: string;
+  heroImage: string | null;
+  overall: WinLoss;
+  lastUpdated: string | null;
+}
+
+const { href, title, summary, heroName, heroImage, overall, lastUpdated } = Astro.props;
+---
+
+<article class="article-card">
+  {heroImage ? (
+    <img class="hero-portrait" src={heroImage} alt={heroName} loading="lazy" />
+  ) : (
+    <div class="hero-placeholder">{heroName}</div>
+  )}
+  <h2><a href={href}>{title}</a></h2>
+  <p class="summary">{summary}</p>
+  <p class="record">
+    {overall.games === 0 ? 'No games yet' : `${overall.wins}-${overall.losses} (${overall.winRate}%)`}
+  </p>
+  {lastUpdated && <p class="updated">updated {formatShortDate(lastUpdated)}</p>}
+</article>
