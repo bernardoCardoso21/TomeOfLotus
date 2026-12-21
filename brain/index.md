@@ -15,6 +15,15 @@
 - [[plans/12-home-page]]
 - [[plans/13-styling]]
 - [[plans/14-launch-content]]
+- [[plans/20-deck-meta]]
+- [[plans/21-game-blocks]]
+- [[plans/22-collapsible-sections]]
+- [[plans/23-journal]]
+- [[plans/24-journal-html]]
+- [[plans/25-remark-journal]]
+- [[plans/26-journal-page]]
+- [[plans/27-journal-content]]
+- [[plans/28-journal-styling]]
 
 ## Principles
 - [[principles]]

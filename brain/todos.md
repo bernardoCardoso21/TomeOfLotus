@@ -1,6 +1,6 @@
 # Todos
 
-<!-- next-id: 20 -->
+<!-- next-id: 29 -->
 
 Read by `adapters/backlog-sync`: `N. [ ] title #mode [[plans/slug]] deps: ...`. Mode: `sequential` tasks edit `package.json`, `astro.config.mjs` or `src/content.config.ts` and run alone; `parallel` tasks may run alongside other ready tasks. Every task's acceptance includes `npm run check` passing.
 
@@ -23,11 +23,27 @@ Read by `adapters/backlog-sync`: `N. [ ] title #mode [[plans/slug]] deps: ...`. 
 
 First Noodle run: 01, 02, 03.
 
+## v1.1: sections and deck versions
+
+Design: `docs/superpowers/specs/2026-12-21-sections-and-deck-versions-design.md`. Plan: `docs/superpowers/plans/2026-12-21-sections-and-deck-versions.md`.
+
+20. [ ] deck-meta #parallel [[plans/20-deck-meta]] deps: none
+21. [ ] game-blocks #parallel [[plans/21-game-blocks]] deps: none
+22. [ ] collapsible-sections #parallel [[plans/22-collapsible-sections]] deps: none
+23. [ ] journal #parallel [[plans/23-journal]] deps: 20, 21
+24. [ ] journal-html #parallel [[plans/24-journal-html]] deps: 23
+25. [ ] remark-journal #parallel [[plans/25-remark-journal]] deps: 23, 24
+26. [ ] journal-page #sequential [[plans/26-journal-page]] deps: 22, 25
+27. [ ] journal-content #parallel [[plans/27-journal-content]] deps: 26
+28. [ ] journal-styling #parallel [[plans/28-journal-styling]] deps: 27
+
+First run: 20, 21, 22.
+
 ## Backlog (v2)
 
 No plan files yet; write one when a task is picked up.
 
-15. [ ] Deck version history (in-since / out-since change lists)
+15. [ ] In/out change lists between deck versions (versions themselves ship in 20-28)
 16. [ ] Charts (record over time, per-opponent)
 17. [ ] Sideboard guides per matchup
 18. [ ] Search and tags
