@@ -35,7 +35,7 @@ export function deckName(text: string): string | null;
 
 ## Steps
 
-- [ ] Write tests in `tests/deck.test.ts`:
+- [x] Write tests in `tests/deck.test.ts`:
   - `fabraryUrl finds a URL on a "Fabrary:" line`: `'Name: X\nFabrary: https://fabrary.net/decks/01ABC_x-y\n1x Snatch (red)'` gives `'https://fabrary.net/decks/01ABC_x-y'`
   - `fabraryUrl finds the URL in a footer sentence`: `'See the full deck @ https://fabrary.net/decks/01ABC?ref=x.'` gives `'https://fabrary.net/decks/01ABC'`
   - `fabraryUrl accepts www`: `https://www.fabrary.net/decks/Q1` gives that URL
@@ -45,11 +45,11 @@ export function deckName(text: string): string | null;
   - `deckName reads the Name: line`: `'Name: Viserai Runechants\r\n'` gives `'Viserai Runechants'`
   - `deckName is null without a Name: line or with an empty one`
   - `parseDeckText ignores a Fabrary: line`
-- [ ] Run `npx vitest run tests/deck.test.ts`. The new tests fail.
-- [ ] Implement both functions in `src/lib/deck.ts`.
-- [ ] Run `npx vitest run tests/deck.test.ts`. All tests pass.
-- [ ] Run `npm run check`. It passes.
-- [ ] Commit: `feat: read FaBrary link and name from deck exports (20 deck-meta)`
+- [x] Run `npx vitest run tests/deck.test.ts`. The new tests fail.
+- [x] Implement both functions in `src/lib/deck.ts`.
+- [x] Run `npx vitest run tests/deck.test.ts`. All tests pass.
+- [x] Run `npm run check`. It passes.
+- [x] Commit: `feat: read FaBrary link and name from deck exports (20 deck-meta)`
 
 ## Acceptance
 

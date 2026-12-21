@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildCardIndex } from '../src/lib/cards';
-import { parseDeckText, resolveDeck } from '../src/lib/deck';
+import { deckName, fabraryUrl, parseDeckText, resolveDeck } from '../src/lib/deck';
 import raw from './fixtures/cards.json';
 
 const cards = buildCardIndex([
@@ -117,5 +117,57 @@ Sideboard
     expect(() => resolve('3x Snatch')).toThrow(
       `${file}: "Snatch" exists in several pitches, add (red), (yellow) or (blue)`,
     );
+  });
+});
+
+describe('deck metadata', () => {
+  const v1 = 'src/content/articles/viserai/decks/v1.txt';
+
+  it('fabraryUrl finds a URL on a "Fabrary:" line', () => {
+    expect(fabraryUrl('Name: X\nFabrary: https://fabrary.net/decks/01ABC_x-y\n1x Snatch (red)', v1)).toBe(
+      'https://fabrary.net/decks/01ABC_x-y',
+    );
+  });
+
+  it('fabraryUrl finds the URL in a footer sentence', () => {
+    expect(fabraryUrl('See the full deck @ https://fabrary.net/decks/01ABC?ref=x.', v1)).toBe(
+      'https://fabrary.net/decks/01ABC',
+    );
+  });
+
+  it('fabraryUrl accepts www', () => {
+    expect(fabraryUrl('https://www.fabrary.net/decks/Q1', v1)).toBe('https://www.fabrary.net/decks/Q1');
+  });
+
+  it('fabraryUrl finds the URL in CRLF text', () => {
+    expect(fabraryUrl('Name: X\r\nFabrary: https://fabrary.net/decks/AB12\r\n1x Snatch (red)\r\n', v1)).toBe(
+      'https://fabrary.net/decks/AB12',
+    );
+  });
+
+  it('fabraryUrl throws naming the file when no link', () => {
+    expect(() => fabraryUrl('Name: X\n1x Snatch (red)', v1)).toThrow(
+      /^src\/content\/articles\/viserai\/decks\/v1\.txt: no FaBrary link/,
+    );
+  });
+
+  it('fabraryUrl ignores non-deck fabrary URLs', () => {
+    expect(() => fabraryUrl('https://fabrary.net/cards/x', v1)).toThrow(/no FaBrary link/);
+  });
+
+  it('deckName reads the Name: line', () => {
+    expect(deckName('Name: Viserai Runechants\r\n')).toBe('Viserai Runechants');
+  });
+
+  it('deckName is null without a Name: line or with an empty one', () => {
+    expect(deckName('Hero: Viserai\n1x Snatch (red)')).toBeNull();
+    expect(deckName('Name:   \nHero: Viserai')).toBeNull();
+  });
+
+  it('parseDeckText ignores a Fabrary: line', () => {
+    expect(parseDeckText('Fabrary: https://fabrary.net/decks/01ABC\n1x Snatch (red)')).toEqual({
+      main: [{ count: 1, name: 'Snatch', pitch: 'red' }],
+      sideboard: [],
+    });
   });
 });

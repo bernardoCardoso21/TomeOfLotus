@@ -47,7 +47,21 @@ export function parseDeckText(text: string): { main: DeckLine[]; sideboard: Deck
   return { main, sideboard };
 }
 
-const emptySection = (): DeckSection => ({ red: [], yellow: [], blue: [], none: [], count: 0 });
+const FABRARY_URL = /https:\/\/(?:www\.)?fabrary\.net\/decks\/[A-Za-z0-9_-]+/;
+
+export function fabraryUrl(text: string, file: string): string {
+  const match = FABRARY_URL.exec(text);
+  if (!match) throw new Error(`${file}: no FaBrary link; add a line "Fabrary: https://fabrary.net/decks/..."`);
+  return match[0];
+}
+
+export function deckName(text: string): string | null {
+  const match = /^name:(.*)$/im.exec(text);
+  const name = match?.[1].trim();
+  return name ? name : null;
+}
+
+const emptySection =(): DeckSection => ({ red: [], yellow: [], blue: [], none: [], count: 0 });
 
 const isEquipment = (card: Card) => card.types.includes('Equipment') || card.types.includes('Weapon');
 
