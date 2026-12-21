@@ -19,7 +19,7 @@ Read by `adapters/backlog-sync`: `N. [ ] title #mode [[plans/slug]] deps: ...`. 
 11. [x] article-page #sequential [[plans/11-article-page]] deps: 06, 07, 08, 09, 10
 12. [x] home-page #parallel [[plans/12-home-page]] deps: 01, 02, 03, 04
 13. [x] styling #sequential [[plans/13-styling]] deps: 11, 12
-14. [ ] launch-content #parallel [[plans/14-launch-content]] deps: 04, 05, 06
+14. [x] launch-content #parallel [[plans/14-launch-content]] deps: 04, 05, 06
 
 First Noodle run: 01, 02, 03.
 

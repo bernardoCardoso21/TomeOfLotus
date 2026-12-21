@@ -37,6 +37,7 @@
 
 ## Other
 - [[astro-markdown-pipeline]]
+- [[hero-name-ambiguity]]
 - [[noodle-on-windows]]
 - [[principles]]
 - [[todos]]

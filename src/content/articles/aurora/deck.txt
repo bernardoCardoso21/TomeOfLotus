@@ -1,0 +1,24 @@
+Name: Aurora Placeholder
+Hero: Aurora, Shooting Star
+Format: Classic Constructed
+
+Arena cards
+1x Aurora, Shooting Star
+1x Star Fall
+1x Arcanite Skullcap
+1x Fyendal's Spring Tunic
+1x Lightning Greaves
+
+Deck cards
+3x Ball Lightning (red)
+3x Lightning Surge (red)
+3x Static Shock (red)
+3x Arc Lightning
+3x Electrify (yellow)
+3x Flash (blue)
+3x Lightning Press (blue)
+3x Sink Below (blue)
+
+Sideboard
+2x Gone in a Flash
+2x Fate Foreseen (blue)

@@ -1,0 +1,25 @@
+Name: Viserai Placeholder
+Hero: Viserai, Rune Blood
+Format: Classic Constructed
+
+Arena cards
+1x Viserai, Rune Blood
+1x Nebula Blade
+1x Grasp of the Arknight
+1x Aether Ironweave
+1x Spellbound Creepers
+1x Nullrune Hood
+
+Deck cards
+3x Read the Runes (red)
+3x Rune Flash (red)
+3x Consuming Volition (red)
+3x Mauvrion Skies (yellow)
+3x Shrill of Skullform (yellow)
+3x Oath of the Arknight (blue)
+3x Bloodspill Invocation (blue)
+3x Sink Below (blue)
+
+Sideboard
+2x Vexing Malice (red)
+2x Fate Foreseen (blue)
