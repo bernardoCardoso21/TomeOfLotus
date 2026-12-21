@@ -6,7 +6,7 @@ Read by `adapters/backlog-sync`: `N. [ ] title #mode [[plans/slug]] deps: ...`. 
 
 ## v1
 
-01. [ ] card-loader #parallel [[plans/01-card-loader]] deps: none
+01. [x] card-loader #parallel [[plans/01-card-loader]] deps: none
 02. [ ] stats #parallel [[plans/02-stats]] deps: none
 03. [ ] entries #parallel [[plans/03-entries]] deps: none
 04. [ ] games #sequential [[plans/04-games]] deps: 01

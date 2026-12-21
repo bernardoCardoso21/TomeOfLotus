@@ -1,0 +1,80 @@
+[
+  {
+    "name": "Snatch",
+    "pitch": "1",
+    "types": ["Generic", "Action", "Attack"],
+    "printings": [{ "image_url": null }, { "image_url": "https://example.com/snatch-red.webp" }]
+  },
+  {
+    "name": "Snatch",
+    "pitch": "2",
+    "types": ["Generic", "Action", "Attack"],
+    "printings": [{ "image_url": "https://example.com/snatch-yellow.webp" }]
+  },
+  {
+    "name": "Snatch",
+    "pitch": "3",
+    "types": ["Generic", "Action", "Attack"],
+    "printings": [{ "image_url": "https://example.com/snatch-blue.webp" }]
+  },
+  {
+    "name": "Sink Below",
+    "pitch": "1",
+    "types": ["Generic", "Defense Reaction"],
+    "printings": [{ "image_url": "https://example.com/sink-below.webp" }]
+  },
+  {
+    "name": "Nebula Blade",
+    "pitch": "",
+    "types": ["Runeblade", "Weapon", "Sword"],
+    "printings": [{ "image_url": null }, { "image_url": null }]
+  },
+  {
+    "name": "Viserai",
+    "pitch": "",
+    "types": ["Runeblade", "Hero", "Young"],
+    "printings": [{ "image_url": "https://example.com/viserai-young.webp" }]
+  },
+  {
+    "name": "Viserai, Rune Blood",
+    "pitch": "",
+    "types": ["Runeblade", "Hero"],
+    "printings": [{ "image_url": "https://example.com/viserai.webp" }]
+  },
+  {
+    "name": "Aurora",
+    "pitch": "",
+    "types": ["Elemental", "Runeblade", "Hero", "Young"],
+    "printings": [{ "image_url": "https://example.com/aurora-young.webp" }]
+  },
+  {
+    "name": "Aurora, Shooting Star",
+    "pitch": "",
+    "types": ["Elemental", "Runeblade", "Hero"],
+    "printings": [{ "image_url": "https://example.com/aurora.webp" }]
+  },
+  {
+    "name": "Prism, Sculptor of Arc Light",
+    "pitch": "",
+    "types": ["Light", "Illusionist", "Hero"],
+    "printings": [{ "image_url": "https://example.com/prism-1.webp" }]
+  },
+  {
+    "name": "Prism, Awakener of Sol",
+    "pitch": "",
+    "types": ["Light", "Illusionist", "Hero"],
+    "printings": [{ "image_url": "https://example.com/prism-2.webp" }]
+  },
+  {
+    "name": "Kano",
+    "pitch": "",
+    "types": ["Wizard", "Action"],
+    "printings": [{ "image_url": null }]
+  },
+  {
+    "name": "Kano, Dracai of Aether",
+    "pitch": "",
+    "types": ["Wizard", "Hero"],
+    "printings": [{ "image_url": "https://example.com/kano.webp" }]
+  }
+]
