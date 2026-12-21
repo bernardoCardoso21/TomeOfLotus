@@ -6,6 +6,9 @@ The local build is v0.1.5 plus three fixes (it still reports `v0.1.5`):
 
 1. Watcher overflow (`fsnotify: queue or buffer overflow` right after the first schedule): upstream issue poteto/noodle#25, fix from fork `il00k/noodle` commit `0280cb7`.
 2. Sessions never exit: Noodle runs `claude --input-format stream-json` and never closes stdin, so every agent hangs after its turn. Local patch in `dispatcher/claude_controller.go`: close stdin when a turn ends with nothing queued, except after an interrupt (steering sends a message right after). Not reported upstream.
+3. Post-merge reinstall: Noodle ran `npm ci` in the root checkout after every merge, which left `node_modules` half-installed. Local patch in `worktree/commands_merge.go`: reinstall only when a root dependency file (`package.json`, lockfiles) changed, and surface install failures as merge warnings.
+
+The patched source is the `fix/close-stdin-after-turn` branch of a local clone of `il00k/noodle`; rebuild needs Go and pnpm (UI is embedded).
 
 Behaviours to expect:
 
