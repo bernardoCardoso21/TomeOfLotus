@@ -1,0 +1,70 @@
+import type { Heading, Html, Root, RootContent } from 'mdast';
+import type { VFile } from 'vfile';
+import { formatLongDate, parseEntries, type Entry } from './entries';
+
+const escapeHtml = (s: string) =>
+  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+const isArticle = (path: string) => path.replace(/\\/g, '/').includes('/src/content/articles/');
+
+function plainText(node: RootContent): string {
+  if ('value' in node && typeof node.value === 'string') return node.value;
+  if ('children' in node) return (node.children as RootContent[]).map(plainText).join('');
+  return '';
+}
+
+function rewriteHeading(heading: Heading, entry: Entry): void {
+  heading.children = [{ type: 'text', value: formatLongDate(entry.date) }];
+  if (entry.subtitle) {
+    heading.children.push({
+      type: 'html',
+      value: `<span class="entry-subtitle">${escapeHtml(entry.subtitle)}</span>`,
+    } satisfies Html);
+  }
+  const data = (heading.data ?? {}) as { hProperties?: Record<string, unknown> };
+  heading.data = { ...data, hProperties: { ...data.hProperties, id: entry.id } } as Heading['data'];
+}
+
+export function remarkEntries(): (tree: Root, file: VFile) => void {
+  return (tree, file) => {
+    if (!file.path || !isArticle(file.path)) return;
+    const entries = parseEntries(String(file.value), file.path);
+
+    const preamble: RootContent[] = [];
+    const sections: { heading: Heading; nodes: RootContent[] }[] = [];
+    for (const node of tree.children) {
+      if (node.type === 'heading' && node.depth === 2) {
+        sections.push({ heading: node, nodes: [node] });
+      } else {
+        (sections.at(-1)?.nodes ?? preamble).push(node);
+      }
+    }
+    if (sections.length !== entries.length) {
+      throw new Error(
+        `${file.path}: found ${sections.length} level-2 headings but ${entries.length} dated entries; use ### for headings inside an entry`,
+      );
+    }
+
+    const seen = new Map<string, number>();
+    const ordered = sections.map((section) => {
+      const date = plainText(section.heading).trim().slice(0, 10);
+      const n = (seen.get(date) ?? 0) + 1;
+      seen.set(date, n);
+      const id = n === 1 ? `entry-${date}` : `entry-${date}-${n}`;
+      const index = entries.findIndex((e) => e.id === id);
+      if (index === -1) throw new Error(`${file.path}: no dated entry matches heading "${plainText(section.heading)}"`);
+      rewriteHeading(section.heading, entries[index]);
+      return { index, nodes: section.nodes };
+    });
+    ordered.sort((a, b) => a.index - b.index);
+
+    tree.children = [
+      ...preamble,
+      ...ordered.flatMap(({ nodes }) => [
+        { type: 'html', value: '<article class="entry">' } satisfies Html,
+        ...nodes,
+        { type: 'html', value: '</article>' } satisfies Html,
+      ]),
+    ];
+  };
+}

@@ -15,7 +15,7 @@ Read by `adapters/backlog-sync`: `N. [ ] title #mode [[plans/slug]] deps: ...`. 
 07. [x] deck-list #parallel [[plans/07-deck-list]] deps: 05
 08. [x] game-log #parallel [[plans/08-game-log]] deps: 04
 09. [x] stats-header #parallel [[plans/09-stats-header]] deps: 01, 02, 04
-10. [ ] journal-plugin #parallel [[plans/10-journal-plugin]] deps: 03
+10. [x] journal-plugin #parallel [[plans/10-journal-plugin]] deps: 03
 11. [ ] article-page #sequential [[plans/11-article-page]] deps: 06, 07, 08, 09, 10
 12. [ ] home-page #parallel [[plans/12-home-page]] deps: 01, 02, 03, 04
 13. [ ] styling #sequential [[plans/13-styling]] deps: 11, 12
