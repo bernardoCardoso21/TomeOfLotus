@@ -7,7 +7,7 @@ The two v1 articles, Viserai and Aurora, each a complete folder that passes vali
 ## Files
 
 - Modify `src/content/articles/viserai/article.md`
-- Create `src/content/articles/viserai/games.yaml`, `src/content/articles/viserai/deck.txt`
+- Fill `src/content/articles/viserai/games.yaml`, `src/content/articles/viserai/deck.txt` (created empty by task 11 so the page builds)
 - Create `src/content/articles/aurora/article.md`, `games.yaml`, `deck.txt`
 
 ## Depends on

@@ -36,6 +36,7 @@
 - [[principles/subtract-before-you-add]]
 
 ## Other
+- [[astro-markdown-pipeline]]
 - [[noodle-on-windows]]
 - [[principles]]
 - [[todos]]

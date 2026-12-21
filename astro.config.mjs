@@ -1,7 +1,14 @@
 import { defineConfig } from 'astro/config';
+import { loadCardIndex } from './src/lib/cards';
+import { remarkCardMentions } from './src/lib/remarkCardMentions';
+import { remarkEntries } from './src/lib/remarkEntries';
+
+// Preloaded here: the module runner that loaded this config is closed before markdown renders.
+const cards = await loadCardIndex();
 
 export default defineConfig({
   site: 'https://bernardocardoso21.github.io',
   base: '/TomeOfLotus',
   trailingSlash: 'always',
+  markdown: { remarkPlugins: [[remarkCardMentions, { cards }], remarkEntries] },
 });
