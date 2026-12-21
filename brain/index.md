@@ -36,6 +36,7 @@
 - [[principles/subtract-before-you-add]]
 
 ## Other
+- [[noodle-on-windows]]
 - [[principles]]
 - [[todos]]
 
