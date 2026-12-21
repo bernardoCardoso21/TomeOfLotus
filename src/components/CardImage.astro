@@ -1,0 +1,19 @@
+---
+import type { Card } from '../lib/cards';
+
+interface Props {
+  card: Card;
+  count?: number;
+}
+
+const { card, count } = Astro.props;
+---
+
+<figure class="card">
+  {card.imageUrl ? (
+    <img src={card.imageUrl} alt={card.name} loading="lazy" />
+  ) : (
+    <div class="card-placeholder">{card.name}</div>
+  )}
+  {count !== undefined && <figcaption class="card-count">×{count}</figcaption>}
+</figure>
