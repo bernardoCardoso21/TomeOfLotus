@@ -86,7 +86,7 @@ Record format everywhere: `fmt(r)` = `${wins}-${losses}`, plus ` (${winRate}%)` 
 
 ## Steps
 
-- [ ] Write `tests/journalHtml.test.ts` with hand-built `DeckVersion` and `JournalGame` values (no card index needed):
+- [x] Write `tests/journalHtml.test.ts` with hand-built `DeckVersion` and `JournalGame` values (no card index needed):
   - `version block shows name, record line and FaBrary link`: 3 games (2 W first, 1 L second) gives `Record 2-1 (67%) · Going first 2-0 (100%) · Going second 0-1 (0%)` and `href="https://fabrary.net/decks/AAA"`
   - `version with no games says No games yet and has no opponents list`
   - `decklist is inside a closed details`: `<details class="deck-version__list">` with no `open`, and the card grid comes after `<summary>Decklist and matchups</summary>`
@@ -96,11 +96,11 @@ Record format everywhere: `fmt(r)` = `${wins}-${losses}`, plus ` (${winRate}%)` 
   - `date column appears only when a date differs from the section`
   - `games table shows 1st/2nd, deck id and subtotal`
   - `escapes names, notes and events`: `note: '<script>'` and `name: 'A & B'` appear as `&lt;script&gt;` and `A &amp; B`
-- [ ] Run `npx vitest run tests/journalHtml.test.ts`. It fails.
-- [ ] Implement `src/lib/journalHtml.ts`.
-- [ ] Run the same command. All tests pass.
-- [ ] Run `npm run check`. It passes.
-- [ ] Commit: `feat: HTML for deck version blocks and games tables (24 journal-html)`
+- [x] Run `npx vitest run tests/journalHtml.test.ts`. It fails.
+- [x] Implement `src/lib/journalHtml.ts`.
+- [x] Run the same command. All tests pass.
+- [x] Run `npm run check`. It passes.
+- [x] Commit: `feat: HTML for deck version blocks and games tables (24 journal-html)`
 
 ## Acceptance
 
