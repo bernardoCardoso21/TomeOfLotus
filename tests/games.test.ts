@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildCardIndex } from '../src/lib/cards';
-import { parseGames } from '../src/lib/games';
+import { parseGameBlock, parseGames } from '../src/lib/games';
 import raw from './fixtures/cards.json';
 
 const cards = buildCardIndex(raw);
@@ -79,5 +79,44 @@ describe('games', () => {
   it('unknown keys fail', () => {
     const text = `- { date: 2026-12-17, opponent: Kano, order: first, result: W, deck: x }`;
     expect(() => parse(text)).toThrow(`${file}: game 1: unknown key "deck"`);
+  });
+});
+
+describe('parseGameBlock', () => {
+  const context = 'src/content/articles/viserai/article.md: section "## 2026-12-02 | First Armory"';
+  const block = (text: string) => parseGameBlock(text, context, cards, '2026-12-02');
+
+  it('date defaults to the section date', () => {
+    expect(block('- { opponent: Kano, order: first, result: W }')).toEqual([
+      { date: '2026-12-02', opponent: 'Kano', order: 'first', result: 'W' },
+    ]);
+  });
+
+  it('explicit date wins', () => {
+    expect(block('- { date: 2026-12-03, opponent: Kano, order: first, result: W }')[0].date).toBe('2026-12-03');
+  });
+
+  it('deck key is kept', () => {
+    expect(block('- { opponent: Kano, order: first, result: W, deck: v2 }')[0].deck).toBe('v2');
+  });
+
+  it('deck must be a version id', () => {
+    expect(() => block('- { opponent: Kano, order: first, result: W, deck: "V 2" }')).toThrow(
+      /game 1: deck must be a version id/,
+    );
+  });
+
+  it('unknown key fails naming context and game number', () => {
+    expect(() => block('- { opponent: Kano, order: first, result: W, foo: 1 }')).toThrow(
+      /^src\/content\/articles\/viserai\/article\.md: section .*: game 1: unknown key "foo"/,
+    );
+  });
+
+  it('empty block returns []', () => {
+    expect(block('')).toEqual([]);
+  });
+
+  it('bad result fails', () => {
+    expect(() => block('- { opponent: Kano, order: first, result: D }')).toThrow(/game 1: result must be "W" or "L"/);
   });
 });
