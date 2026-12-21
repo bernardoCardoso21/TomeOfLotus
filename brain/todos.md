@@ -5,7 +5,7 @@ Format is provisional until Noodle is installed (DEVELOPMENT.md step 4). Mode: `
 ## v1
 
 - [ ] 01 card-loader · parallel · deps: none · [plan](plans/01-card-loader.md)
-- [ ] 02 stats · parallel · deps: none · [plan](plans/02-stats.md)
+- [x] 02 stats · parallel · deps: none · [plan](plans/02-stats.md)
 - [ ] 03 entries · parallel · deps: none · [plan](plans/03-entries.md)
 - [ ] 04 games · sequential · deps: 01 · [plan](plans/04-games.md)
 - [ ] 05 deck-parser · parallel · deps: 01 · [plan](plans/05-deck-parser.md)
