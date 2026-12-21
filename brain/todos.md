@@ -10,7 +10,7 @@ Read by `adapters/backlog-sync`: `N. [ ] title #mode [[plans/slug]] deps: ...`. 
 02. [x] stats #parallel [[plans/02-stats]] deps: none
 03. [x] entries #parallel [[plans/03-entries]] deps: none
 04. [x] games #sequential [[plans/04-games]] deps: 01
-05. [ ] deck-parser #parallel [[plans/05-deck-parser]] deps: 01
+05. [x] deck-parser #parallel [[plans/05-deck-parser]] deps: 01
 06. [ ] card-mentions #parallel [[plans/06-card-mentions]] deps: 01
 07. [ ] deck-list #parallel [[plans/07-deck-list]] deps: 05
 08. [ ] game-log #parallel [[plans/08-game-log]] deps: 04
