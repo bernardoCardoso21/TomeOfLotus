@@ -1,0 +1,20 @@
+mode = "supervised"
+
+[routing.defaults]
+provider = "claude"
+model = "claude-opus-5-5"
+
+[concurrency]
+max_concurrency = 1
+
+[skills]
+paths = [".agents/skills"]
+
+[adapters.backlog]
+skill = "backlog"
+
+[adapters.backlog.scripts]
+sync = "NOODLE_TODOS_FILE=brain/todos.md adapters/backlog-sync"
+add = "NOODLE_TODOS_FILE=brain/todos.md adapters/backlog-add"
+done = "NOODLE_TODOS_FILE=brain/todos.md adapters/backlog-done"
+edit = "NOODLE_TODOS_FILE=brain/todos.md adapters/backlog-edit"

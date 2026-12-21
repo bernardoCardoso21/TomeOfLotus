@@ -1,23 +1,25 @@
 # Todos
 
-Format is provisional until Noodle is installed (DEVELOPMENT.md step 4). Mode: `sequential` tasks edit `package.json`, `astro.config.mjs` or `src/content.config.ts` and run alone; `parallel` tasks may run alongside other ready tasks. Every task's acceptance includes `npm run check` passing.
+<!-- next-id: 20 -->
+
+Read by `adapters/backlog-sync`: `N. [ ] title #mode [[plans/slug]] deps: ...`. Mode: `sequential` tasks edit `package.json`, `astro.config.mjs` or `src/content.config.ts` and run alone; `parallel` tasks may run alongside other ready tasks. Every task's acceptance includes `npm run check` passing.
 
 ## v1
 
-- [ ] 01 card-loader · parallel · deps: none · [plan](plans/01-card-loader.md)
-- [ ] 02 stats · parallel · deps: none · [plan](plans/02-stats.md)
-- [ ] 03 entries · parallel · deps: none · [plan](plans/03-entries.md)
-- [ ] 04 games · sequential · deps: 01 · [plan](plans/04-games.md)
-- [ ] 05 deck-parser · parallel · deps: 01 · [plan](plans/05-deck-parser.md)
-- [ ] 06 card-mentions · parallel · deps: 01 · [plan](plans/06-card-mentions.md)
-- [ ] 07 deck-list · parallel · deps: 05 · [plan](plans/07-deck-list.md)
-- [ ] 08 game-log · parallel · deps: 04 · [plan](plans/08-game-log.md)
-- [ ] 09 stats-header · parallel · deps: 01, 02, 04 · [plan](plans/09-stats-header.md)
-- [ ] 10 journal-plugin · parallel · deps: 03 · [plan](plans/10-journal-plugin.md)
-- [ ] 11 article-page · sequential · deps: 06, 07, 08, 09, 10 · [plan](plans/11-article-page.md)
-- [ ] 12 home-page · parallel · deps: 01, 02, 03, 04 · [plan](plans/12-home-page.md)
-- [ ] 13 styling · sequential · deps: 11, 12 · [plan](plans/13-styling.md)
-- [ ] 14 launch-content · parallel · deps: 04, 05, 06 · [plan](plans/14-launch-content.md)
+01. [ ] card-loader #parallel [[plans/01-card-loader]] deps: none
+02. [ ] stats #parallel [[plans/02-stats]] deps: none
+03. [ ] entries #parallel [[plans/03-entries]] deps: none
+04. [ ] games #sequential [[plans/04-games]] deps: 01
+05. [ ] deck-parser #parallel [[plans/05-deck-parser]] deps: 01
+06. [ ] card-mentions #parallel [[plans/06-card-mentions]] deps: 01
+07. [ ] deck-list #parallel [[plans/07-deck-list]] deps: 05
+08. [ ] game-log #parallel [[plans/08-game-log]] deps: 04
+09. [ ] stats-header #parallel [[plans/09-stats-header]] deps: 01, 02, 04
+10. [ ] journal-plugin #parallel [[plans/10-journal-plugin]] deps: 03
+11. [ ] article-page #sequential [[plans/11-article-page]] deps: 06, 07, 08, 09, 10
+12. [ ] home-page #parallel [[plans/12-home-page]] deps: 01, 02, 03, 04
+13. [ ] styling #sequential [[plans/13-styling]] deps: 11, 12
+14. [ ] launch-content #parallel [[plans/14-launch-content]] deps: 04, 05, 06
 
 First Noodle run: 01, 02, 03.
 
@@ -25,8 +27,8 @@ First Noodle run: 01, 02, 03.
 
 No plan files yet; write one when a task is picked up.
 
-- [ ] Deck version history (in-since / out-since change lists)
-- [ ] Charts (record over time, per-opponent)
-- [ ] Sideboard guides per matchup
-- [ ] Search and tags
-- [ ] RSS feed
+15. [ ] Deck version history (in-since / out-since change lists)
+16. [ ] Charts (record over time, per-opponent)
+17. [ ] Sideboard guides per matchup
+18. [ ] Search and tags
+19. [ ] RSS feed

@@ -20,3 +20,12 @@ Static Astro site of Flesh and Blood deck journals. Spec: `docs/SPEC.md`. Workfl
 ## Before finishing
 
 Run `npm run check` (tests + `astro check` + build). It must pass. A Stop hook also runs the type check.
+
+# Brain
+
+The `brain/` directory is an Obsidian vault — persistent memory across sessions.
+
+- **Read first.** Read brain files relevant to your task before acting.
+- **Write** after mistakes, corrections, or notable codebase learnings.
+- **Structure:** One topic per file. Directories with `[[wikilink]]` indexes — no inlined content.
+- **Maintain:** Delete outdated notes and stale artifacts.
