@@ -29,7 +29,21 @@ describe('remarkEntries', () => {
     expect(html.indexOf('Newer entry.')).toBeGreaterThan(-1);
     expect(html.indexOf('Newer entry.')).toBeLessThan(html.indexOf('Older entry.'));
     expect(html.indexOf('Sub section.')).toBeLessThan(html.indexOf('Older entry.'));
-    expect(html.match(/<article class="entry">/g)).toHaveLength(2);
+    expect(html.match(/<details class="entry"/g)).toHaveLength(2);
+  });
+
+  it('newest section is open, older ones closed', async () => {
+    const html = await render(journal);
+    expect(html.match(/<details class="entry" open>/g)).toHaveLength(1);
+    expect(html.indexOf('<details class="entry" open>')).toBeLessThan(html.indexOf('Newer entry.'));
+    const second = html.indexOf('<details class="entry">');
+    expect(second).toBeGreaterThan(html.indexOf('Newer entry.'));
+    expect(second).toBeLessThan(html.indexOf('Older entry.'));
+  });
+
+  it('heading sits inside summary', async () => {
+    const html = await render(journal);
+    expect(html).toMatch(/<summary>\s*<h2 id="entry-2026-12-17">[\s\S]*?<\/h2>\s*<\/summary>/);
   });
 
   it('heading text is "Wednesday 16 December 2026"', async () => {

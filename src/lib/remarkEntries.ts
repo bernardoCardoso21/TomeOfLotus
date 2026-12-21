@@ -60,10 +60,13 @@ export function remarkEntries(): (tree: Root, file: VFile) => void {
 
     tree.children = [
       ...preamble,
-      ...ordered.flatMap(({ nodes }) => [
-        { type: 'html', value: '<article class="entry">' } satisfies Html,
-        ...nodes,
-        { type: 'html', value: '</article>' } satisfies Html,
+      ...ordered.flatMap(({ nodes: [heading, ...body] }, i) => [
+        { type: 'html', value: i === 0 ? '<details class="entry" open>' : '<details class="entry">' } satisfies Html,
+        { type: 'html', value: '<summary>' } satisfies Html,
+        heading,
+        { type: 'html', value: '</summary>' } satisfies Html,
+        ...body,
+        { type: 'html', value: '</details>' } satisfies Html,
       ]),
     ];
   };
