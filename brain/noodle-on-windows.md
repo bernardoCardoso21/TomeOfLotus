@@ -19,3 +19,4 @@ Behaviours to expect:
 - After merging a task that changes `package-lock.json`, Noodle runs `npm ci` in the root checkout. Do not run npm there at the same time: two installs on Windows leave `node_modules` half-deleted (`ENOTEMPTY`, no `.bin/astro`). Recover with `rm -rf node_modules && npm ci` once nothing else is running npm.
 - The scheduler runs in the root checkout with the project Stop hook, so a failing type check makes it try to fix things there (it ran `npm install`).
 - Vitest also picks up test files inside `.worktrees/`, so test counts in the root are inflated while task worktrees exist.
+- In the agent Bash tool, `\n` inside a quoted heredoc fed to `python -` reached Python as a real newline, breaking JS string literals in the edited file. Use the Edit tool for multi-line source edits that contain `\n`.
