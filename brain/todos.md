@@ -50,7 +50,7 @@ Design: `docs/superpowers/specs/2026-12-22-v2-backlog-design.md`. Plan: `docs/su
 33. [x] section-tags #sequential [[plans/33-section-tags]] deps: none
 34. [x] section-index #parallel [[plans/34-section-index]] deps: 33
 35. [x] tag-pages #parallel [[plans/35-tag-pages]] deps: 34
-36. [ ] rss #parallel [[plans/36-rss]] deps: 35
+36. [x] rss #parallel [[plans/36-rss]] deps: 35
 37. [ ] search #parallel [[plans/37-search]] deps: 36
 38. [ ] v2-content #parallel [[plans/38-v2-content]] deps: 32, 37
 
