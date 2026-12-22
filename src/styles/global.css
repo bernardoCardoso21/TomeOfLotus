@@ -552,7 +552,8 @@ main {
   border-radius: 999px;
 }
 
-.deck-block h4 {
+.deck-block h4,
+.deck-version__sideboard h4 {
   margin: 0 0 0.5rem;
   color: var(--muted);
   font-size: 0.8rem;
@@ -568,7 +569,8 @@ main {
   margin-bottom: 1rem;
 }
 
-.games-block {
+.games-block,
+.sideboard-block {
   margin: 1.5rem 0;
   font-family: var(--sans);
   font-size: 1rem;
@@ -581,7 +583,8 @@ main {
   border-radius: var(--radius);
 }
 
-.games-table {
+.games-table,
+.sideboard-table {
   width: 100%;
   border-collapse: collapse;
   font-size: 0.925rem;
@@ -589,14 +592,17 @@ main {
 }
 
 .games-table th,
-.games-table td {
+.games-table td,
+.sideboard-table th,
+.sideboard-table td {
   padding: 0.5rem 0.75rem;
   text-align: left;
   vertical-align: top;
   border-bottom: 1px solid var(--border);
 }
 
-.games-table th {
+.games-table th,
+.sideboard-table th {
   background: var(--surface);
   color: var(--muted);
   font-size: 0.8rem;
@@ -606,20 +612,24 @@ main {
   white-space: nowrap;
 }
 
-.games-table td {
+.games-table td,
+.sideboard-table td {
   white-space: nowrap;
 }
 
-.games-table td:nth-last-child(2) {
+.games-table td:nth-last-child(2),
+.sideboard-table td:nth-last-child(2) {
   min-width: 14rem;
   white-space: normal;
 }
 
-.games-table tbody tr:last-child td {
+.games-table tbody tr:last-child td,
+.sideboard-table tbody tr:last-child td {
   border-bottom: none;
 }
 
-.games-table tbody tr:nth-child(even) {
+.games-table tbody tr:nth-child(even),
+.sideboard-table tbody tr:nth-child(even) {
   background: rgb(255 255 255 / 0.02);
 }
 
@@ -633,6 +643,10 @@ main {
 
 .deck-block {
   margin-top: 1rem;
+}
+
+.deck-version__sideboard .sideboard-block {
+  margin: 0 0 1rem;
 }
 
 .card {

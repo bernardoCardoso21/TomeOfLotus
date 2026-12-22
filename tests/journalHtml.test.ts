@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { Card } from '../src/lib/cards';
 import type { Deck, DeckSection } from '../src/lib/deck';
 import type { DeckVersion, JournalGame } from '../src/lib/journal';
-import { gamesTableHtml, versionHtml } from '../src/lib/journalHtml';
+import { gamesTableHtml, sideboardTableHtml, versionHtml } from '../src/lib/journalHtml';
+import type { SideboardGuide } from '../src/lib/sideboard';
 import { computeStats } from '../src/lib/stats';
 
 const card = (name: string, imageUrl: string | null = `https://img.test/${name}.png`, pitch: Card['pitch'] = null): Card => ({
@@ -216,5 +217,56 @@ describe('versionHtml changes', () => {
   it('escapes names in changes', () => {
     const html = versionHtml(next(withMain([[1, card('A & B', null, 'red')]])), prev(withMain([])));
     expect(html).toContain('+1 A &amp; B (red)');
+  });
+});
+
+const guide = (overrides: Partial<SideboardGuide> = {}): SideboardGuide => ({
+  opponent: 'Briar',
+  in: [
+    { count: 2, card: card('Arcanic Crackle', null, 'red') },
+    { count: 1, card: card('Fate Foreseen', null, 'red') },
+  ],
+  out: [{ count: 3, card: card('Sink Below', null, 'red') }],
+  deck: 'v1',
+  date: '2026-12-02',
+  ...overrides,
+});
+
+describe('sideboardTableHtml', () => {
+  it('sideboard table lists in and out lines', () => {
+    const html = sideboardTableHtml([guide()]);
+    expect(html).toContain('<div class="sideboard-block">');
+    expect(html).toContain('<table class="sideboard-table">');
+    expect(html).toContain('<td>Briar</td>');
+    expect(html).toContain('2x Arcanic Crackle (red)<br>1x Fate Foreseen (red)');
+    expect(html).toContain('<td>3x Sink Below (red)</td>');
+    expect(html).toContain('<td>v1</td>');
+  });
+
+  it('sideboard table escapes notes', () => {
+    const html = sideboardTableHtml([guide({ note: '<b>fast</b> & "loud"' })]);
+    expect(html).toContain('&lt;b&gt;fast&lt;/b&gt; &amp; &quot;loud&quot;');
+    expect(html).not.toContain('<b>fast</b>');
+  });
+});
+
+describe('versionHtml sideboard guide', () => {
+  it('version block lists its sideboard guide inside the details', () => {
+    const html = versionHtml(version([game()], { sideboardGuide: [guide()] }));
+    const details = html.indexOf('<details class="deck-version__list">');
+    const opponents = html.indexOf('deck-version__opponents');
+    const sideboard = html.indexOf('<div class="deck-version__sideboard"><h4>Sideboard guide</h4>');
+    const deckBlock = html.indexOf('deck-block');
+    expect(details).toBeGreaterThan(-1);
+    expect(sideboard).toBeGreaterThan(opponents);
+    expect(opponents).toBeGreaterThan(details);
+    expect(deckBlock).toBeGreaterThan(sideboard);
+    expect(html).toContain('sideboard-table');
+  });
+
+  it('no sideboard guide heading when the version has none', () => {
+    const html = versionHtml(version([game()]));
+    expect(html).not.toContain('Sideboard guide');
+    expect(html).not.toContain('sideboard-table');
   });
 });

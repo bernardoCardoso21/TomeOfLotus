@@ -3,7 +3,7 @@ import type { VFile } from 'vfile';
 import type { CardIndex } from './cards';
 import { readDeckFiles, type DirFs } from './deckFiles';
 import { buildJournal } from './journal';
-import { gamesTableHtml, versionHtml } from './journalHtml';
+import { gamesTableHtml, sideboardTableHtml, versionHtml } from './journalHtml';
 
 export interface RemarkJournalOptions {
   cards: CardIndex;
@@ -12,11 +12,13 @@ export interface RemarkJournalOptions {
 
 const isArticle = (path: string) => path.replace(/\\/g, '/').includes('/src/content/articles/');
 
+const BLOCK_LANGS = new Set(['deck', 'games', 'sideboard']);
+
 type Slot = { parent: Parent; index: number; node: Code };
 
 function collect(parent: Parent, out: Slot[]): Slot[] {
   (parent.children as RootContent[]).forEach((node, index) => {
-    if (node.type === 'code' && (node.lang === 'deck' || node.lang === 'games')) out.push({ parent, index, node });
+    if (node.type === 'code' && node.lang && BLOCK_LANGS.has(node.lang)) out.push({ parent, index, node });
     else if ('children' in node) collect(node, out);
   });
   return out;
@@ -34,7 +36,7 @@ export function remarkJournal(options: RemarkJournalOptions): (tree: Root, file:
 
     const slots = collect(tree, []);
     if (slots.length !== journal.blocks.length || slots.some((s, i) => s.node.lang !== journal.blocks[i].kind)) {
-      throw new Error(`${file.path}: deck and games blocks must start at the beginning of a line, not inside a list or quote`);
+      throw new Error(`${file.path}: deck, games and sideboard blocks must start at the beginning of a line, not inside a list or quote`);
     }
 
     slots.forEach(({ parent, index }, i) => {
@@ -44,7 +46,7 @@ export function remarkJournal(options: RemarkJournalOptions): (tree: Root, file:
         const at = journal.versions.findIndex((v) => v.id === block.version);
         value = versionHtml(journal.versions[at], journal.versions[at - 1] ?? null);
       } else if (block.kind === 'games') value = gamesTableHtml(block.games, block.sectionDate);
-      else return;
+      else value = sideboardTableHtml(block.guides);
       parent.children[index] = { type: 'html', value } satisfies Html;
     });
   };

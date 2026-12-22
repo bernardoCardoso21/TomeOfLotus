@@ -4,6 +4,7 @@ import type { DeckEntry, DeckSection } from './deck';
 import { cardLabel, diffDecks, type CardDelta } from './deckDiff';
 import { formatShortDate } from './entries';
 import type { DeckVersion, JournalGame } from './journal';
+import type { SideboardGuide, SideboardLine } from './sideboard';
 import { computeStats, type WinLoss } from './stats';
 
 function esc(text: string): string {
@@ -74,6 +75,9 @@ export function versionHtml(version: DeckVersion, previous?: DeckVersion | null)
     const items = stats.byOpponent.map((r) => `<li>vs ${esc(r.opponent)} ${fmt(r)}</li>`).join('');
     parts.push(`<ul class="deck-version__opponents">${items}</ul>`);
   }
+  if (version.sideboardGuide.length > 0) {
+    parts.push(`<div class="deck-version__sideboard"><h4>Sideboard guide</h4>${sideboardTableHtml(version.sideboardGuide)}</div>`);
+  }
   if (deck.hero) {
     parts.push(`<div class="deck-block"><h4>Hero</h4><div class="card-grid">${cardHtml(deck.hero)}</div></div>`);
   }
@@ -112,6 +116,28 @@ export function gamesTableHtml(games: JournalGame[], sectionDate: string): strin
     `<tbody>${rows}</tbody>`,
     '</table></div>',
     `<p class="games-subtotal">${fmt(computeStats(games).overall)}</p>`,
+    '</div>',
+  ].join('\n');
+}
+
+function linesHtml(lines: SideboardLine[]): string {
+  return lines.map((l) => `${l.count}x ${esc(cardLabel(l.card))}`).join('<br>');
+}
+
+export function sideboardTableHtml(guides: SideboardGuide[]): string {
+  const head = ['Opponent', 'In', 'Out', 'Note', 'Deck'].map((h) => `<th scope="col">${h}</th>`).join('');
+  const rows = guides
+    .map((g) => {
+      const cells = [esc(g.opponent), linesHtml(g.in), linesHtml(g.out), esc(g.note ?? ''), esc(g.deck)];
+      return `<tr>${cells.map((c) => `<td>${c}</td>`).join('')}</tr>`;
+    })
+    .join('\n');
+  return [
+    '<div class="sideboard-block">',
+    '<div class="table-scroll"><table class="sideboard-table">',
+    `<thead><tr>${head}</tr></thead>`,
+    `<tbody>${rows}</tbody>`,
+    '</table></div>',
     '</div>',
   ].join('\n');
 }

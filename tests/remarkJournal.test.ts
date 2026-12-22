@@ -15,6 +15,15 @@ Fabrary: https://fabrary.net/decks/V1
 3x Snatch (red)
 2x Sink Below
 `,
+  'C:/site/src/content/articles/sb/decks/v1.txt': `Name: Runes
+Fabrary: https://fabrary.net/decks/V1
+1x Viserai, Rune Blood
+1x Nebula Blade
+3x Snatch (red)
+2x Sink Below
+Sideboard
+2x Snatch (blue)
+`,
   'C:/site/src/content/articles/two/decks/v1.txt': `Name: Runes
 Fabrary: https://fabrary.net/decks/V1
 1x Viserai, Rune Blood
@@ -54,6 +63,9 @@ const fence = '```';
 const deck = (id: string) => `${fence}deck ${id}\n${fence}`;
 const games = `${fence}games\n- { opponent: Kano, order: first, result: W }\n${fence}`;
 
+const sbURL = new URL('file:///C:/site/src/content/articles/sb/article.md');
+const sideboard = `${fence}sideboard\n- { opponent: Kano, in: [Snatch (blue)], out: [Sink Below], note: Race them }\n${fence}`;
+
 describe('remarkJournal', () => {
   it('deck fence becomes the version block', async () => {
     const html = await render(`## 2026-12-02 | Start\n\n${deck('v1')}\n`);
@@ -77,7 +89,7 @@ describe('remarkJournal', () => {
 
   it('indented fence fails naming the file', async () => {
     const md = `## 2026-12-02 | Start\n\n${deck('v1')}\n\n- item\n\n  ${fence}games\n  - { opponent: Kano, order: first, result: W }\n  ${fence}\n`;
-    await expect(render(md)).rejects.toThrow(/article\.md: deck and games blocks must start at the beginning of a line/);
+    await expect(render(md)).rejects.toThrow(/article\.md: deck, games and sideboard blocks must start at the beginning of a line/);
   });
 
   it('journal errors reject the render', async () => {
@@ -104,5 +116,19 @@ ${deck('v2')}
     expect(html.slice(0, second)).not.toContain('deck-version__changes');
     const rest = html.slice(second).replace(/<[^>]+>/g, '');
     expect(rest).toContain('Changes from Runes: +1 Sink Below (red) · −1 Snatch (red)');
+  });
+
+  it('sideboard fence becomes a sideboard table', async () => {
+    const html = await render(`## 2026-12-02 | Start\n\n${deck('v1')}\n\nBefore.\n\n${sideboard}\n`, sbURL);
+    expect(html).not.toContain('<code class="language-sideboard"');
+    const table = html.lastIndexOf('<div class="sideboard-block">');
+    expect(table).toBeGreaterThan(html.indexOf('Before.'));
+    expect(html.slice(table)).toContain('1x Snatch (blue)');
+    expect(html.slice(table)).toContain('Race them');
+  });
+
+  it('indented sideboard fence fails naming the file', async () => {
+    const md = `## 2026-12-02 | Start\n\n${deck('v1')}\n\n- item\n\n  ${fence}sideboard\n  - { opponent: Kano, in: [Snatch (blue)], out: [Sink Below] }\n  ${fence}\n`;
+    await expect(render(md, sbURL)).rejects.toThrow(/sb.article\.md: .*blocks must start at the beginning of a line/);
   });
 });
