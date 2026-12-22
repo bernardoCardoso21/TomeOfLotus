@@ -40,6 +40,7 @@ const version = (games: JournalGame[], overrides: Partial<DeckVersion> = {}): De
   sectionId: 'entry-2026-12-02',
   games,
   stats: computeStats(games),
+  sideboardGuide: [],
   ...overrides,
 });
 

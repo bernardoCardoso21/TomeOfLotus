@@ -43,7 +43,8 @@ export function remarkJournal(options: RemarkJournalOptions): (tree: Root, file:
       if (block.kind === 'deck') {
         const at = journal.versions.findIndex((v) => v.id === block.version);
         value = versionHtml(journal.versions[at], journal.versions[at - 1] ?? null);
-      } else value = gamesTableHtml(block.games, block.sectionDate);
+      } else if (block.kind === 'games') value = gamesTableHtml(block.games, block.sectionDate);
+      else return;
       parent.children[index] = { type: 'html', value } satisfies Html;
     });
   };

@@ -2,6 +2,7 @@ import type { CardIndex } from './cards';
 import { deckName, fabraryUrl, parseDeckText, resolveDeck, type Deck } from './deck';
 import { lastUpdated, parseEntries } from './entries';
 import { parseGameBlock, type BlockGame } from './games';
+import { checkSideboard, parseSideboardBlock, type BlockSideboard, type SideboardGuide } from './sideboard';
 import { computeStats, type Game, type Stats } from './stats';
 
 export interface JournalGame extends Game {
@@ -17,11 +18,13 @@ export interface DeckVersion {
   sectionId: string;
   games: JournalGame[];
   stats: Stats;
+  sideboardGuide: SideboardGuide[];
 }
 
 export type JournalBlock =
   | { kind: 'deck'; sectionId: string; version: string }
-  | { kind: 'games'; sectionId: string; sectionDate: string; games: JournalGame[] };
+  | { kind: 'games'; sectionId: string; sectionDate: string; games: JournalGame[] }
+  | { kind: 'sideboard'; sectionId: string; guides: SideboardGuide[] };
 
 export interface Journal {
   versions: DeckVersion[];
@@ -36,7 +39,10 @@ export interface JournalInput {
   deckFiles: Record<string, string>;
 }
 
-type Fence = { kind: 'deck'; version: string } | { kind: 'games'; parsed: BlockGame[]; block: JournalBlock & { kind: 'games' } };
+type Fence =
+  | { kind: 'deck'; version: string }
+  | { kind: 'games'; parsed: BlockGame[]; block: JournalBlock & { kind: 'games' } }
+  | { kind: 'sideboard'; parsed: BlockSideboard[]; block: JournalBlock & { kind: 'sideboard' } };
 
 interface Section {
   id: string;
@@ -47,7 +53,7 @@ interface Section {
   fences: Fence[];
 }
 
-const JOURNAL_FENCE = /^```(deck|games)(?:[ \t]+(.*?))?\s*$/;
+const JOURNAL_FENCE = /^```(deck|games|sideboard)(?:[ \t]+(.*?))?\s*$/;
 const VERSION_ID = /^[a-z0-9-]+$/;
 
 export function buildJournal(input: JournalInput, cards: CardIndex): Journal {
@@ -88,7 +94,7 @@ export function buildJournal(input: JournalInput, cards: CardIndex): Journal {
     const journal = JOURNAL_FENCE.exec(line);
     if (journal) {
       const section = sections.at(-1)!;
-      const kind = journal[1] as 'deck' | 'games';
+      const kind = journal[1] as 'deck' | 'games' | 'sideboard';
       const body: string[] = [];
       i++;
       while (i < lines.length && !/^```\s*$/.test(lines[i])) body.push(lines[i++]);
@@ -105,6 +111,11 @@ export function buildJournal(input: JournalInput, cards: CardIndex): Journal {
         }
         section.fences.push({ kind: 'deck', version: id });
         blocks.push({ kind: 'deck', sectionId: section.id, version: id });
+      } else if (kind === 'sideboard') {
+        const parsed = parseSideboardBlock(body.join('\n'), section.context, cards);
+        const block = { kind: 'sideboard' as const, sectionId: section.id, guides: [] };
+        section.fences.push({ kind: 'sideboard', parsed, block });
+        blocks.push(block);
       } else {
         const parsed = parseGameBlock(body.join('\n'), section.context, cards, section.date);
         const block = { kind: 'games' as const, sectionId: section.id, sectionDate: section.date, games: [] };
@@ -130,6 +141,14 @@ export function buildJournal(input: JournalInput, cards: CardIndex): Journal {
   const versions = new Map<string, DeckVersion & { heading: string }>();
   const games: JournalGame[] = [];
   let current: string | null = null;
+  const guidesByOpponent = new Map<string, Map<string, SideboardGuide>>();
+  const attribute = (deck: string | undefined, context: string) => {
+    const id = deck ?? current;
+    if (id === null) throw new Error(`${context}: no deck version introduced yet; add a deck block or a "deck:" key`);
+    const version = versions.get(id);
+    if (!version) throw new Error(`${context}: unknown deck version "${id}"`);
+    return version;
+  };
 
   for (const section of chronological) {
     for (const fence of section.fences) {
@@ -150,6 +169,7 @@ export function buildJournal(input: JournalInput, cards: CardIndex): Journal {
         sectionId: section.id,
         games: [],
         stats: computeStats([]),
+        sideboardGuide: [],
         heading: section.heading,
       });
     }
@@ -161,15 +181,22 @@ export function buildJournal(input: JournalInput, cards: CardIndex): Journal {
         current = fence.version;
         continue;
       }
+      if (fence.kind === 'sideboard') {
+        fence.parsed.forEach((parsed, index) => {
+          const guideContext = `${section.context}: sideboard ${index + 1}`;
+          const version = attribute(parsed.deck, guideContext);
+          checkSideboard(parsed, version.deck, guideContext, version.file);
+          const guide: SideboardGuide = { ...parsed, deck: version.id, date: section.date };
+          if (!guidesByOpponent.has(version.id)) guidesByOpponent.set(version.id, new Map());
+          guidesByOpponent.get(version.id)!.set(guide.opponent, guide);
+          fence.block.guides.push(guide);
+        });
+        continue;
+      }
       fence.parsed.forEach((parsed, index) => {
         const gameContext = `${section.context}: game ${index + 1}`;
-        const id = parsed.deck ?? current;
-        if (id === null) {
-          throw new Error(`${gameContext}: no deck version introduced yet; add a deck block or a "deck:" key`);
-        }
-        const version = versions.get(id);
-        if (!version) throw new Error(`${gameContext}: unknown deck version "${id}"`);
-        const game: JournalGame = { ...parsed, deck: id };
+        const version = attribute(parsed.deck, gameContext);
+        const game: JournalGame = { ...parsed, deck: version.id };
         version.games.push(game);
         fence.block.games.push(game);
         games.push(game);
@@ -184,7 +211,11 @@ export function buildJournal(input: JournalInput, cards: CardIndex): Journal {
   }
 
   return {
-    versions: [...versions.values()].map(({ heading: _heading, ...v }) => ({ ...v, stats: computeStats(v.games) })),
+    versions: [...versions.values()].map(({ heading: _heading, ...v }) => ({
+      ...v,
+      stats: computeStats(v.games),
+      sideboardGuide: [...(guidesByOpponent.get(v.id)?.values() ?? [])].sort((a, b) => a.opponent.localeCompare(b.opponent)),
+    })),
     games,
     blocks,
     updated: lastUpdated([...sections.map((s) => s.date), ...games.map((g) => g.date)]),

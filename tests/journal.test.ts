@@ -20,6 +20,11 @@ const deck = (id: string) => `${fence}deck ${id}\n${fence}`;
 const games = (...lines: string[]) => `${fence}games\n${lines.join('\n')}\n${fence}`;
 const g = (opponent: string, result: 'W' | 'L', extra = '') =>
   `- { opponent: ${opponent}, order: first, result: ${result}${extra} }`;
+const sbDeckText = (id: string) => `${deckText(id)}Sideboard\n2x Snatch (blue)\n1x Snatch (yellow)\n`;
+const sideboard = (...entries: string[]) => `${fence}sideboard\n${entries.join('\n')}\n${fence}`;
+const sb = (opponent: string, card = 'Snatch (blue)', extra = '') =>
+  `- { opponent: ${opponent}, in: [${card}], out: [Sink Below]${extra} }`;
+const sbFiles = { 'v1.txt': sbDeckText('v1'), 'v2.txt': sbDeckText('v2') };
 
 const build = (markdown: string, deckFiles: Record<string, string> = { 'v1.txt': deckText('v1', 'Runes') }) =>
   buildJournal({ file, markdown, deckFiles }, cards);
@@ -94,7 +99,7 @@ describe('journal', () => {
     ].join('\n\n');
     const j = build(md, { 'v1.txt': deckText('v1'), 'v2.txt': deckText('v2') });
     expect(
-      j.blocks.map((b) => [b.kind, b.sectionId, b.kind === 'deck' ? b.version : b.games.map((x) => x.deck).join()]),
+      j.blocks.map((b) => [b.kind, b.sectionId, b.kind === 'deck' ? b.version : 'games' in b ? b.games.map((x) => x.deck).join() : '']),
     ).toEqual([
       ['games', 'entry-2026-12-09', 'v1'],
       ['deck', 'entry-2026-12-09', 'v2'],
@@ -122,8 +127,86 @@ describe('journal', () => {
     expect(j.blocks.map((b) => b.kind)).toEqual(['deck']);
   });
 
+  it('sideboard block attaches to the current version', () => {
+    const md = [`## 2026-12-09\n${deck('v2')}\n${sideboard(sb('Kano'))}`, `## 2026-12-02\n${deck('v1')}`].join('\n\n');
+    const j = build(md, sbFiles);
+    const [v1, v2] = j.versions;
+    expect(v1.sideboardGuide).toEqual([]);
+    expect(v2.sideboardGuide).toHaveLength(1);
+    expect(v2.sideboardGuide[0]).toMatchObject({ opponent: 'Kano', deck: 'v2', date: '2026-12-09' });
+    expect(v2.sideboardGuide[0].in.map((l) => [l.count, l.card.name, l.card.pitch])).toEqual([[1, 'Snatch', 'blue']]);
+  });
+
+  it('sideboard deck key overrides the current version', () => {
+    const md = [
+      `## 2026-12-09\n${deck('v2')}\n${sideboard(sb('Kano', 'Snatch (blue)', ', deck: v1'))}`,
+      `## 2026-12-02\n${deck('v1')}`,
+    ].join('\n\n');
+    const j = build(md, sbFiles);
+    expect(j.versions[0].sideboardGuide.map((x) => x.deck)).toEqual(['v1']);
+    expect(j.versions[1].sideboardGuide).toEqual([]);
+  });
+
+  it('later guide for the same opponent replaces the earlier in sideboardGuide', () => {
+    const md = [
+      `## 2026-12-16\n${sideboard(sb('Kano', 'Snatch (yellow)'))}`,
+      `## 2026-12-09\n${sideboard(sb('Kano'), sb('Aurora'))}`,
+      `## 2026-12-02\n${deck('v1')}`,
+    ].join('\n\n');
+    const j = build(md, { 'v1.txt': sbDeckText('v1') });
+    expect(j.versions[0].sideboardGuide.map((x) => [x.opponent, x.date, x.in[0].card.pitch])).toEqual([
+      ['Aurora', '2026-12-09', 'blue'],
+      ['Kano', '2026-12-16', 'yellow'],
+    ]);
+  });
+
+  it('sideboard blocks appear in journal.blocks in source order', () => {
+    const md = [
+      `## 2026-12-09\n${sideboard(sb('Kano'))}\n${games(g('Kano', 'W'))}`,
+      `## 2026-12-02\n${deck('v1')}\n${sideboard(sb('Aurora'))}`,
+    ].join('\n\n');
+    const j = build(md, { 'v1.txt': sbDeckText('v1') });
+    expect(j.blocks.map((b) => [b.kind, b.sectionId])).toEqual([
+      ['sideboard', 'entry-2026-12-09'],
+      ['games', 'entry-2026-12-09'],
+      ['deck', 'entry-2026-12-02'],
+      ['sideboard', 'entry-2026-12-02'],
+    ]);
+    const first = j.blocks[0];
+    expect(first.kind === 'sideboard' && first.guides.map((x) => [x.opponent, x.deck])).toEqual([['Kano', 'v1']]);
+  });
+
+  it('versions without guides have an empty sideboardGuide', () => {
+    const j = build(`## 2026-12-02\n${deck('v1')}\n${games(g('Kano', 'W'))}\n`);
+    expect(j.versions[0].sideboardGuide).toEqual([]);
+  });
+
   describe('errors', () => {
     const expectError = (fn: () => unknown, message: string) => expect(fn).toThrow(message);
+
+    it('sideboard before any version fails', () => {
+      expectError(
+        () => build(`## 2026-12-02\n${sideboard(sb('Kano'))}\n${deck('v1')}`, { 'v1.txt': sbDeckText('v1') }),
+        `${file}: section "## 2026-12-02": sideboard 1: no deck version introduced yet`,
+      );
+    });
+
+    it('sideboard with unknown deck key fails', () => {
+      expectError(
+        () =>
+          build(`## 2026-12-02\n${deck('v1')}\n${sideboard(sb('Kano', 'Snatch (blue)', ', deck: v9'))}`, {
+            'v1.txt': sbDeckText('v1'),
+          }),
+        `${file}: section "## 2026-12-02": sideboard 1: unknown deck version "v9"`,
+      );
+    });
+
+    it('sideboard card missing from the version sideboard fails naming the version file', () => {
+      expectError(
+        () => build(`## 2026-12-02\n${deck('v1')}\n${sideboard(sb('Kano'))}`),
+        `${file}: section "## 2026-12-02": sideboard 1: Snatch (blue) is not in the sideboard of ${dir}/decks/v1.txt`,
+      );
+    });
 
     it('game before any version fails', () => {
       expectError(
