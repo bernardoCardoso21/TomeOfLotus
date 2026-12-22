@@ -1,0 +1,53 @@
+---
+import Base from '../layouts/Base.astro';
+
+const base = import.meta.env.BASE_URL;
+---
+<Base title="Search">
+  <h1>Search</h1>
+  <input type="search" id="search-input" class="search-input" aria-label="Search sections" data-index={`${base}search.json`} />
+  <p id="search-status" class="search-status" aria-live="polite"></p>
+  <ol id="search-results" class="section-list"></ol>
+  <noscript><p>Search needs JavaScript. Browse by <a href={`${base}tags/`}>tag</a> instead.</p></noscript>
+</Base>
+
+<script>
+  import { matchSections } from '../lib/searchMatch';
+  import type { IndexedSection } from '../lib/sectionIndex';
+
+  const input = document.getElementById('search-input') as HTMLInputElement;
+  const status = document.getElementById('search-status') as HTMLParagraphElement;
+  const results = document.getElementById('search-results') as HTMLOListElement;
+  let index: Promise<IndexedSection[]> | null = null;
+
+  function render(sections: IndexedSection[], query: string) {
+    results.replaceChildren();
+    if (query.trim() === '') {
+      status.textContent = '';
+      return;
+    }
+    const matches = matchSections(sections, query);
+    status.textContent =
+      matches.length === 0 ? 'No sections match.' : `${matches.length} ${matches.length === 1 ? 'result' : 'results'}`;
+    for (const section of matches) {
+      const li = document.createElement('li');
+      const link = document.createElement('a');
+      link.href = section.href;
+      link.textContent = section.name ? `${section.date} | ${section.name}` : section.date;
+      const article = document.createElement('span');
+      article.className = 'section-article';
+      article.textContent = section.articleTitle;
+      const excerpt = document.createElement('p');
+      excerpt.textContent = section.excerpt;
+      li.append(link, article, excerpt);
+      results.append(li);
+    }
+  }
+
+  input.addEventListener('input', async () => {
+    index ??= fetch(input.dataset.index!).then((response) => response.json() as Promise<IndexedSection[]>);
+    const query = input.value;
+    const sections = await index;
+    if (input.value === query) render(sections, query);
+  });
+</script>

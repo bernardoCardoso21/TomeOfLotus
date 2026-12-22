@@ -181,6 +181,26 @@ main {
   margin: 0.35rem 0 0;
 }
 
+.search-input {
+  width: 100%;
+  max-width: var(--prose);
+  padding: 0.6rem 0.8rem;
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.search-input:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.search-status {
+  color: var(--muted);
+}
+
 .article-list {
   list-style: none;
   margin: 1.5rem 0 0;
