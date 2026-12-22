@@ -489,6 +489,51 @@ main {
   margin-bottom: 0.75rem;
 }
 
+.deck-version__charts {
+  display: grid;
+  gap: 1rem;
+  margin: 0 0 1rem;
+  max-width: 32rem;
+}
+
+.chart {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.chart__label {
+  fill: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart__axis {
+  stroke: var(--muted);
+  stroke-opacity: 0.4;
+}
+
+.chart__ref {
+  stroke: var(--muted);
+  stroke-dasharray: 4 4;
+}
+
+.chart__line {
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  fill: none;
+}
+
+.chart__win {
+  fill: var(--win);
+}
+
+.chart__loss {
+  fill: var(--loss);
+}
+
 .entry .deck-version__opponents {
   margin: 0 0 1rem;
   padding: 0;

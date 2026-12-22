@@ -1,4 +1,5 @@
 import type { Card } from './cards';
+import { opponentChart, winRateChart } from './charts';
 import type { DeckEntry, DeckSection } from './deck';
 import { cardLabel, diffDecks, type CardDelta } from './deckDiff';
 import { formatShortDate } from './entries';
@@ -67,6 +68,8 @@ export function versionHtml(version: DeckVersion, previous?: DeckVersion | null)
   ];
   if (previous) parts.push(changesHtml(version, previous));
   parts.push('<details class="deck-version__list">', '<summary>Decklist and matchups</summary>');
+  const charts = winRateChart(version.games) + opponentChart(stats);
+  if (charts) parts.push(`<div class="deck-version__charts">${charts}</div>`);
   if (hasGames) {
     const items = stats.byOpponent.map((r) => `<li>vs ${esc(r.opponent)} ${fmt(r)}</li>`).join('');
     parts.push(`<ul class="deck-version__opponents">${items}</ul>`);

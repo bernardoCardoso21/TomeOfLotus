@@ -106,6 +106,24 @@ describe('versionHtml', () => {
   });
 });
 
+describe('versionHtml charts', () => {
+  it('charts sit inside the details before the opponents list', () => {
+    const html = versionHtml(version([game(), game({ result: 'L' }), game({ opponent: 'Kano' })]));
+    const summary = html.indexOf('</summary>');
+    const charts = html.indexOf('<div class="deck-version__charts">');
+    const opponents = html.indexOf('deck-version__opponents');
+    expect(summary).toBeGreaterThan(-1);
+    expect(charts).toBeGreaterThan(summary);
+    expect(opponents).toBeGreaterThan(charts);
+    expect(html).toContain('chart--winrate');
+    expect(html).toContain('chart--opponents');
+  });
+
+  it('no charts wrapper at 0 games', () => {
+    expect(versionHtml(version([]))).not.toContain('deck-version__charts');
+  });
+});
+
 describe('gamesTableHtml', () => {
   it('games table has no date column when all dates match the section', () => {
     const html = gamesTableHtml([game(), game()], '2026-12-02');
