@@ -72,7 +72,7 @@ describe('versionHtml', () => {
     expect(html.indexOf('card-grid')).toBeGreaterThan(summary);
   });
 
-  it('cards render like CardImage', () => {
+  it('cards render as figures with image or name and count', () => {
     const main = emptySection();
     main.none = [
       { count: 3, card: card('Sink Below', 'https://img.test/sink.png') },

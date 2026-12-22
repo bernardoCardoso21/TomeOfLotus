@@ -1,14 +1,10 @@
 ---
 import { getCollection, render } from 'astro:content';
 import Base from '../../../layouts/Base.astro';
-import StatsHeader from '../../../components/StatsHeader.astro';
-import GameLog from '../../../components/GameLog.astro';
-import DeckList from '../../../components/DeckList.astro';
 import { loadCardIndex } from '../../../lib/cards';
-import { loadGames } from '../../../lib/games';
-import { loadDeck } from '../../../lib/deck';
-import { computeStats } from '../../../lib/stats';
-import { parseEntries, formatShortDate, lastUpdated } from '../../../lib/entries';
+import { loadDeckFiles } from '../../../lib/deckFiles';
+import { buildJournal } from '../../../lib/journal';
+import { formatShortDate } from '../../../lib/entries';
 
 export async function getStaticPaths() {
   const articles = await getCollection('articles');
@@ -21,11 +17,10 @@ const dir = `src/content/articles/${slug}`;
 
 const cards = await loadCardIndex();
 const hero = cards.resolveHero(article.data.hero, `${dir}/article.md`);
-const games = await loadGames(slug);
-const deck = await loadDeck(slug);
-const stats = computeStats(games);
-const entries = parseEntries(article.body ?? '', `${dir}/article.md`);
-const updated = lastUpdated([...entries.map((e) => e.date), ...games.map((g) => g.date)]);
+const journal = buildJournal(
+  { file: `${dir}/article.md`, markdown: article.body ?? '', deckFiles: await loadDeckFiles(slug) },
+  cards,
+);
 // The glob loader logs markdown render errors (e.g. unknown [[card]]) and continues; fail the build instead.
 if (!article.rendered) throw new Error(`${dir}/article.md: markdown failed to render; see the error logged above`);
 const { Content } = await render(article);
@@ -34,19 +29,7 @@ const { Content } = await render(article);
   <header class="article-header">
     {hero.imageUrl && <img class="hero-portrait" src={hero.imageUrl} alt={hero.name} />}
     <h1>{article.data.title}</h1>
-    {updated && <p class="updated">updated {formatShortDate(updated)}</p>}
+    {journal.updated && <p class="updated">updated {formatShortDate(journal.updated)}</p>}
   </header>
-  <StatsHeader stats={stats} cards={cards} context={`${dir}/games.yaml`} fabrary={article.data.fabrary} />
-  <nav class="contents" aria-label="Contents">
-    <ul>
-      {entries.map((entry) => (
-        <li><a href={`#${entry.id}`}>{formatShortDate(entry.date)}{entry.subtitle && ` | ${entry.subtitle}`}</a></li>
-      ))}
-      <li><a href="#game-log">Game log</a></li>
-      <li><a href="#decklist">Decklist</a></li>
-    </ul>
-  </nav>
   <Content />
-  <GameLog games={games} />
-  <DeckList deck={deck} />
 </Base>

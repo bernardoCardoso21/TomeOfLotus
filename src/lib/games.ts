@@ -1,9 +1,8 @@
 import { parse } from 'yaml';
-import { heroShortName, loadCardIndex, type CardIndex } from './cards';
+import { heroShortName, type CardIndex } from './cards';
 import type { Game } from './stats';
 
-const KEYS = new Set(['date', 'opponent', 'order', 'result', 'event', 'note']);
-const BLOCK_KEYS = new Set([...KEYS, 'deck']);
+const BLOCK_KEYS = new Set(['date', 'opponent', 'order', 'result', 'event', 'note', 'deck']);
 
 export interface BlockGame extends Game {
   deck?: string;
@@ -56,13 +55,6 @@ function parseGameList(yamlText: string, context: string): unknown[] {
   return doc;
 }
 
-export function parseGames(yamlText: string, file: string, cards: CardIndex): Game[] {
-  return parseGameList(yamlText, file).map((item, i) => {
-    const context = `${file}: game ${i + 1}`;
-    return validateGame(toFields(item, context, KEYS), context, cards);
-  });
-}
-
 export function parseGameBlock(yamlText: string, context: string, cards: CardIndex, sectionDate: string): BlockGame[] {
   return parseGameList(yamlText, context).map((item, i) => {
     const gameContext = `${context}: game ${i + 1}`;
@@ -74,23 +66,4 @@ export function parseGameBlock(yamlText: string, context: string, cards: CardInd
     if (deck !== undefined) game.deck = deck;
     return game;
   });
-}
-
-interface Fs {
-  readFile(path: string, encoding: 'utf8'): Promise<string>;
-}
-
-// @types/node is not installed, so fs is typed locally (same as cards.ts).
-const loadFs = (): Promise<Fs> => import(/* @vite-ignore */ 'node:fs/promises' as string);
-
-export async function loadGames(slug: string): Promise<Game[]> {
-  const file = `src/content/articles/${slug}/games.yaml`;
-  const fs = await loadFs();
-  let text: string;
-  try {
-    text = await fs.readFile(file, 'utf8');
-  } catch {
-    throw new Error(`${file}: file not found`);
-  }
-  return parseGames(text, file, await loadCardIndex());
 }

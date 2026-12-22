@@ -3,9 +3,9 @@ import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import ArticleCard from '../components/ArticleCard.astro';
 import { loadCardIndex } from '../lib/cards';
-import { loadGames } from '../lib/games';
+import { loadDeckFiles } from '../lib/deckFiles';
+import { buildJournal } from '../lib/journal';
 import { computeStats } from '../lib/stats';
-import { parseEntries, lastUpdated } from '../lib/entries';
 
 const base = import.meta.env.BASE_URL;
 const cards = await loadCardIndex();
@@ -16,16 +16,15 @@ const items = await Promise.all(
     const slug = article.id;
     const file = `src/content/articles/${slug}/article.md`;
     const hero = cards.resolveHero(article.data.hero, file);
-    const games = await loadGames(slug);
-    const entries = parseEntries(article.body ?? '', file);
+    const journal = buildJournal({ file, markdown: article.body ?? '', deckFiles: await loadDeckFiles(slug) }, cards);
     return {
       href: `${base}articles/${slug}/`,
       title: article.data.title,
       summary: article.data.summary,
       heroName: hero.name,
       heroImage: hero.imageUrl,
-      overall: computeStats(games).overall,
-      lastUpdated: lastUpdated([...entries.map((e) => e.date), ...games.map((g) => g.date)]),
+      overall: computeStats(journal.games).overall,
+      lastUpdated: journal.updated,
     };
   }),
 );

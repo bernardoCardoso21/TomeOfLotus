@@ -1,4 +1,4 @@
-import { loadCardIndex, type Card, type CardIndex, type Pitch } from './cards';
+import type { Card, CardIndex, Pitch } from './cards';
 
 export interface DeckLine {
   count: number;
@@ -94,23 +94,4 @@ export function resolveDeck(lines: { main: DeckLine[]; sideboard: DeckLine[] }, 
     }
   }
   return deck;
-}
-
-interface Fs {
-  readFile(path: string, encoding: 'utf8'): Promise<string>;
-}
-
-// @types/node is not installed, so fs is typed locally (same as cards.ts).
-const loadFs = (): Promise<Fs> => import(/* @vite-ignore */ 'node:fs/promises' as string);
-
-export async function loadDeck(slug: string): Promise<Deck> {
-  const file = `src/content/articles/${slug}/deck.txt`;
-  const fs = await loadFs();
-  let text: string;
-  try {
-    text = await fs.readFile(file, 'utf8');
-  } catch {
-    throw new Error(`${file}: file not found`);
-  }
-  return resolveDeck(parseDeckText(text), await loadCardIndex(), file);
 }

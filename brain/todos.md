@@ -33,7 +33,7 @@ Design: `docs/superpowers/specs/2026-12-21-sections-and-deck-versions-design.md`
 23. [x] journal #parallel [[plans/23-journal]] deps: 20, 21
 24. [x] journal-html #parallel [[plans/24-journal-html]] deps: 23
 25. [x] remark-journal #parallel [[plans/25-remark-journal]] deps: 23, 24
-26. [ ] journal-page #sequential [[plans/26-journal-page]] deps: 22, 25
+26. [x] journal-page #sequential [[plans/26-journal-page]] deps: 22, 25
 27. [ ] journal-content #parallel [[plans/27-journal-content]] deps: 26
 28. [ ] journal-styling #parallel [[plans/28-journal-styling]] deps: 27
 
