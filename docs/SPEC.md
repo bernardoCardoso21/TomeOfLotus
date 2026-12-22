@@ -25,11 +25,11 @@ v1 launches with **two articles: one Viserai, one Aurora.**
 
 - In-browser editing, accounts, login, comments.
 - Separate "living guide" section. All thinking lives in dated entries (author's decision).
-- In-since / out-since change lists between deck versions. Each version shows its own full list.
-- Charts, per-turn stat tables, full-turn probability tables.
+- Per-turn stat tables, full-turn probability tables.
 - Round-by-round tournament layouts, event pages.
-- Dedicated sideboard-guide feature (sideboard notes are written in entries).
-- Buy/TCGplayer links, multiple languages, search, tags, RSS.
+- Buy/TCGplayer links, multiple languages.
+
+In/out change lists, charts, sideboard guides, section tags, search and RSS were added in v2: see [the v2 backlog design](superpowers/specs/2026-12-22-v2-backlog-design.md).
 - Format field / per-format stat splits. One article = one deck.
 - Draws or other game results beyond W/L.
 

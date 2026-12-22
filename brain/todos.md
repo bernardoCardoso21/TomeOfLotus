@@ -1,6 +1,6 @@
 # Todos
 
-<!-- next-id: 29 -->
+<!-- next-id: 39 -->
 
 Read by `adapters/backlog-sync`: `N. [ ] title #mode [[plans/slug]] deps: ...`. Mode: `sequential` tasks edit `package.json`, `astro.config.mjs` or `src/content.config.ts` and run alone; `parallel` tasks may run alongside other ready tasks. Every task's acceptance includes `npm run check` passing.
 
@@ -39,12 +39,19 @@ Design: `docs/superpowers/specs/2026-12-21-sections-and-deck-versions-design.md`
 
 First run: 20, 21, 22.
 
-## Backlog (v2)
+## v2: changes, charts, sideboard guides, tags, search, RSS
 
-No plan files yet; write one when a task is picked up.
+Design: `docs/superpowers/specs/2026-12-22-v2-backlog-design.md`. Plan: `docs/superpowers/plans/2026-12-22-v2-backlog.md`. Replaces backlog items 15-19.
 
-15. [ ] In/out change lists between deck versions (versions themselves ship in 20-28)
-16. [ ] Charts (record over time, per-opponent)
-17. [ ] Sideboard guides per matchup
-18. [ ] Search and tags
-19. [ ] RSS feed
+29. [ ] deck-diff #parallel [[plans/29-deck-diff]] deps: none
+30. [ ] charts #parallel [[plans/30-charts]] deps: 29
+31. [ ] sideboard-model #parallel [[plans/31-sideboard-model]] deps: none
+32. [ ] sideboard-html #parallel [[plans/32-sideboard-html]] deps: 30, 31
+33. [ ] section-tags #sequential [[plans/33-section-tags]] deps: none
+34. [ ] section-index #parallel [[plans/34-section-index]] deps: 33
+35. [ ] tag-pages #parallel [[plans/35-tag-pages]] deps: 34
+36. [ ] rss #parallel [[plans/36-rss]] deps: 35
+37. [ ] search #parallel [[plans/37-search]] deps: 36
+38. [ ] v2-content #parallel [[plans/38-v2-content]] deps: 32, 37
+
+First run: 29, 31, 33.
