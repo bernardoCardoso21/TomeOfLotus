@@ -13,7 +13,7 @@ function plainText(node: RootContent): string {
   return '';
 }
 
-function rewriteHeading(heading: Heading, entry: Entry): void {
+function rewriteHeading(heading: Heading, entry: Entry, base: string): void {
   heading.children = [{ type: 'text', value: formatLongDate(entry.date) }];
   if (entry.subtitle) {
     heading.children.push({
@@ -21,11 +21,15 @@ function rewriteHeading(heading: Heading, entry: Entry): void {
       value: `<span class="entry-subtitle">${escapeHtml(entry.subtitle)}</span>`,
     } satisfies Html);
   }
+  if (entry.tags.length > 0) {
+    const links = entry.tags.map((tag) => `<a class="tag" href="${base}tags/${tag}/">#${tag}</a>`).join(' ');
+    heading.children.push({ type: 'html', value: `<span class="entry-tags">${links}</span>` } satisfies Html);
+  }
   const data = (heading.data ?? {}) as { hProperties?: Record<string, unknown> };
   heading.data = { ...data, hProperties: { ...data.hProperties, id: entry.id } } as Heading['data'];
 }
 
-export function remarkEntries(): (tree: Root, file: VFile) => void {
+export function remarkEntries({ base }: { base: string }): (tree: Root, file: VFile) => void {
   return (tree, file) => {
     if (!file.path || !isArticle(file.path)) return;
     const entries = parseEntries(String(file.value), file.path);
@@ -53,7 +57,7 @@ export function remarkEntries(): (tree: Root, file: VFile) => void {
       const id = n === 1 ? `entry-${date}` : `entry-${date}-${n}`;
       const index = entries.findIndex((e) => e.id === id);
       if (index === -1) throw new Error(`${file.path}: no dated entry matches heading "${plainText(section.heading)}"`);
-      rewriteHeading(section.heading, entries[index]);
+      rewriteHeading(section.heading, entries[index], base);
       return { index, nodes: section.nodes };
     });
     ordered.sort((a, b) => a.index - b.index);

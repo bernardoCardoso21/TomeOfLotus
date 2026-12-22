@@ -2,6 +2,7 @@ export interface Entry {
   id: string;
   date: string;
   subtitle: string | null;
+  tags: string[];
   heading: string;
   body: string;
 }
@@ -12,7 +13,22 @@ const MONTHS = [
   'July', 'August', 'September', 'October', 'November', 'December',
 ];
 
+const TRAILING_TAGS = /((?:\s+#\S*)+)\s*$/;
+const TAG = /^#[a-z0-9-]+$/;
+
 const ENTRY_HEADING = /^(\d{4}-\d{2}-\d{2})(?:\s*\|\s*(.*?))?\s*$/;
+
+function splitTags(text: string, where: string): { rest: string; tags: string[] } {
+  const match = TRAILING_TAGS.exec(text);
+  if (!match) return { rest: text, tags: [] };
+  const tags: string[] = [];
+  for (const token of match[1].trim().split(/\s+/)) {
+    if (!TAG.test(token)) throw new Error(`${where}: tag "${token}" must use only a-z, 0-9 and -`);
+    const name = token.slice(1);
+    if (!tags.includes(name)) tags.push(name);
+  }
+  return { rest: text.slice(0, match.index), tags };
+}
 
 function toUtcDate(iso: string): Date | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
@@ -44,18 +60,19 @@ export function lastUpdated(dates: string[]): string | null {
 }
 
 export function parseEntries(markdown: string, file: string): Entry[] {
-  const entries: { date: string; subtitle: string | null; lines: string[] }[] = [];
+  const entries: { date: string; subtitle: string | null; tags: string[]; lines: string[] }[] = [];
 
   markdown.split(/\r?\n/).forEach((line, index) => {
     const heading = /^##\s+(.*)$/.exec(line);
     if (heading) {
-      const match = ENTRY_HEADING.exec(heading[1].trim());
+      const { rest, tags } = splitTags(heading[1].trim(), `${file}: line ${index + 1}`);
+      const match = ENTRY_HEADING.exec(rest);
       if (!match) {
         throw new Error(`${file}: line ${index + 1}: entry heading "${line}" must be "## YYYY-MM-DD" or "## YYYY-MM-DD | subtitle"`);
       }
       const [, date, subtitle] = match;
       if (!toUtcDate(date)) throw new Error(`${file}: line ${index + 1}: impossible date ${date}`);
-      entries.push({ date, subtitle: subtitle ? subtitle : null, lines: [] });
+      entries.push({ date, subtitle: subtitle ? subtitle : null, tags, lines: [] });
       return;
     }
     const current = entries.at(-1);
@@ -76,6 +93,7 @@ export function parseEntries(markdown: string, file: string): Entry[] {
         id: n === 1 ? `entry-${e.date}` : `entry-${e.date}-${n}`,
         date: e.date,
         subtitle: e.subtitle,
+        tags: e.tags,
         heading: formatLongDate(e.date),
         body: e.lines.join('\n').trim(),
       },

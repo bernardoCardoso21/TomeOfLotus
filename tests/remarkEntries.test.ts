@@ -4,8 +4,8 @@ import { remarkEntries } from '../src/lib/remarkEntries';
 
 const articleURL = new URL('file:///C:/site/src/content/articles/viserai/article.md');
 
-async function render(md: string, fileURL = articleURL) {
-  const processor = await createMarkdownProcessor({ remarkPlugins: [remarkEntries] });
+async function render(md: string, fileURL = articleURL, base = '/') {
+  const processor = await createMarkdownProcessor({ remarkPlugins: [[remarkEntries, { base }]] });
   return (await processor.render(md, { fileURL })).code;
 }
 
@@ -57,6 +57,14 @@ describe('remarkEntries', () => {
       '<h2 id="entry-2026-12-17">Thursday 17 December 2026<span class="entry-subtitle">Blue &#x3C;b> &#x26; red</span></h2>',
     );
     expect(html).not.toContain('<b>');
+  });
+
+  it('tags render as links under the base', async () => {
+    const html = await render('## 2026-12-17 | Report #armory #ideas\n\nBody.', articleURL, '/TomeOfLotus/');
+    expect(html).toContain('href="/TomeOfLotus/tags/armory/"');
+    expect(html).toContain(
+      '<span class="entry-subtitle">Report</span><span class="entry-tags"><a class="tag" href="/TomeOfLotus/tags/armory/">#armory</a> <a class="tag" href="/TomeOfLotus/tags/ideas/">#ideas</a></span>',
+    );
   });
 
   it('heading ids are entry-2026-12-17 and entry-2026-12-17-2 for same-date entries', async () => {

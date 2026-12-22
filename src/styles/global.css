@@ -322,6 +322,31 @@ main {
   letter-spacing: 0;
 }
 
+.entry-tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.entry-tags .tag {
+  padding: 0.1rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-family: var(--sans);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-decoration: none;
+}
+
+.entry-tags .tag:hover,
+.entry-tags .tag:focus-visible {
+  border-color: var(--accent);
+  color: var(--accent-strong);
+}
+
 .entry[open] {
   margin-bottom: 3rem;
 }

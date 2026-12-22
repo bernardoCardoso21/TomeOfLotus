@@ -10,6 +10,7 @@ describe('parseEntries', () => {
       id: 'entry-2026-12-17',
       date: '2026-12-17',
       subtitle: 'Testing the blue build',
+      tags: [],
       heading: 'Thursday 17 December 2026',
       body: 'Some prose.',
     });
@@ -53,6 +54,37 @@ describe('parseEntries', () => {
 
   it('throws naming the file when text precedes the first entry', () => {
     expect(() => parseEntries('Intro\n\n## 2026-12-17\n\nA', FILE)).toThrow(`${FILE}: `);
+  });
+
+  it('tags after the name', () => {
+    const [entry] = parseEntries('## 2026-12-17 | Armory report #tournament #armory\n\nA', FILE);
+    expect(entry.subtitle).toBe('Armory report');
+    expect(entry.tags).toEqual(['tournament', 'armory']);
+  });
+
+  it('tags without a name', () => {
+    const [entry] = parseEntries('## 2026-12-17 #ideas\n\nA', FILE);
+    expect(entry.subtitle).toBeNull();
+    expect(entry.tags).toEqual(['ideas']);
+  });
+
+  it('hash inside the name is not a tag', () => {
+    const [entry] = parseEntries('## 2026-12-17 | Game #3 notes\n\nA', FILE);
+    expect(entry.subtitle).toBe('Game #3 notes');
+    expect(entry.tags).toEqual([]);
+  });
+
+  it('bad tag fails naming the file and line', () => {
+    expect(() => parseEntries('## 2026-12-17 | Report #Foo\n\nA', FILE)).toThrow(`article.md: line 1: tag "#Foo"`);
+  });
+
+  it('duplicate tags are dropped', () => {
+    const [entry] = parseEntries('## 2026-12-17 | Report #b #a #b\n\nA', FILE);
+    expect(entry.tags).toEqual(['b', 'a']);
+  });
+
+  it('no tags gives an empty list', () => {
+    expect(parseEntries('## 2026-12-17 | Report\n\nA', FILE)[0].tags).toEqual([]);
   });
 
   it('empty markdown returns []', () => {

@@ -47,7 +47,7 @@ Design: `docs/superpowers/specs/2026-12-22-v2-backlog-design.md`. Plan: `docs/su
 30. [x] charts #parallel [[plans/30-charts]] deps: 29
 31. [x] sideboard-model #parallel [[plans/31-sideboard-model]] deps: none
 32. [x] sideboard-html #parallel [[plans/32-sideboard-html]] deps: 30, 31
-33. [ ] section-tags #sequential [[plans/33-section-tags]] deps: none
+33. [x] section-tags #sequential [[plans/33-section-tags]] deps: none
 34. [ ] section-index #parallel [[plans/34-section-index]] deps: 33
 35. [ ] tag-pages #parallel [[plans/35-tag-pages]] deps: 34
 36. [ ] rss #parallel [[plans/36-rss]] deps: 35

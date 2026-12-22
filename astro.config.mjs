@@ -7,10 +7,11 @@ import { remarkJournal } from './src/lib/remarkJournal';
 
 // Preloaded here: the module runner that loaded this config is closed before markdown renders.
 const cards = await loadCardIndex();
+const base = '/TomeOfLotus/';
 
 export default defineConfig({
   site: 'https://bernardocardoso21.github.io',
-  base: '/TomeOfLotus',
+  base,
   trailingSlash: 'always',
-  markdown: { remarkPlugins: [[remarkCardMentions, { cards }], [remarkJournal, { cards, fs }], remarkEntries] },
+  markdown: { remarkPlugins: [[remarkCardMentions, { cards }], [remarkJournal, { cards, fs }], [remarkEntries, { base }]] },
 });
