@@ -255,124 +255,57 @@ main {
   font-size: 0.9rem;
 }
 
-#stats {
-  margin-bottom: 1.5rem;
-}
-
-#stats .record {
-  margin: 0 0 0.5rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-#stats .fabrary {
-  margin: 0 0 1rem;
-}
-
-#stats .fabrary a {
-  display: inline-block;
-  padding: 0.2rem 0.75rem;
-  border: 1px solid var(--accent);
-  border-radius: 999px;
-  font-size: 0.875rem;
-  text-decoration: none;
-}
-
-.opponents {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
-  gap: 0.75rem;
-}
-
-.opponent {
-  display: grid;
-  grid-template-columns: 3rem 1fr auto;
-  grid-template-areas:
-    'img name name'
-    'img record rate';
-  align-items: center;
-  column-gap: 0.75rem;
-  padding: 0.5rem;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  font-size: 0.9rem;
-}
-
-.opponent .card {
-  grid-area: img;
-}
-
-.opponent .card img,
-.opponent .card .card-placeholder {
-  border-radius: 4px;
-}
-
-.opponent-name {
-  grid-area: name;
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.opponent-record {
-  grid-area: record;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.opponent-rate {
-  grid-area: rate;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-.contents {
-  max-width: var(--prose);
-  margin: 0 0 2.5rem;
-  padding: 1rem 1.25rem;
-  background: var(--surface);
-  border-left: 3px solid var(--accent);
-  border-radius: 0 var(--radius) var(--radius) 0;
-}
-
-.contents::before {
-  content: 'Contents';
-  display: block;
-  margin-bottom: 0.4rem;
-  color: var(--muted);
-  font-size: 0.8rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-}
-
-.contents ul {
-  margin: 0;
-  padding-left: 1.1rem;
-  font-size: 0.95rem;
-}
-
 .entry {
   max-width: var(--prose);
-  margin: 0 0 3rem;
+  margin: 0 0 1.25rem;
   font-family: var(--serif);
   font-size: 1.125rem;
   line-height: 1.7;
 }
 
-.entry > h2 {
+.entry > summary {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  list-style: none;
+}
+
+.entry > summary::-webkit-details-marker {
+  display: none;
+}
+
+.entry > summary::before {
+  content: '';
+  flex: none;
+  width: 0.5em;
+  height: 0.5em;
+  border-right: 2px solid var(--accent);
+  border-bottom: 2px solid var(--accent);
+  transform: translateY(-0.15em) rotate(-45deg);
+  transition: transform 0.15s;
+}
+
+.entry[open] > summary::before {
+  transform: translateY(-0.3em) rotate(45deg);
+}
+
+.entry > summary:hover {
+  border-bottom-color: var(--accent);
+}
+
+.entry[open] > summary {
+  margin-bottom: 1rem;
+}
+
+.entry > summary > h2 {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0.25rem 0.75rem;
-  padding-bottom: 0.5rem;
-  margin-bottom: 1rem;
-  border-bottom: 1px solid var(--border);
+  margin: 0;
   font-family: var(--sans);
   font-size: 1rem;
   font-weight: 600;
@@ -387,6 +320,10 @@ main {
   font-size: 1.35rem;
   font-weight: 700;
   letter-spacing: 0;
+}
+
+.entry[open] {
+  margin-bottom: 3rem;
 }
 
 .entry h3 {
@@ -475,39 +412,128 @@ main {
   }
 }
 
-#game-log,
-#decklist {
-  margin-top: 3rem;
+.deck-version {
+  margin: 1.5rem 0;
+  padding: 1rem 1.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius);
+  font-family: var(--sans);
+  font-size: 1rem;
+  line-height: 1.6;
 }
 
-#game-log > h2,
-#decklist > h2 {
-  padding-bottom: 0.5rem;
-  border-bottom: 1px solid var(--border);
-  scroll-margin-top: 1rem;
+.entry .deck-version__name {
+  margin: 0 0 0.35rem;
+  color: var(--text);
+  font-size: 1.05rem;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.entry .deck-version__record {
+  margin: 0 0 0.5rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.entry .deck-version__fabrary {
+  margin: 0 0 0.75rem;
+}
+
+.deck-version__fabrary a {
+  display: inline-block;
+  padding: 0.2rem 0.75rem;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.deck-version__fabrary a:hover {
+  background: var(--surface-2);
+}
+
+.deck-version__list > summary {
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.deck-version__list > summary:hover {
+  color: var(--text);
+}
+
+.deck-version__list[open] > summary {
+  margin-bottom: 0.75rem;
+}
+
+.entry .deck-version__opponents {
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.deck-version__opponents li {
+  padding: 0.1rem 0.6rem;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+
+.deck-block h4 {
+  margin: 0 0 0.5rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.games-block {
+  margin: 1.5rem 0;
+  font-family: var(--sans);
+  font-size: 1rem;
+  line-height: 1.5;
 }
 
 .table-scroll {
+  overflow-x: auto;
   border: 1px solid var(--border);
   border-radius: var(--radius);
 }
 
-#game-log table {
+.games-table {
   width: 100%;
   border-collapse: collapse;
   font-size: 0.925rem;
   font-variant-numeric: tabular-nums;
 }
 
-#game-log th,
-#game-log td {
+.games-table th,
+.games-table td {
   padding: 0.5rem 0.75rem;
   text-align: left;
   vertical-align: top;
   border-bottom: 1px solid var(--border);
 }
 
-#game-log th {
+.games-table th {
   background: var(--surface);
   color: var(--muted);
   font-size: 0.8rem;
@@ -517,24 +543,33 @@ main {
   white-space: nowrap;
 }
 
-#game-log td:nth-child(-n + 4) {
+.games-table td {
   white-space: nowrap;
 }
 
-#game-log td:last-child {
+.games-table td:nth-last-child(2) {
   min-width: 14rem;
+  white-space: normal;
 }
 
-#game-log tbody tr:last-child td {
+.games-table tbody tr:last-child td {
   border-bottom: none;
 }
 
-#game-log tbody tr:nth-child(even) {
+.games-table tbody tr:nth-child(even) {
   background: rgb(255 255 255 / 0.02);
 }
 
+.entry .games-subtotal {
+  margin: 0.5rem 0 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
 .deck-block {
-  margin-top: 1.5rem;
+  margin-top: 1rem;
 }
 
 .card {
