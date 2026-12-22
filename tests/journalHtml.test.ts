@@ -141,3 +141,61 @@ describe('gamesTableHtml', () => {
     expect(block).toContain('A &amp; B');
   });
 });
+
+describe('versionHtml changes', () => {
+  const text = (html: string) => html.replace(/<[^>]+>/g, '');
+  const withMain = (entries: [number, Card][], sideboard: [number, Card][] = []): Deck => {
+    const main = emptySection();
+    main.red = entries.map(([count, c]) => ({ count, card: c }));
+    main.count = entries.reduce((n, [count]) => n + count, 0);
+    const side = emptySection();
+    side.red = sideboard.map(([count, c]) => ({ count, card: c }));
+    side.count = sideboard.reduce((n, [count]) => n + count, 0);
+    return deck({ main, sideboard: side });
+  };
+  const sink = card('Sink Below', null, 'red');
+  const crackle = card('Arcanic Crackle', null, 'red');
+  const prev = (d: Deck) => version([], { id: 'v1', name: 'V1', deck: d });
+  const next = (d: Deck) => version([], { id: 'v2', name: 'V2', deck: d });
+
+  it('no changes block without previous', () => {
+    expect(versionHtml(next(withMain([[3, sink]])))).not.toContain('deck-version__changes');
+    expect(versionHtml(next(withMain([[3, sink]])), null)).not.toContain('deck-version__changes');
+  });
+
+  it('changes line lists ins then outs', () => {
+    const html = versionHtml(next(withMain([[2, sink], [1, crackle]])), prev(withMain([[3, sink]])));
+    expect(text(html)).toContain('Changes from V1: +1 Arcanic Crackle (red) · −1 Sink Below (red)');
+    expect(html).toContain('<span class="change-in">+1 Arcanic Crackle (red)</span>');
+    expect(html).toContain('<span class="change-out">−1 Sink Below (red)</span>');
+    expect(html).not.toContain('Sideboard: ');
+  });
+
+  it('deck unchanged but sideboard changed', () => {
+    const html = versionHtml(next(withMain([[3, sink]], [[1, crackle]])), prev(withMain([[3, sink]])));
+    expect(html).toContain('Deck unchanged from V1');
+    expect(text(html)).toContain('Sideboard: +1 Arcanic Crackle (red)');
+    expect(text(html)).not.toContain(' · ');
+  });
+
+  it('identical decks say No changes', () => {
+    const html = versionHtml(next(withMain([[3, sink]])), prev(withMain([[3, sink]])));
+    expect(html).toContain('No changes from V1');
+    expect(html).not.toContain('Sideboard:');
+  });
+
+  it('changes block sits after the FaBrary link and before the details', () => {
+    const html = versionHtml(next(withMain([[3, sink]])), prev(withMain([[2, sink]])));
+    const fabrary = html.indexOf('deck-version__fabrary');
+    const changes = html.indexOf('deck-version__changes');
+    const details = html.indexOf('<details');
+    expect(fabrary).toBeGreaterThan(-1);
+    expect(changes).toBeGreaterThan(fabrary);
+    expect(details).toBeGreaterThan(changes);
+  });
+
+  it('escapes names in changes', () => {
+    const html = versionHtml(next(withMain([[1, card('A & B', null, 'red')]])), prev(withMain([])));
+    expect(html).toContain('+1 A &amp; B (red)');
+  });
+});

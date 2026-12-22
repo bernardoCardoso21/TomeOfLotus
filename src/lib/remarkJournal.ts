@@ -39,10 +39,11 @@ export function remarkJournal(options: RemarkJournalOptions): (tree: Root, file:
 
     slots.forEach(({ parent, index }, i) => {
       const block = journal.blocks[i];
-      const value =
-        block.kind === 'deck'
-          ? versionHtml(journal.versions.find((v) => v.id === block.version)!)
-          : gamesTableHtml(block.games, block.sectionDate);
+      let value: string;
+      if (block.kind === 'deck') {
+        const at = journal.versions.findIndex((v) => v.id === block.version);
+        value = versionHtml(journal.versions[at], journal.versions[at - 1] ?? null);
+      } else value = gamesTableHtml(block.games, block.sectionDate);
       parent.children[index] = { type: 'html', value } satisfies Html;
     });
   };

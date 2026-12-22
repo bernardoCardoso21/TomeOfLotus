@@ -456,6 +456,24 @@ main {
   background: var(--surface-2);
 }
 
+.deck-version__changes {
+  margin: 0 0 0.75rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.entry .deck-version__changes p {
+  margin: 0 0 0.25rem;
+}
+
+.deck-version__changes .change-in {
+  color: var(--win);
+}
+
+.deck-version__changes .change-out {
+  color: var(--loss);
+}
+
 .deck-version__list > summary {
   color: var(--muted);
   font-size: 0.9rem;

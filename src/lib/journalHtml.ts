@@ -1,5 +1,6 @@
 import type { Card } from './cards';
 import type { DeckEntry, DeckSection } from './deck';
+import { cardLabel, diffDecks, type CardDelta } from './deckDiff';
 import { formatShortDate } from './entries';
 import type { DeckVersion, JournalGame } from './journal';
 import { computeStats, type WinLoss } from './stats';
@@ -32,7 +33,27 @@ function sectionBlock(title: string, section: DeckSection): string {
   return `<div class="deck-block"><h4>${title}, ${section.count} cards</h4>${grids}</div>`;
 }
 
-export function versionHtml(version: DeckVersion): string {
+function deltaHtml(delta: CardDelta): string {
+  const ins = delta.in.map((c) => `<span class="change-in">+${c.count} ${esc(cardLabel(c.card))}</span>`).join(', ');
+  const outs = delta.out.map((c) => `<span class="change-out">−${c.count} ${esc(cardLabel(c.card))}</span>`).join(', ');
+  return [ins, outs].filter(Boolean).join(' · ');
+}
+
+function changesHtml(version: DeckVersion, previous: DeckVersion): string {
+  const diff = diffDecks(previous.deck, version.deck);
+  const name = esc(previous.name);
+  const deckChanged = diff.deck.in.length + diff.deck.out.length > 0;
+  const sideChanged = diff.sideboard.in.length + diff.sideboard.out.length > 0;
+  const lines: string[] = [];
+  if (!deckChanged && !sideChanged) lines.push(`<p>No changes from ${name}</p>`);
+  else {
+    lines.push(deckChanged ? `<p>Changes from ${name}: ${deltaHtml(diff.deck)}</p>` : `<p>Deck unchanged from ${name}</p>`);
+    if (sideChanged) lines.push(`<p>Sideboard: ${deltaHtml(diff.sideboard)}</p>`);
+  }
+  return `<div class="deck-version__changes">${lines.join('')}</div>`;
+}
+
+export function versionHtml(version: DeckVersion, previous?: DeckVersion | null): string {
   const { deck, stats } = version;
   const hasGames = stats.overall.games > 0;
   const record = hasGames
@@ -43,9 +64,9 @@ export function versionHtml(version: DeckVersion): string {
     `<h3 class="deck-version__name">${esc(version.name)}</h3>`,
     `<p class="deck-version__record">${record}</p>`,
     `<p class="deck-version__fabrary"><a href="${esc(version.fabrary)}">View on FaBrary</a></p>`,
-    '<details class="deck-version__list">',
-    '<summary>Decklist and matchups</summary>',
   ];
+  if (previous) parts.push(changesHtml(version, previous));
+  parts.push('<details class="deck-version__list">', '<summary>Decklist and matchups</summary>');
   if (hasGames) {
     const items = stats.byOpponent.map((r) => `<li>vs ${esc(r.opponent)} ${fmt(r)}</li>`).join('');
     parts.push(`<ul class="deck-version__opponents">${items}</ul>`);

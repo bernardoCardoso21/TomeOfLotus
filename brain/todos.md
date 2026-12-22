@@ -43,7 +43,7 @@ First run: 20, 21, 22.
 
 Design: `docs/superpowers/specs/2026-12-22-v2-backlog-design.md`. Plan: `docs/superpowers/plans/2026-12-22-v2-backlog.md`. Replaces backlog items 15-19.
 
-29. [ ] deck-diff #parallel [[plans/29-deck-diff]] deps: none
+29. [x] deck-diff #parallel [[plans/29-deck-diff]] deps: none
 30. [ ] charts #parallel [[plans/30-charts]] deps: 29
 31. [ ] sideboard-model #parallel [[plans/31-sideboard-model]] deps: none
 32. [ ] sideboard-html #parallel [[plans/32-sideboard-html]] deps: 30, 31

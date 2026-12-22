@@ -15,6 +15,20 @@ Fabrary: https://fabrary.net/decks/V1
 3x Snatch (red)
 2x Sink Below
 `,
+  'C:/site/src/content/articles/two/decks/v1.txt': `Name: Runes
+Fabrary: https://fabrary.net/decks/V1
+1x Viserai, Rune Blood
+1x Nebula Blade
+3x Snatch (red)
+2x Sink Below
+`,
+  'C:/site/src/content/articles/two/decks/v2.txt': `Name: Runes 2
+Fabrary: https://fabrary.net/decks/V2
+1x Viserai, Rune Blood
+1x Nebula Blade
+2x Snatch (red)
+3x Sink Below
+`,
 };
 
 const fs: DirFs = {
@@ -74,5 +88,21 @@ describe('remarkJournal', () => {
     const html = await render(`${deck('v1')}\n`, new URL('file:///C:/site/src/pages/about.md'));
     expect(html).toContain('<pre class="astro-code');
     expect(html).not.toContain('deck-version');
+  });
+
+  it('second version block shows changes from the first', async () => {
+    const html = await render(`## 2026-12-02 | Start
+
+${deck('v1')}
+
+## 2026-12-03 | Tweak
+
+${deck('v2')}
+`, new URL('file:///C:/site/src/content/articles/two/article.md'));
+    const second = html.indexOf('id="deck-v2"');
+    expect(second).toBeGreaterThan(-1);
+    expect(html.slice(0, second)).not.toContain('deck-version__changes');
+    const rest = html.slice(second).replace(/<[^>]+>/g, '');
+    expect(rest).toContain('Changes from Runes: +1 Sink Below (red) · −1 Snatch (red)');
   });
 });
