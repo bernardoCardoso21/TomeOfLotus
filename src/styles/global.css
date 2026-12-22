@@ -87,15 +87,16 @@ h3 {
 }
 
 .site-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem max(1.25rem, calc((100% - var(--wide)) / 2 + 1.25rem));
   border-bottom: 1px solid var(--border);
   background: var(--surface);
 }
 
-.site-header a {
-  display: block;
-  max-width: var(--wide);
-  margin: 0 auto;
-  padding: 0.9rem 1.25rem;
+.site-header > a {
   color: var(--text);
   text-decoration: none;
   font-family: var(--serif);
@@ -103,7 +104,7 @@ h3 {
   letter-spacing: 0.04em;
 }
 
-.site-header a::before {
+.site-header > a::before {
   content: '';
   display: inline-block;
   width: 0.6em;
@@ -135,6 +136,49 @@ main {
   max-width: var(--wide);
   margin: 0 auto;
   padding: 1.25rem;
+}
+
+.site-nav {
+  display: flex;
+  gap: 1.25rem;
+}
+
+.site-nav a {
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 0.95rem;
+}
+
+.site-nav a:hover,
+.site-nav a:focus-visible {
+  color: var(--accent-strong);
+}
+
+.tag-list,
+.section-list {
+  list-style: none;
+  margin: 1.5rem 0 0;
+  padding: 0;
+}
+
+.tag-list li {
+  margin-bottom: 0.5rem;
+  color: var(--muted);
+}
+
+.section-list li {
+  max-width: var(--prose);
+  margin-bottom: 1.5rem;
+}
+
+.section-list .section-article {
+  display: block;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.section-list p {
+  margin: 0.35rem 0 0;
 }
 
 .article-list {

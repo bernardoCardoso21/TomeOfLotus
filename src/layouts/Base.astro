@@ -16,7 +16,10 @@ const home = import.meta.env.BASE_URL;
     <title>{title} | Tome of Lotus</title>
   </head>
   <body>
-    <header class="site-header"><a href={home}>Tome of Lotus</a></header>
+    <header class="site-header">
+      <a href={home}>Tome of Lotus</a>
+      <nav class="site-nav"><a href={`${home}tags/`}>Tags</a></nav>
+    </header>
     <main><slot /></main>
     <footer class="site-footer">
       <p>Flesh and Blood is a trademark of Legend Story Studios. Tome of Lotus is a fan site and is not affiliated with or endorsed by Legend Story Studios.</p>
