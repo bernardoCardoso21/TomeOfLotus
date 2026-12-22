@@ -4,6 +4,8 @@ Date: 2026-12-17
 
 Build workflow (skeleton, task split, Noodle): see [DEVELOPMENT.md](DEVELOPMENT.md).
 
+Sections, deck versions and in-section games (v1.1) are specified in [the sections design doc](superpowers/specs/2026-12-21-sections-and-deck-versions-design.md); it supersedes the content model and article page described in earlier drafts of this spec.
+
 ## Intent
 
 A public website of Flesh and Blood deck journals. Each article follows one hero/deck the author is currently playing and works as both a **logging tool** (games played, results) and a **guide** (the author's findings and reasoning, written as dated entries). The author updates articles from a laptop; readers see changes shortly after.
@@ -23,7 +25,7 @@ v1 launches with **two articles: one Viserai, one Aurora.**
 
 - In-browser editing, accounts, login, comments.
 - Separate "living guide" section. All thinking lives in dated entries (author's decision).
-- Deck version history / in-since, out-since change lists. Only the current list is shown.
+- In-since / out-since change lists between deck versions. Each version shows its own full list.
 - Charts, per-turn stat tables, full-turn probability tables.
 - Round-by-round tournament layouts, event pages.
 - Dedicated sideboard-guide feature (sideboard notes are written in entries).
@@ -58,9 +60,10 @@ Each article is one folder:
 
 ```
 src/content/articles/<slug>/
-  article.md    # frontmatter + dated journal entries
-  games.yaml    # game log
-  deck.txt      # pasted decklist
+  article.md    # frontmatter + dated sections, with deck markers and game blocks
+  decks/
+    v1.txt      # one pasted decklist per deck version
+    v2.txt
 ```
 
 ### `article.md`
@@ -71,10 +74,9 @@ Frontmatter:
 title: "Viserai: <deck name>"
 hero: Viserai          # must resolve to a hero card in the dataset
 summary: "One-line description shown on the home page"
-fabrary: https://fabrary.net/decks/...   # optional
 ```
 
-Body: journal entries, each starting with a level-2 heading carrying an ISO date and an optional subtitle:
+Body: dated sections, each starting with a level-2 heading carrying an ISO date and an optional name:
 
 ```markdown
 ## 2026-12-17 | Testing the blue-heavy build
@@ -82,29 +84,48 @@ Body: journal entries, each starting with a level-2 heading carrying an ISO date
 Markdown prose. Mention cards as [[Card Name]] or [[Card Name (red)]].
 ```
 
-- Headings render as "Wednesday 17 December 2026" plus the subtitle.
-- Entries display **newest first** regardless of order in the file.
+- Headings render as "Wednesday 17 December 2026" plus the name. The same date may appear more than once.
+- Sections display **newest first** regardless of order in the file.
 - `[[Card Name]]` renders as the card's name styled as a card mention, with a hover image preview. An unknown name fails the build with a message naming the file and the card.
 
-### `games.yaml`
+### Deck versions: `decks/<version>.txt` and ```` ```deck <version> ````
 
-```yaml
-- date: 2026-12-17
-  opponent: Aurora        # hero name; must resolve to a hero in the dataset
+A version is introduced in a section with a fenced block whose info string is `deck <version>` and whose body is empty:
+
+````markdown
+```deck v2
+```
+````
+
+- The version id is the file stem; only `[a-z0-9-]` is allowed.
+- The file must contain a FaBrary URL (`https://fabrary.net/decks/...`), e.g. a line `Fabrary: https://fabrary.net/decks/...`. The display name is the `Name:` line, else the version id.
+- A marker naming a missing file, a version introduced twice, or a file no section introduces fails the build.
+
+### Games: ```` ```games ```` blocks
+
+A fenced block with info string `games` holding a YAML list, placed in the section the games belong to:
+
+````markdown
+```games
+- opponent: Aurora        # hero name; must resolve to a hero in the dataset
   order: first            # first | second
   result: W               # W | L
   event: Armory           # optional, free text
   note: "Lost tempo turn 3, needed more blue"   # optional
+  date: 2026-12-18        # optional, defaults to the section's date
+  deck: v1                # optional, defaults to the latest version introduced so far
 ```
+````
 
-Invalid fields (unknown hero, bad order/result, bad date) fail the build with a clear message.
+- Without `deck`, a game belongs to the most recent version introduced at or before it, in chronological section order (a marker earlier in the same section counts). No version yet, or an unknown `deck`, fails the build.
+- Invalid fields (unknown hero, bad order/result, bad date) fail the build with a message naming the file, section and game number.
 
-### `deck.txt`
+### Decklist text
 
-Pasted text in the format FaBrary exports. The parser must accept:
+Each `decks/*.txt` is pasted text in the format FaBrary exports. The parser must accept:
 
 - Lines `<N>x <Card Name>` and `<N>x <Card Name> (<red|yellow|blue>)`; count with or without `x`.
-- Metadata/section lines (`Name:`, `Hero:`, `Format:`, `Arena cards`, `Deck cards`, blank lines) are ignored, **except** a line starting with `Sideboard` (case-insensitive): every card line after it is sideboard.
+- Metadata/section lines (`Name:`, `Hero:`, `Format:`, `Fabrary:`, `Arena cards`, `Deck cards`, blank lines) are ignored, **except** a line starting with `Sideboard` (case-insensitive): every card line after it is sideboard.
 - Hero, equipment and weapons are identified by the card's type in the dataset, not by section.
 - Unknown card names fail the build. A deck line without pitch for a card that exists in several pitches also fails (ambiguous). In journal `[[...]]` mentions, a missing pitch is allowed and shows any printing.
 
@@ -122,22 +143,20 @@ Top to bottom:
 
 ```
 <Hero portrait>  TITLE                              updated 17 Dec 2026
-Record 14-6 (70%) · Going first 8-2 (80%) · Going second 6-4 (60%)  [FaBrary]
-[vs Aurora 3-1 75%] [vs Fang 2-2 50%] [...]      <- per-opponent cards
-Contents: entry dates... · Game log · Decklist
-── Wednesday 17 December 2026 | subtitle ──
-   entry prose
-── ... older entries ──
-── Game log ──   table: date · opponent · 1st/2nd · W/L · event · note (newest first)
-── Decklist ──
-   Hero · Equipment & weapons (images)
-   Deck, N cards: red, yellow, blue, then no-pitch; each card = image + count
-   Sideboard, N cards (same format; omitted if empty)
+▾ Wednesday 17 December 2026 | name        <- newest section, open
+   section prose
+   [deck version block]   name · record 5-2 (71%) · first / second · [FaBrary]
+                          ▸ per-opponent W-L and the card grid (collapsed)
+   [games table]          opponent · order · result · event · note · deck; subtotal W-L
+▸ ... older sections, collapsed ...
 ```
 
-- **Last updated** = latest date across journal entries and games.
-- **Stats**: overall W-L and WR%; split by going first / second; per opponent W-L and WR%, sorted by games played (desc), then name. WR% rounded to whole percent. With zero games, show "No games logged yet" instead of stats.
-- Opponent cards show the opponent hero's portrait.
+- Each section is a native `<details>`; the summary shows the long date and the name. No JavaScript. Section ids are `entry-YYYY-MM-DD[-n]`.
+- **Last updated** = latest date across sections and games.
+- **Version record**: every game attributed to the version, across all sections. W-L and WR%, going first / second, per opponent sorted by games played (desc), then name. WR% rounded to whole percent.
+- **Card grid**: hero, equipment and weapons, then the deck grouped red, yellow, blue, no-pitch (image + count), then the sideboard (omitted if empty).
+- **Games table**: a date column appears only when some game's date differs from its section's.
+- No stats header, contents nav, bottom game log or bottom decklist.
 
 ## Visual direction
 
@@ -156,7 +175,7 @@ Dark, clean, readable long-form layout; single column for prose, wider grid for 
 
 ## Testing
 
-Unit tests (Vitest) for: decklist parsing (counts, pitch, sideboard split, ignored lines, unknown card error), stats computation (totals, first/second split, per-opponent ordering, zero games), journal heading parsing. No visual tests in v1.
+Unit tests (Vitest) for: decklist parsing (counts, pitch, sideboard split, ignored lines, unknown card error), stats computation (totals, first/second split, per-opponent ordering, zero games), journal heading parsing, deck-version and games-block parsing and version attribution. No visual tests in v1.
 
 ## Left to the builder
 

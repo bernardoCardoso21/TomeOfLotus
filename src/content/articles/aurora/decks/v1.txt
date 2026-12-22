@@ -1,4 +1,5 @@
-Name: Aurora Lightning (placeholder)
+Fabrary: https://fabrary.net/decks/placeholder-aurora-v1
+Name: Aurora Lightning v1 (placeholder)
 Hero: Aurora, Shooting Star
 Format: Classic Constructed
 

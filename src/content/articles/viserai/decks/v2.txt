@@ -1,4 +1,5 @@
-Name: Viserai Runechants (placeholder)
+Fabrary: https://fabrary.net/decks/placeholder-viserai-v2
+Name: Viserai Runechants v2 (placeholder)
 Hero: Viserai, Rune Blood
 Format: Living Legend
 
