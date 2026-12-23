@@ -1,4 +1,5 @@
 import { createMarkdownProcessor } from '@astrojs/markdown-remark';
+import { VFile } from 'vfile';
 import { describe, expect, it } from 'vitest';
 import { buildCardIndex } from '../src/lib/cards';
 import type { DirFs } from '../src/lib/deckFiles';
@@ -7,15 +8,17 @@ import raw from './fixtures/cards.json';
 
 const cards = buildCardIndex(raw);
 
+const site = (rel: string) => new VFile({ path: new URL(`file:///C:/site/${rel}`) }).path.replace(/\\/g, '/');
+
 const files: Record<string, string> = {
-  'C:/site/src/content/articles/viserai/decks/v1.txt': `Name: Runes
+  [site('src/content/articles/viserai/decks/v1.txt')]: `Name: Runes
 Fabrary: https://fabrary.net/decks/V1
 1x Viserai, Rune Blood
 1x Nebula Blade
 3x Snatch (red)
 2x Sink Below
 `,
-  'C:/site/src/content/articles/sb/decks/v1.txt': `Name: Runes
+  [site('src/content/articles/sb/decks/v1.txt')]: `Name: Runes
 Fabrary: https://fabrary.net/decks/V1
 1x Viserai, Rune Blood
 1x Nebula Blade
@@ -24,14 +27,14 @@ Fabrary: https://fabrary.net/decks/V1
 Sideboard
 2x Snatch (blue)
 `,
-  'C:/site/src/content/articles/two/decks/v1.txt': `Name: Runes
+  [site('src/content/articles/two/decks/v1.txt')]: `Name: Runes
 Fabrary: https://fabrary.net/decks/V1
 1x Viserai, Rune Blood
 1x Nebula Blade
 3x Snatch (red)
 2x Sink Below
 `,
-  'C:/site/src/content/articles/two/decks/v2.txt': `Name: Runes 2
+  [site('src/content/articles/two/decks/v2.txt')]: `Name: Runes 2
 Fabrary: https://fabrary.net/decks/V2
 1x Viserai, Rune Blood
 1x Nebula Blade
