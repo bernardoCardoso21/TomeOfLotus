@@ -4,7 +4,7 @@ hero: Viserai
 summary: "Runechant Viserai. Placeholder until the real deck is in."
 ---
 
-## 2026-12-02 | First Armory
+## 2026-12-02 | First Armory #armory
 
 ```deck v1
 ```
@@ -30,7 +30,7 @@ Against Briar the plan fell apart: the runechants arrive one turn too late, and 
   event: Armory
 ```
 
-## 2026-12-09 | Too many blues?
+## 2026-12-09 | Too many blues? #armory #deckbuilding
 
 Placeholder entry. Going second felt bad in both games. The hand that wants to open with [[Mauvrion Skies (yellow)]] into [[Rune Flash (red)]] needs two reds, and too often there was only one.
 
@@ -52,6 +52,13 @@ Placeholder entry. Going second felt bad in both games. The hand that wants to o
 ```deck v2
 ```
 
+```sideboard
+- opponent: Briar
+  in: [2x Arcanic Crackle (red), Fate Foreseen (red)]
+  out: [2x Sink Below (red), Drowning Dire (red)]
+  note: "Placeholder plan"
+```
+
 ## 2026-12-16 | Practice
 
 Placeholder entry. First game with the new list.
@@ -63,7 +70,7 @@ Placeholder entry. First game with the new list.
   event: Practice
 ```
 
-## 2026-12-19 | Briar rematch
+## 2026-12-19 | Briar rematch #armory
 
 Placeholder entry. Going first and holding [[Sigil of Solace (blue)]] for the turn Briar commits made the difference. [[Arknight Ascendancy]] closed it out.
 

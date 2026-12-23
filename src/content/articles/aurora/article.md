@@ -4,7 +4,7 @@ hero: Aurora, Shooting Star
 summary: "Lightning Aurora. Placeholder until the real deck is in."
 ---
 
-## 2026-12-06 | First outing
+## 2026-12-06 | First outing #armory
 
 ```deck v1
 ```
@@ -29,7 +29,7 @@ Oldhim was the problem: [[Ball Lightning (red)]] gets blocked all day and the ar
   event: Armory
 ```
 
-## 2026-12-13 | Practice against Rhinar
+## 2026-12-13 | Practice against Rhinar #practice #deckbuilding
 
 Placeholder entry. Going second against a big brute needs more blues. [[Flash (blue)]] and [[Lightning Press (blue)]] keep the chain going, but the hand runs dry by turn five.
 
@@ -46,7 +46,7 @@ Placeholder entry. Going second against a big brute needs more blues. [[Flash (b
 ```deck v2
 ```
 
-## 2026-12-20 | Second Armory
+## 2026-12-20 | Second Armory #armory
 
 Placeholder entry. Kano went fine; Oldhim again did not. Next week: try [[Calmveil of Volthaven (red)]] from the sideboard.
 

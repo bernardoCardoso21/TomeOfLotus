@@ -4,7 +4,7 @@ Static Astro site of Flesh and Blood deck journals. Spec: `docs/SPEC.md`. Workfl
 
 ## Where things live
 
-- Articles: `src/content/articles/<slug>/` with `article.md` (frontmatter + dated `## YYYY-MM-DD | name` sections holding ```` ```deck <version> ```` markers and ```` ```games ```` YAML blocks) and `decks/<version>.txt` (one FaBrary export per deck version, with its FaBrary URL). Adding an article is adding a folder; never require code changes for it.
+- Articles: `src/content/articles/<slug>/` with `article.md` (frontmatter + dated `## YYYY-MM-DD | name` sections, headings optionally ending in `#tags`, holding ```` ```deck <version> ```` markers and ```` ```games ```` and ```` ```sideboard ```` YAML blocks) and `decks/<version>.txt` (one FaBrary export per deck version, with its FaBrary URL). Adding an article is adding a folder; never require code changes for it.
 - Content collection: `src/content.config.ts`; frontmatter schema: `src/lib/articleSchema.ts`.
 - Logic (parsers, stats, card lookup): one small module per concern in `src/lib/`, each with a Vitest file in `tests/`. Keep pages thin; they call `src/lib/`.
 - Pages: `src/pages/`; shared layout: `src/layouts/Base.astro`.
