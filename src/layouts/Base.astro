@@ -1,14 +1,16 @@
 ---
 import '../styles/global.css';
+import { editorConfig } from '../lib/editorConfig';
 
 interface Props {
   title: string;
 }
 const { title } = Astro.props;
 const home = import.meta.env.BASE_URL;
+const config = editorConfig(import.meta.env as Record<string, string | undefined>);
 ---
 <!doctype html>
-<html lang="en">
+<html lang="en" data-editor-config={config ? 'on' : 'off'}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -19,11 +21,78 @@ const home = import.meta.env.BASE_URL;
   <body>
     <header class="site-header">
       <a href={home}>Tome of Lotus</a>
-      <nav class="site-nav"><a href={`${home}tags/`}>Tags</a><a href={`${home}search/`}>Search</a></nav>
+      <nav class="site-nav">
+        <a href={`${home}tags/`}>Tags</a><a href={`${home}search/`}>Search</a>
+        {config && (
+          <span id="editor-session" class="editor-session" data-auth-url={config.authUrl} data-client-id={config.clientId}>
+            <a id="editor-sign-in" href="#">Sign in</a>
+            <span id="editor-user" hidden></span>
+            <button id="editor-sign-out" type="button" hidden>Sign out</button>
+          </span>
+        )}
+      </nav>
     </header>
-    <main><slot /></main>
+    <main>
+      <p id="editor-notice" role="status" hidden></p>
+      <slot />
+    </main>
     <footer class="site-footer">
       <p>Flesh and Blood is a trademark of Legend Story Studios. Tome of Lotus is a fan site and is not affiliated with or endorsed by Legend Story Studios.</p>
     </footer>
+    <script>
+      import { editorConfig } from '../lib/editorConfig';
+      import { canEdit, finishLogin, getToken, loginUrl, signOut, type Stores } from '../lib/session';
+
+      const root = document.querySelector<HTMLElement>('[data-auth-url]');
+      const config = root
+        ? editorConfig({
+            PUBLIC_EDITOR_AUTH_URL: root.dataset.authUrl,
+            PUBLIC_EDITOR_CLIENT_ID: root.dataset.clientId,
+          })
+        : null;
+
+      if (config) {
+        const stores: Stores = { local: localStorage, session: sessionStorage };
+        const notice = document.getElementById('editor-notice') as HTMLParagraphElement;
+        const signIn = document.getElementById('editor-sign-in') as HTMLAnchorElement;
+        const signOutButton = document.getElementById('editor-sign-out') as HTMLButtonElement;
+
+        const show = (message: string) => {
+          notice.textContent = message;
+          notice.hidden = false;
+        };
+
+        const result = finishLogin(location.hash, stores);
+        if (result) {
+          history.replaceState(null, '', location.pathname + location.search);
+          if (!result.ok) show(result.error);
+        }
+
+        const render = () => {
+          const signedIn = getToken(stores) !== null;
+          signIn.hidden = signedIn;
+          signOutButton.hidden = !signedIn;
+        };
+
+        signIn.addEventListener('click', (event) => {
+          event.preventDefault();
+          location.href = loginUrl(config, location.origin + location.pathname + location.search, stores);
+        });
+        signOutButton.addEventListener('click', () => {
+          signOut(stores);
+          location.reload();
+        });
+
+        render();
+        canEdit(config, stores)
+          .then((status) => {
+            if (status === 'yes') document.documentElement.dataset.editor = 'on';
+            else if (status === 'no') show("Your GitHub account can't edit this site. Ask the owner to add you as a collaborator.");
+            else if (status === 'expired') show('Your session expired. Sign in again.');
+            render();
+          })
+          .catch(() => show('Could not reach GitHub to check edit access.'));
+      }
+    </script>
   </body>
 </html>
