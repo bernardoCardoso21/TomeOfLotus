@@ -1,6 +1,6 @@
 # Todos
 
-<!-- next-id: 39 -->
+<!-- next-id: 47 -->
 
 Read by `adapters/backlog-sync`: `N. [ ] title #mode [[plans/slug]] deps: ...`. Mode: `sequential` tasks edit `package.json`, `astro.config.mjs` or `src/content.config.ts` and run alone; `parallel` tasks may run alongside other ready tasks. Every task's acceptance includes `npm run check` passing.
 
@@ -55,3 +55,18 @@ Design: `docs/superpowers/specs/2026-12-22-v2-backlog-design.md`. Plan: `docs/su
 38. [x] v2-content #parallel [[plans/38-v2-content]] deps: 32, 37
 
 First run: 29, 31, 33.
+
+## v3: site editor and README
+
+Design: `docs/superpowers/specs/2026-12-23-site-editor-design.md`. Plan: `docs/superpowers/plans/2026-12-23-site-editor.md`.
+
+39. [ ] readme #parallel [[plans/39-readme]] deps: none
+40. [ ] auth-worker #parallel [[plans/40-auth-worker]] deps: none
+41. [ ] github-repo #parallel [[plans/41-github-repo]] deps: none
+42. [ ] new-journal-model #parallel [[plans/42-new-journal-model]] deps: none
+43. [ ] editor-session #parallel [[plans/43-editor-session]] deps: 40, 41
+44. [ ] new-journal-page #parallel [[plans/44-new-journal-page]] deps: 41, 42, 43
+45. [ ] delete-journal #parallel [[plans/45-delete-journal]] deps: 41, 43, 44
+46. [ ] editor-docs #parallel [[plans/46-editor-docs]] deps: 39, 44, 45
+
+First run: 39, 40, 41.

@@ -24,6 +24,14 @@
 - [[plans/26-journal-page]]
 - [[plans/27-journal-content]]
 - [[plans/28-journal-styling]]
+- [[plans/39-readme]]
+- [[plans/40-auth-worker]]
+- [[plans/41-github-repo]]
+- [[plans/42-new-journal-model]]
+- [[plans/43-editor-session]]
+- [[plans/44-new-journal-page]]
+- [[plans/45-delete-journal]]
+- [[plans/46-editor-docs]]
 
 ## Principles
 - [[principles]]
