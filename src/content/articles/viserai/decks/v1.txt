@@ -1,0 +1,47 @@
+Name: runegate reaping
+Hero: Viserai, the Forsaken
+Format: Classic Constructed
+
+Arena cards
+1x Carrion Husk
+1x Ebon Fold
+1x Face Purgatory
+1x Fyendal's Spring Tunic
+1x Grasp of the Arknight
+1x Grimoire of Fellingsong
+1x Reaping Blade
+1x Scepter of Pain
+1x Spellbound Creepers
+1x Vexing Quillhand
+
+Deck cards
+2x Cull (red)
+3x Deadwood Dirge (red)
+2x Deathly Delight (red)
+2x Fate Foreseen (red)
+3x Malefic Incantation (red)
+3x Murmuring Gloomblade (red)
+3x Open the Gate to i'Arathael (red)
+3x Pull from Beyond (red)
+3x Revel in Runeblood (red)
+3x Sink Below (red)
+3x Vantom Wraith (red)
+3x Widespread Ruin (red)
+3x Deadwood Dirge (yellow)
+2x Fallen Herald (yellow)
+1x Malefic Incantation (yellow)
+3x Runechant of Lust (yellow)
+3x Widespread Destruction (yellow)
+3x Arknight Descendancy (blue)
+1x Arknight Shard (blue)
+3x Become the Shadow Lord (blue)
+3x Dimenxxional Ferryman (blue)
+3x Murmuring Gloomblade (blue)
+3x Pull from Beyond (blue)
+2x Rites of Nightfall (blue)
+1x Vantom Banshee (blue)
+3x Vantom Wraith (blue)
+3x Widespread Annihilation (blue)
+
+Made with love at the FaBrary
+See the full deck @ https://fabrary.net/decks/01M7J6S16MN2APZQ8WQVH66BBW
