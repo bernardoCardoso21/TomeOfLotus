@@ -13,6 +13,7 @@ The patched source is the `fix/close-stdin-after-turn` branch of a local clone o
 Behaviours to expect:
 
 - `mode = "supervised"` did not hold merges for review: finished tasks went straight to merge.
+- Stale runtime state from an earlier run can wedge a new one: the `schedule` order stays `pending` with no session ever dispatched, and a plain restart does not help. Stop Noodle, run `noodle reset` (clears `.noodle/` only), then `noodle start`.
 - A merge needs a clean root checkout. When it failed, the scheduler invented a `fix-root-dirty` task that committed the root changes itself, then deleted the finished task branches and re-dispatched them. Keep the root checkout clean before `noodle start`.
 - Every task branch edits `brain/todos.md`, so merges conflict there; resolve by keeping main's file and ticking the item.
 - `adapters/backlog-done` rewrites `brain/todos.md` with `sed` in the root checkout, which turned CRLF into LF and made the root dirty, so merges failed. `.gitattributes` pins that file to LF.

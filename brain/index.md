@@ -56,6 +56,8 @@
 - [[astro-markdown-pipeline]]
 - [[cross-platform-test-paths]]
 - [[stale-content-cache]]
+- [[card-dataset-pin]]
+- [[fabrary-card-list]]
 - [[hero-name-ambiguity]]
 - [[noodle-on-windows]]
 - [[principles]]

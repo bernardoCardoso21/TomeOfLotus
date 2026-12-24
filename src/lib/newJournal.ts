@@ -1,7 +1,7 @@
-import type { Card, CardIndex } from './cards';
+import type { CardIndex } from './cards';
 import { deckName, fabraryUrl, parseDeckText, resolveDeck, type Deck } from './deck';
 
-export type JournalField = 'title' | 'hero' | 'summary' | 'deck';
+export type JournalField = 'title' | 'summary' | 'deck' | 'fabraryUrl';
 
 export class FieldError extends Error {
   field: JournalField;
@@ -15,7 +15,6 @@ export class FieldError extends Error {
 
 export interface NewJournalInput {
   title: string;
-  hero: string;
   summary: string;
   deckText: string;
   fabraryUrl?: string;
@@ -36,13 +35,37 @@ export function slugify(title: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
-export function suggestFromDeck(deckText: string): { title?: string; hero?: string } {
-  const out: { title?: string; hero?: string } = {};
+export interface DeckReading {
+  title?: string;
+  hero?: string;
+  cards: number;
+  equipment: number;
+  sideboard: number;
+  hasLink: boolean;
+  error?: string;
+}
+
+function readHero(deck: Deck): string {
+  if (!deck.hero) throw new Error('The card list has no hero');
+  return deck.hero.name;
+}
+
+export function readDeck(deckText: string, cards: CardIndex): DeckReading {
+  const reading: DeckReading = { cards: 0, equipment: 0, sideboard: 0, hasLink: hasFabraryLink(deckText) };
   const title = deckName(deckText);
-  if (title) out.title = title;
-  const hero = /^hero:(.*)$/im.exec(deckText)?.[1].trim();
-  if (hero) out.hero = hero;
-  return out;
+  if (title) reading.title = title;
+  const lines = parseDeckText(deckText);
+  if (lines.main.length === 0 && lines.sideboard.length === 0) return reading;
+  try {
+    const deck = resolveDeck(lines, cards, 'Deck');
+    reading.cards = deck.main.count;
+    reading.equipment = deck.equipment.reduce((sum, e) => sum + e.count, 0);
+    reading.sideboard = deck.sideboard.count;
+    reading.hero = readHero(deck);
+  } catch (e) {
+    reading.error = e instanceof Error ? e.message : String(e);
+  }
+  return reading;
 }
 
 function asField<T>(field: JournalField, fn: () => T): T {
@@ -65,26 +88,26 @@ export function buildNewJournal(input: NewJournalInput, cards: CardIndex, existi
   const summary = input.summary.trim();
   if (!summary) throw new FieldError('summary', 'Summary is required');
 
-  const hero: Card = asField('hero', () => cards.resolveHero(input.hero, 'Hero'));
-
   let text = input.deckText.replace(/\r\n?/g, '\n').trim();
-  if (!text) throw new FieldError('deck', 'Paste your FaBrary deck export');
-  if (input.fabraryUrl && !hasFabraryLink(text)) text = `Fabrary: ${input.fabraryUrl}\n${text}`;
-  asField('deck', () => fabraryUrl(text, 'Deck'));
+  if (!text) throw new FieldError('deck', 'Paste your FaBrary card list');
+  if (!hasFabraryLink(text)) {
+    const url = input.fabraryUrl?.trim();
+    if (!url) throw new FieldError('fabraryUrl', "The card list has no FaBrary link; paste the deck's link");
+    if (!hasFabraryLink(url)) throw new FieldError('fabraryUrl', "Use the deck's link, like https://fabrary.net/decks/...");
+    text = `Fabrary: ${url}\n${text}`;
+  }
   const lines = parseDeckText(text);
   if (lines.main.length === 0 && lines.sideboard.length === 0) {
-    throw new FieldError('deck', 'No cards found in the export');
+    throw new FieldError('deck', 'No cards found in the card list');
   }
   const deck: Deck = asField('deck', () => resolveDeck(lines, cards, 'Deck'));
-  if (deck.hero && deck.hero.name !== hero.name) {
-    throw new FieldError('deck', `The deck's hero is ${deck.hero.name}, but the journal's hero is ${hero.name}`);
-  }
+  const hero = asField('deck', () => readHero(deck));
 
   const dir = `src/content/articles/${slug}`;
   const article = [
     '---',
     `title: ${JSON.stringify(title)}`,
-    `hero: ${JSON.stringify(hero.name)}`,
+    `hero: ${JSON.stringify(hero)}`,
     `summary: ${JSON.stringify(summary)}`,
     '---',
     '',

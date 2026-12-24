@@ -3,10 +3,12 @@ import YAML from 'yaml';
 import { articleSchema } from '../src/lib/articleSchema';
 import { buildCardIndex } from '../src/lib/cards';
 import { buildJournal } from '../src/lib/journal';
-import { buildNewJournal, FieldError, slugify, suggestFromDeck, type NewJournalInput } from '../src/lib/newJournal';
+import { buildNewJournal, FieldError, readDeck, slugify, type NewJournalInput } from '../src/lib/newJournal';
 import raw from './fixtures/cards.json';
 
 const cards = buildCardIndex(raw);
+
+const noHero = (text: string) => text.replace(/^Hero:.*\n/m, '').replace('1x Viserai, Rune Blood\n', '');
 
 const deckText = `Name: Runes
 Fabrary: https://fabrary.net/decks/V1
@@ -18,7 +20,6 @@ Hero: Viserai, Rune Blood
 
 const input = (over: Partial<NewJournalInput> = {}): NewJournalInput => ({
   title: 'Viserai Runes',
-  hero: 'Viserai, Rune Blood',
   summary: 'Rune Blood in Classic Constructed.',
   deckText,
   date: '2026-12-24',
@@ -51,10 +52,22 @@ describe('newJournal', () => {
     expect(slugify('!!!')).toBe('');
   });
 
-  it('suggestFromDeck reads Name and Hero lines', () => {
-    expect(suggestFromDeck(deckText)).toEqual({ title: 'Runes', hero: 'Viserai, Rune Blood' });
-    expect(suggestFromDeck('1x Snatch (red)')).toEqual({});
-    expect(suggestFromDeck('hero:   Aurora  \n')).toEqual({ hero: 'Aurora' });
+  it('readDeck summarises a valid card list', () => {
+    expect(readDeck(deckText, cards)).toEqual({
+      title: 'Runes',
+      hero: 'Viserai, Rune Blood',
+      cards: 3,
+      equipment: 1,
+      sideboard: 0,
+      hasLink: true,
+    });
+  });
+
+  it('readDeck reports what is wrong', () => {
+    expect(readDeck('  ', cards)).toEqual({ hasLink: false, cards: 0, equipment: 0, sideboard: 0 });
+    expect(readDeck(deckText.replace(/^Fabrary:.*\n/m, ''), cards).hasLink).toBe(false);
+    expect(readDeck(`${deckText}2x Not A Card\n`, cards).error).toContain('Not A Card');
+    expect(readDeck(noHero(deckText), cards).error).toBe('The card list has no hero');
   });
 
   it('builds the two files', () => {
@@ -111,32 +124,54 @@ describe('newJournal', () => {
     expect(e.message).toBe('Summary is required');
   });
 
-  it('unknown hero fails on hero', () => {
-    const e = fieldError(() => build({ hero: 'Nobody' }));
-    expect(e.field).toBe('hero');
-    expect(e.message).toContain('Nobody');
+  it('hero comes from the deck', () => {
+    expect(build().files[0].content).toContain('hero: "Viserai, Rune Blood"');
   });
 
-  it('short hero name resolves', () => {
-    expect(build({ hero: 'Viserai' }).files[0].content).toContain('hero: "Viserai, Rune Blood"');
+  it('accepts FaBrary\'s "Copy card list" text, with the hero only on the Hero: line', () => {
+    const copied = `Name: runegate reaping
+Hero: Viserai
+Format: Classic Constructed
+
+Arena cards
+1x Nebula Blade
+
+Deck cards
+3x Snatch (red)
+
+Made with love at the FaBrary
+See the full deck @ https://fabrary.net/decks/01M7J6S16MN2APZQ8WQVH66BBW
+`;
+    expect(readDeck(copied, cards)).toMatchObject({ hero: 'Viserai, Rune Blood', cards: 3, hasLink: true });
+    const j = build({ deckText: copied });
+    expect(j.files[0].content).toContain('hero: "Viserai, Rune Blood"');
+  });
+
+  it('deck without a hero fails on deck', () => {
+    const e = fieldError(() => build({ deckText: noHero(deckText) }));
+    expect(e.field).toBe('deck');
+    expect(e.message).toBe('The card list has no hero');
   });
 
   it('empty deck fails on deck', () => {
     const e = fieldError(() => build({ deckText: ' \r\n ' }));
     expect(e.field).toBe('deck');
-    expect(e.message).toBe('Paste your FaBrary deck export');
+    expect(e.message).toBe('Paste your FaBrary card list');
   });
 
-  it('missing FaBrary link fails on deck, and is fixed by fabraryUrl', () => {
+  it('missing FaBrary link fails on fabraryUrl, and is fixed by fabraryUrl', () => {
     const noLink = deckText.replace(/^Fabrary:.*\n/m, '');
     const e = fieldError(() => build({ deckText: noLink }));
-    expect(e.field).toBe('deck');
-    expect(e.message).toContain('FaBrary');
+    expect(e.field).toBe('fabraryUrl');
+    expect(e.message).toBe("The card list has no FaBrary link; paste the deck's link");
+    const bad = fieldError(() => build({ deckText: noLink, fabraryUrl: 'https://example.com/x' }));
+    expect(bad.field).toBe('fabraryUrl');
+    expect(bad.message).toBe("Use the deck's link, like https://fabrary.net/decks/...");
     const j = build({ deckText: noLink, fabraryUrl: 'https://fabrary.net/decks/X2' });
     expect(j.files[1].content.startsWith('Fabrary: https://fabrary.net/decks/X2\n')).toBe(true);
   });
 
-  it('CRLF export is normalised', () => {
+  it('CRLF card list is normalised', () => {
     const j = build({ deckText: deckText.replace(/\n/g, '\r\n') });
     expect(j.files[1].content).not.toContain('\r');
   });
@@ -150,13 +185,7 @@ describe('newJournal', () => {
   it('deck without card lines fails on deck', () => {
     const e = fieldError(() => build({ deckText: 'Fabrary: https://fabrary.net/decks/V1\nHero: Viserai' }));
     expect(e.field).toBe('deck');
-    expect(e.message).toBe('No cards found in the export');
+    expect(e.message).toBe('No cards found in the card list');
   });
 
-  it('deck hero must match', () => {
-    const aurora = deckText.replace('1x Viserai, Rune Blood', '1x Aurora, Shooting Star');
-    const e = fieldError(() => build({ deckText: aurora, hero: 'Viserai' }));
-    expect(e.field).toBe('deck');
-    expect(e.message).toBe("The deck's hero is Aurora, Shooting Star, but the journal's hero is Viserai, Rune Blood");
-  });
 });

@@ -28,12 +28,24 @@ export interface Deck {
 
 const CARD_LINE = /^(\d+)x?\s+(.+?)(?:\s+\((red|yellow|blue)\))?\s*$/i;
 
-export function parseDeckText(text: string): { main: DeckLine[]; sideboard: DeckLine[] } {
+export interface DeckLines {
+  hero?: string;
+  main: DeckLine[];
+  sideboard: DeckLine[];
+}
+
+export function parseDeckText(text: string): DeckLines {
   const main: DeckLine[] = [];
   const sideboard: DeckLine[] = [];
+  let hero: string | undefined;
   let target = main;
   for (const raw of text.split(/\r?\n/)) {
     const line = raw.trim();
+    const heroLine = /^hero:(.*)$/i.exec(line);
+    if (heroLine) {
+      hero = heroLine[1].trim() || undefined;
+      continue;
+    }
     if (/^sideboard/i.test(line)) {
       target = sideboard;
       continue;
@@ -44,7 +56,7 @@ export function parseDeckText(text: string): { main: DeckLine[]; sideboard: Deck
     if (match[3]) entry.pitch = match[3].toLowerCase() as Pitch;
     target.push(entry);
   }
-  return { main, sideboard };
+  return hero ? { hero, main, sideboard } : { main, sideboard };
 }
 
 const FABRARY_URL = /https:\/\/(?:www\.)?fabrary\.net\/decks\/[A-Za-z0-9_-]+/;
@@ -70,7 +82,7 @@ function addToSection(section: DeckSection, entry: DeckEntry): void {
   section.count += entry.count;
 }
 
-export function resolveDeck(lines: { main: DeckLine[]; sideboard: DeckLine[] }, cards: CardIndex, file: string): Deck {
+export function resolveDeck(lines: DeckLines, cards: CardIndex, file: string): Deck {
   const deck: Deck = { hero: null, equipment: [], main: emptySection(), sideboard: emptySection() };
   for (const line of lines.main) {
     const card = cards.find(line.name, line.pitch, file);
@@ -83,6 +95,7 @@ export function resolveDeck(lines: { main: DeckLine[]; sideboard: DeckLine[] }, 
       addToSection(deck.main, { count: line.count, card });
     }
   }
+  if (!deck.hero && lines.hero) deck.hero = cards.resolveHero(lines.hero, file);
   for (const line of lines.sideboard) {
     const card = cards.find(line.name, line.pitch, file);
     const entry = { count: line.count, card };

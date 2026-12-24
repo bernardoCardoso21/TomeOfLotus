@@ -27,7 +27,7 @@ describe('deck', () => {
     expect(parseDeckText('1x Nebula Blade\r\n')).toEqual({ main: [{ count: 1, name: 'Nebula Blade' }], sideboard: [] });
   });
 
-  it('ignores Name:, Hero:, Format:, Arena cards, Deck cards and blank lines', () => {
+  it('reads the Hero: line and ignores Name:, Format:, Arena cards, Deck cards and blank lines', () => {
     const text = `Name: Viserai Runes
 Hero: Viserai, Rune Blood
 Format: Classic Constructed
@@ -39,6 +39,7 @@ Deck cards
 3x Snatch (blue)
 `;
     expect(parseDeckText(text)).toEqual({
+      hero: 'Viserai, Rune Blood',
       main: [
         { count: 1, name: 'Nebula Blade' },
         { count: 3, name: 'Snatch', pitch: 'blue' },
@@ -162,6 +163,14 @@ describe('deck metadata', () => {
   it('deckName is null without a Name: line or with an empty one', () => {
     expect(deckName('Hero: Viserai\n1x Snatch (red)')).toBeNull();
     expect(deckName('Name:   \nHero: Viserai')).toBeNull();
+  });
+
+  it('resolveDeck takes the hero from the Hero: line when no card line names it', () => {
+    expect(resolve('Hero: Viserai\n3x Snatch (red)').hero?.name).toBe('Viserai, Rune Blood');
+    expect(resolve('Hero: Viserai, Rune Blood\n1x Viserai, Rune Blood\n3x Snatch (red)').hero?.name).toBe(
+      'Viserai, Rune Blood',
+    );
+    expect(() => resolve('Hero: Nobody\n3x Snatch (red)')).toThrow(`${file}: unknown hero "Nobody"`);
   });
 
   it('parseDeckText ignores a Fabrary: line', () => {

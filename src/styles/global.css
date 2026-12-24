@@ -855,6 +855,16 @@ html[data-editor='on'] .reader-only {
   border-color: var(--accent);
 }
 
+.editor-form .deck-reading {
+  margin: 0.3rem 0 0;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.editor-form .deck-reading:empty {
+  display: none;
+}
+
 .editor-form .field-error {
   min-height: 1.25rem;
   margin: 0.3rem 0 0;

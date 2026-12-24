@@ -126,7 +126,7 @@ A fenced block with info string `games` holding a YAML list, placed in the secti
 Each `decks/*.txt` is pasted text in the format FaBrary exports. The parser must accept:
 
 - Lines `<N>x <Card Name>` and `<N>x <Card Name> (<red|yellow|blue>)`; count with or without `x`.
-- Metadata/section lines (`Name:`, `Hero:`, `Format:`, `Fabrary:`, `Arena cards`, `Deck cards`, blank lines) are ignored, **except** a line starting with `Sideboard` (case-insensitive): every card line after it is sideboard.
+- Metadata/section lines (`Name:`, `Format:`, `Fabrary:`, `Arena cards`, `Deck cards`, `Made with love at the FaBrary`, blank lines) are ignored, **except** (a) a line starting with `Sideboard` (case-insensitive): every card line after it is sideboard; (b) a `Hero:` line: it gives the deck's hero when no card line is a hero (FaBrary's Copy card list puts the hero only there).
 - Hero, equipment and weapons are identified by the card's type in the dataset, not by section.
 - Unknown card names fail the build. A deck line without pitch for a card that exists in several pitches also fails (ambiguous). In journal `[[...]]` mentions, a missing pitch is allowed and shows any printing.
 

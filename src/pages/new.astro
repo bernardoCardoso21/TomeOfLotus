@@ -20,24 +20,25 @@ const { owner, repo, branch } = config?.repo ?? { owner: '', repo: '', branch: '
         data-github={`https://github.com/${owner}/${repo}`}
         data-branch={branch}
       >
-        <label for="field-deck">FaBrary deck export</label>
-        <p class="field-hint">In FaBrary: Export → Copy as text.</p>
+        <label for="field-deck">FaBrary card list</label>
+        <p class="field-hint">
+          On your deck's FaBrary page, click Copy card list, then paste it all here. The hero, cards and link are read
+          from it.
+        </p>
         <textarea id="field-deck" name="deck" rows="14"></textarea>
+        <p class="deck-reading" id="deck-reading" aria-live="polite"></p>
         <p class="field-error" id="error-deck" aria-live="polite"></p>
 
-        <label for="field-fabraryUrl">FaBrary deck link</label>
-        <p class="field-hint">Only needed if the export has no link.</p>
-        <input id="field-fabraryUrl" type="url" name="fabraryUrl" />
-        <p class="field-error" id="error-fabraryUrl" aria-live="polite"></p>
+        <div id="fabraryUrl-group" hidden>
+          <label for="field-fabraryUrl">FaBrary deck link</label>
+          <p class="field-hint">This card list has no link. Paste the deck's address, like https://fabrary.net/decks/...</p>
+          <input id="field-fabraryUrl" type="url" name="fabraryUrl" />
+          <p class="field-error" id="error-fabraryUrl" aria-live="polite"></p>
+        </div>
 
         <label for="field-title">Title</label>
         <input id="field-title" name="title" />
         <p class="field-error" id="error-title" aria-live="polite"></p>
-
-        <label for="field-hero">Hero</label>
-        <input id="field-hero" name="hero" list="hero-names" />
-        <datalist id="hero-names"></datalist>
-        <p class="field-error" id="error-hero" aria-live="polite"></p>
 
         <label for="field-summary">Summary</label>
         <p class="field-hint">One or two sentences for the journal card.</p>
@@ -63,7 +64,7 @@ const { owner, repo, branch } = config?.repo ?? { owner: '', repo: '', branch: '
   import { buildCardIndex, type CardIndex, type CompactCard } from '../lib/cards';
   import { REPO } from '../lib/editorConfig';
   import { commitChanges, GitHubError, listArticleSlugs } from '../lib/githubRepo';
-  import { buildNewJournal, FieldError, suggestFromDeck, type JournalField } from '../lib/newJournal';
+  import { buildNewJournal, FieldError, readDeck, type DeckReading, type JournalField } from '../lib/newJournal';
   import { getToken } from '../lib/session';
 
   const form = document.getElementById('new-journal') as HTMLFormElement | null;
@@ -71,47 +72,60 @@ const { owner, repo, branch } = config?.repo ?? { owner: '', repo: '', branch: '
   if (form) {
     const done = document.getElementById('new-journal-done') as HTMLElement;
     const button = form.querySelector('button[type="submit"]') as HTMLButtonElement;
-    const datalist = document.getElementById('hero-names') as HTMLDataListElement;
+    const readingLine = document.getElementById('deck-reading') as HTMLParagraphElement;
+    const linkGroup = document.getElementById('fabraryUrl-group') as HTMLDivElement;
     const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement | HTMLTextAreaElement;
     const errorFor = (name: string) => document.getElementById(`error-${name}`) as HTMLParagraphElement;
-    const errorNames = ['deck', 'fabraryUrl', 'title', 'hero', 'summary', 'submit'];
+    const errorNames = ['deck', 'fabraryUrl', 'title', 'summary', 'submit'];
 
-    let cards: Promise<{ raw: CompactCard[]; index: CardIndex }> | null = null;
+    let cards: Promise<CardIndex> | null = null;
     const loadCards = () =>
       (cards ??= fetch(form.dataset.cards!)
         .then((response) => {
           if (!response.ok) throw new Error(`could not load the card list (${response.status})`);
           return response.json() as Promise<CompactCard[]>;
         })
-        .then((raw) => ({ raw, index: buildCardIndex(raw) })));
+        .then(buildCardIndex));
 
-    form.addEventListener(
-      'focusin',
-      () => {
-        loadCards()
-          .then(({ raw }) => {
-            const names = [
-              ...new Set(raw.filter((c) => c.types.includes('Hero') && !c.types.includes('Young')).map((c) => c.name)),
-            ].sort();
-            datalist.replaceChildren(
-              ...names.map((name) => {
-                const option = document.createElement('option');
-                option.value = name;
-                return option;
-              }),
-            );
-          })
-          .catch(() => {
-            cards = null;
-          });
-      },
-      { once: true },
-    );
+    form.addEventListener('focusin', () => void loadCards().catch(() => (cards = null)), { once: true });
 
-    field('deck').addEventListener('input', () => {
-      const suggestion = suggestFromDeck(field('deck').value);
-      if (suggestion.title && !field('title').value) field('title').value = suggestion.title;
-      if (suggestion.hero && !field('hero').value) field('hero').value = suggestion.hero;
+    const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+    function describe(reading: DeckReading): string {
+      if (reading.error) return '';
+      if (!reading.hero) return 'No cards found yet.';
+      const parts = [reading.hero, plural(reading.cards, 'card')];
+      if (reading.equipment) parts.push(`${reading.equipment} equipment`);
+      if (reading.sideboard) parts.push(`${reading.sideboard} sideboard`);
+      parts.push(reading.hasLink ? 'link found' : 'no link');
+      return parts.join(' · ');
+    }
+
+    let latest = 0;
+    field('deck').addEventListener('input', async () => {
+      const text = field('deck').value;
+      const run = ++latest;
+      errorFor('deck').textContent = '';
+      if (!text.trim()) {
+        readingLine.textContent = '';
+        linkGroup.hidden = true;
+        return;
+      }
+      let index: CardIndex;
+      try {
+        index = await loadCards();
+      } catch (error) {
+        cards = null;
+        readingLine.textContent = '';
+        errorFor('deck').textContent = error instanceof Error ? error.message : String(error);
+        return;
+      }
+      if (run !== latest) return;
+      const reading = readDeck(text, index);
+      readingLine.textContent = describe(reading);
+      errorFor('deck').textContent = reading.error ?? '';
+      linkGroup.hidden = reading.hasLink;
+      if (reading.title && !field('title').value) field('title').value = reading.title;
     });
 
     const today = () => {
@@ -127,14 +141,13 @@ const { owner, repo, branch } = config?.repo ?? { owner: '', repo: '', branch: '
       button.textContent = 'Saving…';
       const input = {
         title: field('title').value,
-        hero: field('hero').value,
         summary: field('summary').value,
         deckText: field('deck').value,
         fabraryUrl: field('fabraryUrl').value.trim() || undefined,
         date: today(),
       };
       try {
-        const { index } = await loadCards();
+        const index = await loadCards();
         buildNewJournal(input, index, []);
         const token = getToken({ local: localStorage, session: sessionStorage });
         if (!token) throw new GitHubError(401, 'not signed in');
@@ -154,6 +167,7 @@ const { owner, repo, branch } = config?.repo ?? { owner: '', repo: '', branch: '
         button.textContent = 'Start journal';
         if (error instanceof FieldError) {
           const name: JournalField = error.field;
+          if (name === 'fabraryUrl') linkGroup.hidden = false;
           errorFor(name).textContent = error.message;
           field(name).focus();
         } else if (error instanceof GitHubError && error.status === 401) {

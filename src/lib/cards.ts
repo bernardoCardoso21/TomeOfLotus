@@ -1,4 +1,4 @@
-export const DATASET_TAG = 'v8.2.0';
+export const DATASET_TAG = '3568a0c3d694c78b27672e9692923d29e3fb5f7e';
 
 const DATASET_URL = `https://raw.githubusercontent.com/the-fab-cube/flesh-and-blood-cards/${DATASET_TAG}/json/english/card.json`;
 const CACHE_DIR = '.cache';
