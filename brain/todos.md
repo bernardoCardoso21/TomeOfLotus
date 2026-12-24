@@ -61,7 +61,7 @@ First run: 29, 31, 33.
 Design: `docs/superpowers/specs/2026-12-23-site-editor-design.md`. Plan: `docs/superpowers/plans/2026-12-23-site-editor.md`.
 
 39. [x] readme #parallel [[plans/39-readme]] deps: none
-40. [ ] auth-worker #parallel [[plans/40-auth-worker]] deps: none
+40. [x] auth-worker #parallel [[plans/40-auth-worker]] deps: none
 41. [ ] github-repo #parallel [[plans/41-github-repo]] deps: none
 42. [ ] new-journal-model #parallel [[plans/42-new-journal-model]] deps: none
 43. [ ] editor-session #parallel [[plans/43-editor-session]] deps: 40, 41

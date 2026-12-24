@@ -1,0 +1,7 @@
+name = "tome-of-lotus-auth"
+main = "index.ts"
+compatibility_date = "2026-12-01"
+
+# Also set CLIENT_ID as a var (GitHub App client ID) and CLIENT_SECRET as a secret: npx wrangler secret put CLIENT_SECRET
+[vars]
+ALLOWED_ORIGINS = "https://bernardocardoso21.github.io,http://localhost:4321"
