@@ -887,3 +887,140 @@ html[data-editor='on'] .reader-only {
 .editor-done {
   max-width: var(--prose);
 }
+
+.button {
+  display: inline-block;
+  margin-bottom: 1.25rem;
+  padding: 0.5rem 1.1rem;
+  font-weight: 600;
+  color: var(--bg);
+  background: var(--accent);
+  border-radius: var(--radius);
+  text-decoration: none;
+}
+
+.button:hover,
+.button:focus-visible {
+  color: var(--bg);
+  background: var(--accent-strong);
+}
+
+.empty-state {
+  color: var(--muted);
+  font-size: 1.1rem;
+}
+
+.article-card .delete-journal {
+  grid-column: 2;
+  justify-self: start;
+  position: relative;
+  z-index: 1;
+  margin-top: 0.75rem;
+  padding: 0.2rem 0.7rem;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--loss);
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.article-card .delete-journal:hover,
+.article-card .delete-journal:focus-visible {
+  border-color: var(--loss);
+}
+
+html[data-editor='on'] .article-card .delete-journal[hidden] {
+  display: none;
+}
+
+.article-card .delete-status {
+  grid-column: 2;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.article-card .delete-status:empty {
+  display: none;
+}
+
+.article-card--deleted {
+  opacity: 0.5;
+}
+
+.article-card--deleted:hover,
+.article-card--deleted:focus-within {
+  border-color: var(--border);
+}
+
+.editor-dialog {
+  width: min(100% - 2rem, 32rem);
+  padding: 1.5rem;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.editor-dialog::backdrop {
+  background: rgb(0 0 0 / 0.6);
+}
+
+.editor-dialog h2 {
+  margin-top: 0;
+  font-family: var(--serif);
+}
+
+.editor-dialog input {
+  display: block;
+  width: 100%;
+  padding: 0.6rem 0.8rem;
+  font: inherit;
+  color: inherit;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.editor-dialog input:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.editor-dialog .field-error {
+  min-height: 1.25rem;
+  margin: 0.4rem 0 0;
+  color: var(--loss);
+  font-size: 0.875rem;
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.dialog-actions button {
+  padding: 0.5rem 1.1rem;
+  font: inherit;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.dialog-actions .danger {
+  color: var(--bg);
+  background: var(--loss);
+  border-color: var(--loss);
+}
+
+.dialog-actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}

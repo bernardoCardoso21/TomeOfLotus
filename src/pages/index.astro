@@ -6,8 +6,10 @@ import { loadCardIndex } from '../lib/cards';
 import { loadDeckFiles } from '../lib/deckFiles';
 import { buildJournal } from '../lib/journal';
 import { computeStats } from '../lib/stats';
+import { editorConfig } from '../lib/editorConfig';
 
 const base = import.meta.env.BASE_URL;
+const config = editorConfig(import.meta.env as Record<string, string | undefined>);
 const cards = await loadCardIndex();
 const articles = await getCollection('articles');
 
@@ -18,6 +20,7 @@ const items = await Promise.all(
     const hero = cards.resolveHero(article.data.hero, file);
     const journal = buildJournal({ file, markdown: article.body ?? '', deckFiles: await loadDeckFiles(slug) }, cards);
     return {
+      slug,
       href: `${base}articles/${slug}/`,
       title: article.data.title,
       summary: article.data.summary,
@@ -40,9 +43,122 @@ items.sort((a, b) => {
 ---
 <Base title="Deck journals">
   <h1>Deck journals</h1>
-  <ul class="article-list">
-    {items.map((item) => (
-      <li><ArticleCard {...item} /></li>
-    ))}
-  </ul>
+  {config && <a class="editor-only button" href={`${base}new/`}>New journal</a>}
+  {items.length === 0 ? (
+    <>
+      <p class="empty-state">No journals yet.</p>
+      {config && (
+        <>
+          <p class="editor-only"><a href={`${base}new/`}>Start your first journal</a></p>
+          <p class="reader-only">Editors: sign in to start one.</p>
+        </>
+      )}
+    </>
+  ) : (
+    <ul class="article-list">
+      {items.map((item) => (
+        <li><ArticleCard {...item} /></li>
+      ))}
+    </ul>
+  )}
+  {config && (
+    <dialog id="delete-dialog" class="editor-dialog">
+      <h2>Delete journal</h2>
+      <p>
+        This removes "<span id="delete-title"></span>" and all its deck versions from the site. Type
+        <code id="delete-slug"></code> to confirm.
+      </p>
+      <input id="delete-confirm" autocomplete="off" aria-labelledby="delete-slug" />
+      <p class="field-error" id="delete-error" aria-live="polite"></p>
+      <div class="dialog-actions">
+        <button type="button" id="delete-cancel">Cancel</button>
+        <button type="button" id="delete-go" class="danger" disabled>Delete</button>
+      </div>
+    </dialog>
+  )}
 </Base>
+
+<script>
+  import { REPO } from '../lib/editorConfig';
+  import { commitChanges, GitHubError, listPaths } from '../lib/githubRepo';
+  import { getToken } from '../lib/session';
+
+  const dialog = document.getElementById('delete-dialog') as HTMLDialogElement | null;
+
+  if (dialog) {
+    const titleEl = document.getElementById('delete-title') as HTMLElement;
+    const slugEl = document.getElementById('delete-slug') as HTMLElement;
+    const input = document.getElementById('delete-confirm') as HTMLInputElement;
+    const error = document.getElementById('delete-error') as HTMLParagraphElement;
+    const cancel = document.getElementById('delete-cancel') as HTMLButtonElement;
+    const go = document.getElementById('delete-go') as HTMLButtonElement;
+    let target: HTMLButtonElement | null = null;
+    let busy = false;
+
+    for (const button of document.querySelectorAll<HTMLButtonElement>('.delete-journal')) {
+      button.addEventListener('click', () => {
+        target = button;
+        titleEl.textContent = button.dataset.title ?? '';
+        slugEl.textContent = button.dataset.slug ?? '';
+        input.value = '';
+        error.textContent = '';
+        go.disabled = true;
+        go.textContent = 'Delete';
+        dialog.showModal();
+        input.focus();
+      });
+    }
+
+    input.addEventListener('input', () => {
+      go.disabled = busy || input.value !== target?.dataset.slug;
+    });
+
+    cancel.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('cancel', (event) => {
+      if (busy) event.preventDefault();
+    });
+
+    go.addEventListener('click', async () => {
+      const button = target;
+      const slug = button?.dataset.slug;
+      if (!button || !slug || input.value !== slug) return;
+      busy = true;
+      go.disabled = true;
+      cancel.disabled = true;
+      go.textContent = 'Deleting…';
+      error.textContent = '';
+      try {
+        const token = getToken({ local: localStorage, session: sessionStorage });
+        if (!token) throw new GitHubError(401, 'not signed in');
+        const paths = await listPaths(REPO, token, `src/content/articles/${slug}/`);
+        if (paths.length === 0) {
+          error.textContent = 'This journal is already gone from the repo.';
+          return;
+        }
+        await commitChanges(
+          REPO,
+          token,
+          paths.map((path) => ({ path, delete: true as const })),
+          `chore: remove ${slug} journal`,
+        );
+        dialog.close();
+        const card = button.closest('.article-card');
+        card?.classList.add('article-card--deleted');
+        button.hidden = true;
+        const status = card?.querySelector('.delete-status');
+        if (status) status.textContent = 'Deleted. It disappears after the rebuild (about 2 minutes).';
+      } catch (err) {
+        if (err instanceof GitHubError && err.status === 401) {
+          error.textContent = 'Your session expired. Sign in again.';
+        } else {
+          error.textContent = `Delete failed: ${err instanceof Error ? err.message : String(err)}`;
+        }
+      } finally {
+        busy = false;
+        cancel.disabled = false;
+        go.textContent = 'Delete';
+        go.disabled = input.value !== slug;
+      }
+    });
+  }
+</script>

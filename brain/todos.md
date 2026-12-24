@@ -66,7 +66,7 @@ Design: `docs/superpowers/specs/2026-12-23-site-editor-design.md`. Plan: `docs/s
 42. [x] new-journal-model #parallel [[plans/42-new-journal-model]] deps: none
 43. [x] editor-session #parallel [[plans/43-editor-session]] deps: 40, 41
 44. [x] new-journal-page #parallel [[plans/44-new-journal-page]] deps: 41, 42, 43
-45. [ ] delete-journal #parallel [[plans/45-delete-journal]] deps: 41, 43, 44
+45. [x] delete-journal #parallel [[plans/45-delete-journal]] deps: 41, 43, 44
 46. [ ] editor-docs #parallel [[plans/46-editor-docs]] deps: 39, 44, 45
 
 First run: 39, 40, 41.

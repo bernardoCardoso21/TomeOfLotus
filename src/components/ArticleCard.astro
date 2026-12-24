@@ -3,6 +3,7 @@ import type { WinLoss } from '../lib/stats';
 import { formatShortDate } from '../lib/entries';
 
 interface Props {
+  slug: string;
   href: string;
   title: string;
   summary: string;
@@ -12,7 +13,7 @@ interface Props {
   lastUpdated: string | null;
 }
 
-const { href, title, summary, heroName, heroImage, overall, lastUpdated } = Astro.props;
+const { slug, href, title, summary, heroName, heroImage, overall, lastUpdated } = Astro.props;
 ---
 
 <article class="article-card">
@@ -27,4 +28,6 @@ const { href, title, summary, heroName, heroImage, overall, lastUpdated } = Astr
     {overall.games === 0 ? 'No games yet' : `${overall.wins}-${overall.losses} (${overall.winRate}%)`}
   </p>
   {lastUpdated && <p class="updated">updated {formatShortDate(lastUpdated)}</p>}
+  <button type="button" class="editor-only delete-journal" data-slug={slug} data-title={title}>Delete</button>
+  <p class="delete-status" aria-live="polite"></p>
 </article>
