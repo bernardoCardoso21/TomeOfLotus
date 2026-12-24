@@ -1,0 +1,167 @@
+---
+import Base from '../layouts/Base.astro';
+import { editorConfig } from '../lib/editorConfig';
+
+const base = import.meta.env.BASE_URL;
+const config = editorConfig(import.meta.env as Record<string, string | undefined>);
+const { owner, repo, branch } = config?.repo ?? { owner: '', repo: '', branch: '' };
+---
+<Base title="New journal">
+  <h1>New journal</h1>
+  {config ? (
+    <>
+      <p class="reader-only">Sign in with GitHub to start a journal.</p>
+      <form
+        id="new-journal"
+        class="editor-only editor-form"
+        novalidate
+        data-cards={`${base}editor/cards.json`}
+        data-base={base}
+        data-github={`https://github.com/${owner}/${repo}`}
+        data-branch={branch}
+      >
+        <label for="field-deck">FaBrary deck export</label>
+        <p class="field-hint">In FaBrary: Export → Copy as text.</p>
+        <textarea id="field-deck" name="deck" rows="14"></textarea>
+        <p class="field-error" id="error-deck" aria-live="polite"></p>
+
+        <label for="field-fabraryUrl">FaBrary deck link</label>
+        <p class="field-hint">Only needed if the export has no link.</p>
+        <input id="field-fabraryUrl" type="url" name="fabraryUrl" />
+        <p class="field-error" id="error-fabraryUrl" aria-live="polite"></p>
+
+        <label for="field-title">Title</label>
+        <input id="field-title" name="title" />
+        <p class="field-error" id="error-title" aria-live="polite"></p>
+
+        <label for="field-hero">Hero</label>
+        <input id="field-hero" name="hero" list="hero-names" />
+        <datalist id="hero-names"></datalist>
+        <p class="field-error" id="error-hero" aria-live="polite"></p>
+
+        <label for="field-summary">Summary</label>
+        <p class="field-hint">One or two sentences for the journal card.</p>
+        <textarea id="field-summary" name="summary" rows="3"></textarea>
+        <p class="field-error" id="error-summary" aria-live="polite"></p>
+
+        <button type="submit">Start journal</button>
+        <p class="field-error" id="error-submit" aria-live="polite"></p>
+      </form>
+      <section id="new-journal-done" class="editor-done" hidden>
+        <h2>Journal saved</h2>
+        <p><a id="done-article" href=""></a>. It will be live in about 2 minutes, after the site rebuilds.</p>
+        <p><a id="done-edit" href="">Edit article.md on GitHub</a></p>
+        <p><a id="done-actions" href={`https://github.com/${owner}/${repo}/actions`}>Watch the rebuild</a></p>
+      </section>
+    </>
+  ) : (
+    <p>Editing is not set up for this site.</p>
+  )}
+</Base>
+
+<script>
+  import { buildCardIndex, type CardIndex, type CompactCard } from '../lib/cards';
+  import { REPO } from '../lib/editorConfig';
+  import { commitChanges, GitHubError, listArticleSlugs } from '../lib/githubRepo';
+  import { buildNewJournal, FieldError, suggestFromDeck, type JournalField } from '../lib/newJournal';
+  import { getToken } from '../lib/session';
+
+  const form = document.getElementById('new-journal') as HTMLFormElement | null;
+
+  if (form) {
+    const done = document.getElementById('new-journal-done') as HTMLElement;
+    const button = form.querySelector('button[type="submit"]') as HTMLButtonElement;
+    const datalist = document.getElementById('hero-names') as HTMLDataListElement;
+    const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement | HTMLTextAreaElement;
+    const errorFor = (name: string) => document.getElementById(`error-${name}`) as HTMLParagraphElement;
+    const errorNames = ['deck', 'fabraryUrl', 'title', 'hero', 'summary', 'submit'];
+
+    let cards: Promise<{ raw: CompactCard[]; index: CardIndex }> | null = null;
+    const loadCards = () =>
+      (cards ??= fetch(form.dataset.cards!)
+        .then((response) => {
+          if (!response.ok) throw new Error(`could not load the card list (${response.status})`);
+          return response.json() as Promise<CompactCard[]>;
+        })
+        .then((raw) => ({ raw, index: buildCardIndex(raw) })));
+
+    form.addEventListener(
+      'focusin',
+      () => {
+        loadCards()
+          .then(({ raw }) => {
+            const names = [
+              ...new Set(raw.filter((c) => c.types.includes('Hero') && !c.types.includes('Young')).map((c) => c.name)),
+            ].sort();
+            datalist.replaceChildren(
+              ...names.map((name) => {
+                const option = document.createElement('option');
+                option.value = name;
+                return option;
+              }),
+            );
+          })
+          .catch(() => {
+            cards = null;
+          });
+      },
+      { once: true },
+    );
+
+    field('deck').addEventListener('input', () => {
+      const suggestion = suggestFromDeck(field('deck').value);
+      if (suggestion.title && !field('title').value) field('title').value = suggestion.title;
+      if (suggestion.hero && !field('hero').value) field('hero').value = suggestion.hero;
+    });
+
+    const today = () => {
+      const d = new Date();
+      const pad = (n: number) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    };
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      for (const name of errorNames) errorFor(name).textContent = '';
+      button.disabled = true;
+      button.textContent = 'Saving…';
+      const input = {
+        title: field('title').value,
+        hero: field('hero').value,
+        summary: field('summary').value,
+        deckText: field('deck').value,
+        fabraryUrl: field('fabraryUrl').value.trim() || undefined,
+        date: today(),
+      };
+      try {
+        const { index } = await loadCards();
+        buildNewJournal(input, index, []);
+        const token = getToken({ local: localStorage, session: sessionStorage });
+        if (!token) throw new GitHubError(401, 'not signed in');
+        const slugs = await listArticleSlugs(REPO, token);
+        const journal = buildNewJournal(input, index, slugs);
+        await commitChanges(REPO, token, journal.files, `feat: add ${journal.slug} journal`);
+
+        const article = document.getElementById('done-article') as HTMLAnchorElement;
+        article.href = `${form.dataset.base}articles/${journal.slug}/`;
+        article.textContent = input.title.trim();
+        (document.getElementById('done-edit') as HTMLAnchorElement).href =
+          `${form.dataset.github}/edit/${form.dataset.branch}/src/content/articles/${journal.slug}/article.md`;
+        form.hidden = true;
+        done.hidden = false;
+      } catch (error) {
+        button.disabled = false;
+        button.textContent = 'Start journal';
+        if (error instanceof FieldError) {
+          const name: JournalField = error.field;
+          errorFor(name).textContent = error.message;
+          field(name).focus();
+        } else if (error instanceof GitHubError && error.status === 401) {
+          errorFor('submit').textContent = 'Your session expired. Sign in again.';
+        } else {
+          errorFor('submit').textContent = `Saving failed: ${error instanceof Error ? error.message : String(error)}`;
+        }
+      }
+    });
+  }
+</script>

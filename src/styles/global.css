@@ -811,3 +811,79 @@ html[data-editor='on'] .reader-only {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
+
+.editor-form {
+  max-width: var(--prose);
+}
+
+#new-journal[hidden] {
+  display: none;
+}
+
+.editor-form label {
+  display: block;
+  margin-top: 1.25rem;
+  font-weight: 600;
+}
+
+.editor-form .field-hint {
+  margin: 0.2rem 0 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.editor-form input,
+.editor-form textarea {
+  display: block;
+  width: 100%;
+  margin-top: 0.4rem;
+  padding: 0.6rem 0.8rem;
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.editor-form textarea {
+  resize: vertical;
+}
+
+.editor-form input:focus-visible,
+.editor-form textarea:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.editor-form .field-error {
+  min-height: 1.25rem;
+  margin: 0.3rem 0 0;
+  color: var(--loss);
+  font-size: 0.875rem;
+}
+
+.editor-form button {
+  margin-top: 1.5rem;
+  padding: 0.6rem 1.2rem;
+  font: inherit;
+  font-weight: 600;
+  color: var(--bg);
+  background: var(--accent);
+  border: none;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.editor-form button:hover,
+.editor-form button:focus-visible {
+  background: var(--accent-strong);
+}
+
+.editor-form button:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.editor-done {
+  max-width: var(--prose);
+}
