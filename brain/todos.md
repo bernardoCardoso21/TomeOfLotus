@@ -62,7 +62,7 @@ Design: `docs/superpowers/specs/2026-12-23-site-editor-design.md`. Plan: `docs/s
 
 39. [x] readme #parallel [[plans/39-readme]] deps: none
 40. [x] auth-worker #parallel [[plans/40-auth-worker]] deps: none
-41. [ ] github-repo #parallel [[plans/41-github-repo]] deps: none
+41. [x] github-repo #parallel [[plans/41-github-repo]] deps: none
 42. [ ] new-journal-model #parallel [[plans/42-new-journal-model]] deps: none
 43. [ ] editor-session #parallel [[plans/43-editor-session]] deps: 40, 41
 44. [ ] new-journal-page #parallel [[plans/44-new-journal-page]] deps: 41, 42, 43

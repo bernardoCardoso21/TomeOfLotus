@@ -47,7 +47,7 @@ Rules:
 
 ## Steps
 
-- [ ] Write `tests/githubRepo.test.ts` with a fake `fetchImpl` that routes by method + path and records calls:
+- [x] Write `tests/githubRepo.test.ts` with a fake `fetchImpl` that routes by method + path and records calls:
   - `commits additions and deletions in one commit`: changes `[{ path: 'a/article.md', content: 'x' }, { path: 'b/old.txt', delete: true }]`; asserts the tree POST body has `base_tree` from the head commit and both entries (`content: 'x'`; `sha: null`), the commit POST has `parents: [head]` and the message, the PATCH has `force: false`, and the result is the new commit sha.
   - `sends the token and API headers`
   - `retries on a moved branch`: first PATCH returns 422, second ref GET returns a new head; the second commit's `parents` is the new head; result succeeds; exactly two PATCH calls.
@@ -56,11 +56,11 @@ Rules:
   - `rejects an empty change list`
   - `listPaths filters blobs by prefix`: tree with `src/content/articles/x/article.md`, `src/content/articles/x/decks/v1.txt`, `src/content/articles/xy/article.md`, a `tree` entry; prefix `src/content/articles/x/` gives the first two.
   - `listArticleSlugs returns folders, and [] on 404`
-- [ ] Run `npx vitest run tests/githubRepo.test.ts`. It fails.
-- [ ] Implement `src/lib/githubRepo.ts`.
-- [ ] Run `npx vitest run tests/githubRepo.test.ts`. It passes.
-- [ ] Run `npm run check`. It passes.
-- [ ] Commit: `feat: GitHub repo commit client (41 github-repo)`
+- [x] Run `npx vitest run tests/githubRepo.test.ts`. It fails.
+- [x] Implement `src/lib/githubRepo.ts`.
+- [x] Run `npx vitest run tests/githubRepo.test.ts`. It passes.
+- [x] Run `npm run check`. It passes.
+- [x] Commit: `feat: GitHub repo commit client (41 github-repo)`
 
 ## Acceptance
 
