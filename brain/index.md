@@ -55,6 +55,7 @@
 ## Other
 - [[astro-markdown-pipeline]]
 - [[cross-platform-test-paths]]
+- [[stale-content-cache]]
 - [[hero-name-ambiguity]]
 - [[noodle-on-windows]]
 - [[principles]]

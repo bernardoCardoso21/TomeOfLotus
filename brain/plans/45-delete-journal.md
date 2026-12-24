@@ -52,7 +52,7 @@ Markup:
 
 - [ ] Implement the markup, script and CSS.
 - [ ] Run `npm run check` with no articles in `src/content/articles/`. It passes and `dist/index.html` contains `No journals yet.`
-- [ ] Run `npm run check` with one article (restore one with `git checkout main -- src/content/articles/viserai` if absent; do not commit it if it was absent): `dist/index.html` contains `delete-journal` and `data-slug="viserai"`.
+- [ ] Run `npm run check` with one article (restore one with `git checkout dde6824 -- src/content/articles/viserai` if absent; remove it again before committing): `dist/index.html` contains `delete-journal` and `data-slug="viserai"`.
 - [ ] Run `grep -n "innerHTML\|confirm(\|alert(" src/pages/index.astro src/components/ArticleCard.astro`. It finds nothing.
 - [ ] In `npm run dev` with the editor env set, force `data-editor='on'` in the console: the dialog opens, Delete stays disabled until the slug is typed, Cancel closes it. Do not confirm.
 - [ ] Commit: `feat: delete journals and home editor actions (45 delete-journal)`

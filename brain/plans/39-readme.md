@@ -18,7 +18,7 @@ parallel
 
 ## Interfaces
 
-None. Read, do not change: `CLAUDE.md`, `docs/SPEC.md`, `docs/DEVELOPMENT.md`, `package.json` scripts, `src/lib/articleSchema.ts`, and a placeholder article from git history (`git show main:src/content/articles/viserai/article.md` if the folder is absent) for the content format.
+None. Read, do not change: `CLAUDE.md`, `docs/SPEC.md`, `docs/DEVELOPMENT.md`, `package.json` scripts, `src/lib/articleSchema.ts`, and a placeholder article from git history (`git show dde6824:src/content/articles/viserai/article.md`; the placeholder articles were removed after that commit) for the content format.
 
 ## Steps
 
