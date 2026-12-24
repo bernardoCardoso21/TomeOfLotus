@@ -32,6 +32,11 @@
 - [[plans/44-new-journal-page]]
 - [[plans/45-delete-journal]]
 - [[plans/46-editor-docs]]
+- [[plans/47-card-printing]]
+- [[plans/48-journal-sections]]
+- [[plans/49-deck-panel]]
+- [[plans/50-game-rows]]
+- [[plans/51-journal-top]]
 
 ## Principles
 - [[principles]]
@@ -58,6 +63,7 @@
 - [[stale-content-cache]]
 - [[card-dataset-pin]]
 - [[fabrary-card-list]]
+- [[editor-commits-to-github]]
 - [[hero-name-ambiguity]]
 - [[noodle-on-windows]]
 - [[principles]]

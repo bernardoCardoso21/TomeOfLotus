@@ -70,3 +70,15 @@ Design: `docs/superpowers/specs/2026-12-23-site-editor-design.md`. Plan: `docs/s
 46. [x] editor-docs #parallel [[plans/46-editor-docs]] deps: 39, 44, 45
 
 First run: 39, 40, 41.
+
+## v4: journal page redesign
+
+Design: `docs/superpowers/specs/2026-12-24-journal-page-redesign-design.md`. Plan: `docs/superpowers/plans/2026-12-24-journal-page-redesign.md`.
+
+47. [ ] card-printing #parallel [[plans/47-card-printing]] deps: none
+48. [ ] journal-sections #parallel [[plans/48-journal-sections]] deps: none
+49. [ ] deck-panel #parallel [[plans/49-deck-panel]] deps: 48
+50. [ ] game-rows #parallel [[plans/50-game-rows]] deps: 48, 49
+51. [ ] journal-top #parallel [[plans/51-journal-top]] deps: 48, 50
+
+First run: 47, 48.
