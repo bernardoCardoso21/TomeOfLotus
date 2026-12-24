@@ -23,7 +23,8 @@ v1 launches with **two articles: one Viserai, one Aurora.**
 
 ## Non-goals (v1)
 
-- In-browser editing, accounts, login, comments.
+- Editing journal text in the browser (journals are started and deleted in the browser; see [the site editor design](superpowers/specs/2026-12-23-site-editor-design.md)).
+- Comments.
 - Separate "living guide" section. All thinking lives in dated entries (author's decision).
 - Per-turn stat tables, full-turn probability tables.
 - Round-by-round tournament layouts, event pages.
@@ -52,7 +53,7 @@ In/out change lists, charts, sideboard guides, section tags, search and RSS were
 |---|---|---|
 | **Astro static site** | Everything (card lookup, decklist grouping, stats, pages) in one TS build. Edit files, push, host rebuilds in ~1 min; `npm run dev` shows saves instantly. | **Chosen.** |
 | Hugo static site (Go) | Very fast, author knows Go, but its templating makes lookups/stats awkward, likely needing a separate pre-build script. | Rejected: two moving parts instead of one. |
-| Web app with editor + DB | Browser form editing, but author edits from a laptop, so login, DB and hosting cost buy nothing. | Rejected for v1. |
+| Web app with editor + DB | Browser form editing, but author edits from a laptop, so login, DB and hosting cost buy nothing. | Rejected. A GitHub-backed editor (commits from the browser, no DB) was added later: see [the site editor design](superpowers/specs/2026-12-23-site-editor-design.md). |
 
 ## Content model
 

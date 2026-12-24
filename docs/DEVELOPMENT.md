@@ -18,7 +18,7 @@ The checklist assumed a dynamic app. The interview settled its three key questio
 |---|---|---|
 | What "real time" means | Edit on laptop, push, site rebuilds in ~1 min. No live push to readers, no phone posting. | Static site; no server, no websockets. |
 | What a log is | Structured: date, opponent, first/second, W/L, event, note. Stats computed. | Matches checklist recommendation. |
-| Who writes | Only the author, via files in the repo. | No login at all. |
+| Who writes | Only the author, via files in the repo. The author and collaborators can also start and delete journals from the site (GitHub sign-in, see the site editor design). | No login for v1; the later editor signs in with GitHub and commits to the repo. |
 
 So step 2 drops: database schema, API contract, login, "write on phone, see on public page" slice.
 
