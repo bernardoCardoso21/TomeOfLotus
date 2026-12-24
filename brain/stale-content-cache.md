@@ -5,3 +5,5 @@ Astro keeps the content collection in `node_modules/.astro/data-store.json`. Aft
 Fix: `rm node_modules/.astro/data-store.json`, then rebuild. CI starts from a fresh `npm ci`, so it never sees this.
 
 With zero articles the build passes but logs `The collection "articles" does not exist or is empty` per page; that is expected.
+
+It also bites when only a `decks/*.txt` file changes: the build can fail with "markdown failed to render" for an article whose `article.md` is fine. Same fix.
