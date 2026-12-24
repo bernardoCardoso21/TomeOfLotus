@@ -97,7 +97,27 @@ export function buildCardIndex(raw: unknown[]): CardIndex {
   };
 }
 
-async function readDataset(): Promise<unknown[]> {
+export interface CompactCard {
+  name: string;
+  pitch: string;
+  types: string[];
+}
+
+const COMPACT_TYPES = ['Hero', 'Young', 'Equipment', 'Weapon'];
+
+export function compactDataset(raw: unknown[]): CompactCard[] {
+  const seen = new Set<string>();
+  const out: CompactCard[] = [];
+  for (const item of raw as RawCard[]) {
+    const id = `${item.name}|${item.pitch}`;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    out.push({ name: item.name, pitch: item.pitch, types: item.types.filter((t) => COMPACT_TYPES.includes(t)) });
+  }
+  return out;
+}
+
+export async function loadDataset(): Promise<unknown[]> {
   const fs = await loadFs();
   try {
     return JSON.parse(await fs.readFile(CACHE_PATH, 'utf8'));
@@ -114,6 +134,6 @@ async function readDataset(): Promise<unknown[]> {
 let indexPromise: Promise<CardIndex> | undefined;
 
 export function loadCardIndex(): Promise<CardIndex> {
-  indexPromise ??= readDataset().then(buildCardIndex);
+  indexPromise ??= loadDataset().then(buildCardIndex);
   return indexPromise;
 }

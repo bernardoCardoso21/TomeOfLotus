@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildCardIndex, heroShortName } from '../src/lib/cards';
+import { buildCardIndex, compactDataset, heroShortName } from '../src/lib/cards';
 import raw from './fixtures/cards.json';
 
 const index = buildCardIndex(raw);
@@ -86,5 +86,26 @@ describe('cards', () => {
 
   it('heroShortName strips the subtitle', () => {
     expect(heroShortName(index.resolveHero('Aurora', ctx))).toBe('Aurora');
+  });
+});
+
+describe('compactDataset', () => {
+  it('compact dataset resolves like the full one', () => {
+    const compact = compactDataset(raw);
+    const small = buildCardIndex(compact);
+    const strip = ({ name, pitch }: { name: string; pitch: string | null }) => ({ name, pitch });
+    for (const [name, pitch] of [
+      ['Snatch', 'red'],
+      ['Snatch', 'blue'],
+      ['Nebula Blade', undefined],
+      ['Sink Below', undefined],
+    ] as const) {
+      expect(strip(small.find(name, pitch, ctx))).toEqual(strip(index.find(name, pitch, ctx)));
+    }
+    for (const hero of ['Viserai', 'Aurora', 'Kano', 'Viserai, Rune Blood']) {
+      expect(strip(small.resolveHero(hero, ctx))).toEqual(strip(index.resolveHero(hero, ctx)));
+    }
+    expect(JSON.stringify(compact).length).toBeLessThan(JSON.stringify(raw).length);
+    expect(JSON.stringify(compact)).not.toContain('printings');
   });
 });
