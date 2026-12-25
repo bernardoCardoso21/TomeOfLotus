@@ -84,6 +84,60 @@ describe('cards', () => {
     expect(buildCardIndex([card(dead)]).find('Test Card', undefined, ctx).imageUrl).toBeNull();
   });
 
+  describe('printing choice', () => {
+    const p = (set: string, edition: string, extra: Record<string, unknown> = {}) => ({
+      set_id: set,
+      edition,
+      foiling: 'S',
+      rarity: 'C',
+      art_variations: [],
+      image_url: `https://example.com/${set}-${edition}.webp`,
+      ...extra,
+    });
+    const card = (printings: unknown[]) => ({ name: 'Test Card', pitch: '', types: ['Generic', 'Action'], printings });
+    const imageOf = (printings: unknown[], releases: Record<string, string>) =>
+      buildCardIndex([card(printings)], releases).find('Test Card', undefined, ctx).imageUrl;
+
+    it('picks the earliest plain printing', () => {
+      const url = imageOf(
+        [
+          p('1HP', 'N', { image_url: 'https://example.com/1HP371.webp' }),
+          p('WTR', 'A', { image_url: 'https://example.com/WTR167.webp' }),
+          p('WTR', 'U', { image_url: 'https://example.com/U-WTR167.webp' }),
+        ],
+        { '1HP|N': '2022-05-06', 'WTR|A': '2019-10-11', 'WTR|U': '2020-11-06' },
+      );
+      expect(url?.endsWith('/WTR167.webp')).toBe(true);
+    });
+
+    it('skips foil, promo, alt-art and non-English printings', () => {
+      const url = imageOf(
+        [
+          p('AAA', 'A', { foiling: 'R' }),
+          p('BBB', 'A', { rarity: 'P' }),
+          p('CCC', 'A', { art_variations: ['AA'] }),
+          p('DDD', 'A', { image_url: 'https://example.com/ZH_X.webp' }),
+          p('EEE', 'A'),
+        ],
+        { 'AAA|A': '2019-01-01', 'BBB|A': '2019-01-02', 'CCC|A': '2019-01-03', 'DDD|A': '2019-01-04', 'EEE|A': '2023-01-01' },
+      );
+      expect(url).toBe('https://example.com/EEE-A.webp');
+    });
+
+    it('falls back to the first live image when no printing is plain', () => {
+      const url = imageOf([p('AAA', 'A', { foiling: 'R' }), p('BBB', 'A', { rarity: 'P' })], {
+        'AAA|A': '2020-01-01',
+        'BBB|A': '2019-01-01',
+      });
+      expect(url).toBe('https://example.com/AAA-A.webp');
+    });
+
+    it('undated printings sort after dated ones', () => {
+      const url = imageOf([p('AAA', 'A'), p('BBB', 'A')], { 'BBB|A': '2024-01-01' });
+      expect(url).toBe('https://example.com/BBB-A.webp');
+    });
+  });
+
   it('heroShortName strips the subtitle', () => {
     expect(heroShortName(index.resolveHero('Aurora', ctx))).toBe('Aurora');
   });

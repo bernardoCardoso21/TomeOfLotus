@@ -3,6 +3,8 @@ export const DATASET_TAG = '3568a0c3d694c78b27672e9692923d29e3fb5f7e';
 const DATASET_URL = `https://raw.githubusercontent.com/the-fab-cube/flesh-and-blood-cards/${DATASET_TAG}/json/english/card.json`;
 const CACHE_DIR = '.cache';
 const CACHE_PATH = `${CACHE_DIR}/cards-${DATASET_TAG}.json`;
+const SETS_URL = `https://raw.githubusercontent.com/the-fab-cube/flesh-and-blood-cards/${DATASET_TAG}/json/english/set.json`;
+const SETS_CACHE_PATH = `${CACHE_DIR}/sets-${DATASET_TAG}.json`;
 
 interface Fs {
   readFile(path: string, encoding: 'utf8'): Promise<string>;
@@ -32,8 +34,19 @@ interface RawCard {
   name: string;
   pitch: string;
   types: string[];
-  printings?: { image_url?: string | null }[];
+  printings?: RawPrinting[];
 }
+
+interface RawPrinting {
+  set_id?: string;
+  edition?: string;
+  foiling?: string;
+  rarity?: string;
+  art_variations?: string[];
+  image_url?: string | null;
+}
+
+export type ReleaseDates = Record<string, string>;
 
 const PITCHES: Record<string, Pitch | null> = { '1': 'red', '2': 'yellow', '3': 'blue', '': null };
 
@@ -45,9 +58,28 @@ const DEAD_IMAGE_HOSTS = ['d2wlb52bya4y8z.cloudfront.net', 'dhhim4ltzu1pj.cloudf
 const isLiveImage = (url: string | null | undefined): url is string =>
   !!url && !DEAD_IMAGE_HOSTS.includes(new URL(url).host);
 
-function toCard(raw: RawCard): Card {
+const isPlain = (p: RawPrinting, url: string) =>
+  p.foiling === 'S' &&
+  p.rarity !== 'P' &&
+  !p.art_variations?.length &&
+  !/^[A-Z]{2}_/.test(new URL(url).pathname.split('/').pop() ?? '');
+
+function chooseImage(printings: RawPrinting[], releases: ReleaseDates): string | null {
+  const live = printings.filter((p): p is RawPrinting & { image_url: string } => isLiveImage(p.image_url));
+  let best: { url: string; date: string | undefined } | undefined;
+  for (const p of live) {
+    if (!isPlain(p, p.image_url)) continue;
+    const date = releases[`${p.set_id}|${p.edition}`];
+    if (!best || (date !== undefined && (best.date === undefined || date < best.date))) {
+      best = { url: p.image_url, date };
+    }
+  }
+  return best?.url ?? live[0]?.image_url ?? null;
+}
+
+function toCard(raw: RawCard, releases: ReleaseDates): Card {
   const pitch = PITCHES[raw.pitch] ?? null;
-  const imageUrl = raw.printings?.find((p) => isLiveImage(p.image_url))?.image_url ?? null;
+  const imageUrl = chooseImage(raw.printings ?? [], releases);
   return { name: raw.name, pitch, types: raw.types, imageUrl };
 }
 
@@ -55,11 +87,11 @@ export function heroShortName(card: Card): string {
   return card.name.split(',')[0].trim();
 }
 
-export function buildCardIndex(raw: unknown[]): CardIndex {
+export function buildCardIndex(raw: unknown[], releases: ReleaseDates = {}): CardIndex {
   const byName = new Map<string, Card[]>();
   const heroes: Card[] = [];
   for (const item of raw as RawCard[]) {
-    const card = toCard(item);
+    const card = toCard(item, releases);
     const k = key(card.name);
     byName.set(k, [...(byName.get(k) ?? []), card]);
     if (card.types.includes('Hero')) heroes.push(card);
@@ -131,9 +163,31 @@ export async function loadDataset(): Promise<unknown[]> {
   }
 }
 
+export async function loadSetReleases(): Promise<ReleaseDates> {
+  const fs = await loadFs();
+  let text: string;
+  try {
+    text = await fs.readFile(SETS_CACHE_PATH, 'utf8');
+  } catch {
+    const res = await fetch(SETS_URL);
+    if (!res.ok) throw new Error(`set dataset: ${res.status} fetching ${SETS_URL}`);
+    text = await res.text();
+    await fs.mkdir(CACHE_DIR, { recursive: true });
+    await fs.writeFile(SETS_CACHE_PATH, text);
+  }
+  const sets = JSON.parse(text) as { id: string; printings?: { edition: string; initial_release_date?: string | null }[] }[];
+  const releases: ReleaseDates = {};
+  for (const set of sets) {
+    for (const p of set.printings ?? []) {
+      if (p.initial_release_date) releases[`${set.id}|${p.edition}`] = p.initial_release_date;
+    }
+  }
+  return releases;
+}
+
 let indexPromise: Promise<CardIndex> | undefined;
 
 export function loadCardIndex(): Promise<CardIndex> {
-  indexPromise ??= loadDataset().then(buildCardIndex);
+  indexPromise ??= Promise.all([loadDataset(), loadSetReleases()]).then(([raw, releases]) => buildCardIndex(raw, releases));
   return indexPromise;
 }
