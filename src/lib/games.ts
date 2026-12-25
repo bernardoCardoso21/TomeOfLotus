@@ -6,6 +6,7 @@ const BLOCK_KEYS = new Set(['date', 'opponent', 'order', 'result', 'event', 'not
 
 export interface BlockGame extends Game {
   deck?: string;
+  opponentImage: string | null;
 }
 
 function isRealDate(value: unknown): value is string {
@@ -28,7 +29,7 @@ function toFields(item: unknown, context: string, keys: Set<string>): Record<str
   return fields;
 }
 
-function validateGame(fields: Record<string, unknown>, context: string, cards: CardIndex): Game {
+function validateGame(fields: Record<string, unknown>, context: string, cards: CardIndex): BlockGame {
   const { date, opponent, order, result, event, note } = fields;
   if (!isRealDate(date)) throw new Error(`${context}: date must be a real date in YYYY-MM-DD form`);
   if (typeof opponent !== 'string') throw new Error(`${context}: opponent must be a hero name`);
@@ -37,7 +38,8 @@ function validateGame(fields: Record<string, unknown>, context: string, cards: C
   if (event !== undefined && typeof event !== 'string') throw new Error(`${context}: event must be text`);
   if (note !== undefined && typeof note !== 'string') throw new Error(`${context}: note must be text`);
 
-  const game: Game = { date, opponent: heroShortName(cards.resolveHero(opponent, context)), order, result };
+  const hero = cards.resolveHero(opponent, context);
+  const game: BlockGame = { date, opponent: heroShortName(hero), order, result, opponentImage: hero.imageUrl };
   if (event !== undefined) game.event = event;
   if (note !== undefined) game.note = note;
   return game;

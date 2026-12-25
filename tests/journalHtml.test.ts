@@ -29,6 +29,7 @@ const game = (overrides: Partial<JournalGame> = {}): JournalGame => ({
   order: 'first',
   result: 'W',
   deck: 'v1',
+  opponentImage: null,
   ...overrides,
 });
 

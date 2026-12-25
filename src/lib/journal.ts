@@ -7,6 +7,14 @@ import { computeStats, type Game, type Stats } from './stats';
 
 export interface JournalGame extends Game {
   deck: string;
+  opponentImage: string | null;
+}
+
+export interface JournalSection {
+  id: string;
+  date: string;
+  subtitle: string | null;
+  version: string | null;
 }
 
 export interface DeckVersion {
@@ -31,6 +39,7 @@ export interface Journal {
   games: JournalGame[];
   blocks: JournalBlock[];
   updated: string | null;
+  sections: JournalSection[];
 }
 
 export interface JournalInput {
@@ -59,7 +68,7 @@ const VERSION_ID = /^[a-z0-9-]+$/;
 export function buildJournal(input: JournalInput, cards: CardIndex): Journal {
   const { file, markdown } = input;
   const articleDir = file.replace(/\/article\.md$/, '');
-  parseEntries(markdown, file);
+  const entries = parseEntries(markdown, file);
 
   const versionFiles = new Map<string, { file: string; text: string }>();
   for (const [name, text] of Object.entries(input.deckFiles)) {
@@ -175,6 +184,7 @@ export function buildJournal(input: JournalInput, cards: CardIndex): Journal {
     }
   }
 
+  const sectionVersions = new Map<string, string | null>();
   for (const section of chronological) {
     for (const fence of section.fences) {
       if (fence.kind === 'deck') {
@@ -202,6 +212,7 @@ export function buildJournal(input: JournalInput, cards: CardIndex): Journal {
         games.push(game);
       });
     }
+    sectionVersions.set(section.id, current);
   }
 
   for (const [id, source] of versionFiles) {
@@ -218,6 +229,7 @@ export function buildJournal(input: JournalInput, cards: CardIndex): Journal {
     })),
     games,
     blocks,
+    sections: entries.map(({ id, date, subtitle }) => ({ id, date, subtitle, version: sectionVersions.get(id) ?? null })),
     updated: lastUpdated([...sections.map((s) => s.date), ...games.map((g) => g.date)]),
   };
 }

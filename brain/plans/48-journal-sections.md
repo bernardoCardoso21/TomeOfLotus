@@ -39,17 +39,17 @@ export interface Journal { versions: DeckVersion[]; games: JournalGame[]; blocks
 
 ## Steps
 
-- [ ] Failing test in `tests/games.test.ts`: `parseGameBlock` sets `opponentImage` to the resolved hero's image URL from `tests/fixtures/cards.json`.
-- [ ] Failing tests in `tests/journal.test.ts`:
+- [x] Failing test in `tests/games.test.ts`: `parseGameBlock` sets `opponentImage` to the resolved hero's image URL from `tests/fixtures/cards.json`.
+- [x] Failing tests in `tests/journal.test.ts`:
   - `sections lists every section newest first with id, date and subtitle`: three sections `2026-12-01 | Start`, `2026-12-03`, `2026-12-03 | Evening` → ids `entry-2026-12-03`, `entry-2026-12-03-2`, `entry-2026-12-01` (newest date first, same date in file order); subtitles `null`, `Evening`, `Start`.
   - `section version is the deck current at its end`: v1 introduced 12-01, v2 introduced in 12-05; sections 12-01, 12-03, 12-05, 12-07 → `v1`, `v1`, `v2`, `v2`.
   - `sections before any deck version have version null`: a first section with no deck block → `null`.
   - Journal games carry `opponentImage`.
-- [ ] Run `npx vitest run tests/games.test.ts tests/journal.test.ts`. New tests fail.
-- [ ] Implement: `validateGame` keeps the resolved hero card and sets `opponentImage`; `buildJournal` keeps `parseEntries` output for id/date/subtitle and records each section's current version while walking `chronological`, then returns `sections` in `parseEntries` order.
-- [ ] Fix any other compile errors from the new required field (`tests/journalHtml.test.ts` `game()` helper gets `opponentImage: null`).
-- [ ] Run `npm run check`. It passes.
-- [ ] Commit: `feat: journal sections and opponent portraits (48 journal-sections)`
+- [x] Run `npx vitest run tests/games.test.ts tests/journal.test.ts`. New tests fail.
+- [x] Implement: `validateGame` keeps the resolved hero card and sets `opponentImage`; `buildJournal` keeps `parseEntries` output for id/date/subtitle and records each section's current version while walking `chronological`, then returns `sections` in `parseEntries` order.
+- [x] Fix any other compile errors from the new required field (`tests/journalHtml.test.ts` `game()` helper gets `opponentImage: null`).
+- [x] Run `npm run check`. It passes.
+- [x] Commit: `feat: journal sections and opponent portraits (48 journal-sections)`
 
 ## Acceptance
 

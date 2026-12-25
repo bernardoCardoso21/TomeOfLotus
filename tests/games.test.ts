@@ -11,8 +11,12 @@ describe('parseGameBlock', () => {
 
   it('date defaults to the section date', () => {
     expect(block('- { opponent: Kano, order: first, result: W }')).toEqual([
-      { date: '2026-12-02', opponent: 'Kano', order: 'first', result: 'W' },
+      { date: '2026-12-02', opponent: 'Kano', order: 'first', result: 'W', opponentImage: 'https://example.com/kano.webp' },
     ]);
+  });
+
+  it('opponentImage is the resolved hero image', () => {
+    expect(block('- { opponent: kano, order: first, result: W }')[0].opponentImage).toBe('https://example.com/kano.webp');
   });
 
   it('explicit date wins', () => {

@@ -278,4 +278,48 @@ describe('journal', () => {
       );
     });
   });
+
+  it('sections lists every section newest first with id, date and subtitle', () => {
+    const md = [`## 2026-12-01 | Start
+${deck('v1')}`, `## 2026-12-03`, `## 2026-12-03 | Evening`].join('\n\n');
+    expect(build(md).sections.map(({ id, date, subtitle }) => ({ id, date, subtitle }))).toEqual([
+      { id: 'entry-2026-12-03', date: '2026-12-03', subtitle: null },
+      { id: 'entry-2026-12-03-2', date: '2026-12-03', subtitle: 'Evening' },
+      { id: 'entry-2026-12-01', date: '2026-12-01', subtitle: 'Start' },
+    ]);
+  });
+
+  it('section version is the deck current at its end', () => {
+    const md = [
+      `## 2026-12-01
+${deck('v1')}`,
+      `## 2026-12-03
+${games(g('Kano', 'W'))}`,
+      `## 2026-12-05
+${games(g('Kano', 'L'))}
+${deck('v2')}`,
+      `## 2026-12-07`,
+    ].join('\n\n');
+    const j = build(md, { 'v1.txt': deckText('v1'), 'v2.txt': deckText('v2') });
+    expect(j.sections.map((s) => [s.date, s.version])).toEqual([
+      ['2026-12-07', 'v2'],
+      ['2026-12-05', 'v2'],
+      ['2026-12-03', 'v1'],
+      ['2026-12-01', 'v1'],
+    ]);
+  });
+
+  it('sections before any deck version have version null', () => {
+    const md = [`## 2026-12-01 | Notes`, `## 2026-12-02
+${deck('v1')}`].join('\n\n');
+    expect(build(md).sections.map((s) => s.version)).toEqual(['v1', null]);
+  });
+
+  it('journal games carry opponentImage', () => {
+    const j = build(`## 2026-12-02
+${deck('v1')}
+${games(g('Kano', 'W'))}`);
+    expect(j.games[0].opponentImage).toBe('https://example.com/kano.webp');
+    expect(j.blocks.find((b) => b.kind === 'games')).toMatchObject({ games: [{ opponentImage: 'https://example.com/kano.webp' }] });
+  });
 });
