@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Card } from '../src/lib/cards';
 import type { Deck, DeckSection } from '../src/lib/deck';
-import type { DeckVersion, JournalGame } from '../src/lib/journal';
-import { deckPanelHtml, gamesListHtml, sideboardTableHtml, versionHtml } from '../src/lib/journalHtml';
+import type { DeckVersion, Journal, JournalGame } from '../src/lib/journal';
+import { deckPanelHtml, gamesListHtml, journalTopHtml, sideboardTableHtml, versionHtml } from '../src/lib/journalHtml';
 import type { SideboardGuide } from '../src/lib/sideboard';
 import { computeStats } from '../src/lib/stats';
 
@@ -299,5 +299,107 @@ describe('deckPanelHtml sideboard guide', () => {
     const html = deckPanelHtml(version([game()]));
     expect(html).not.toContain('Sideboard guide');
     expect(html).not.toContain('sideboard-table');
+  });
+});
+
+const journal = (overrides: Partial<Journal> = {}): Journal => ({
+  versions: [],
+  games: [],
+  blocks: [],
+  updated: null,
+  sections: [],
+  ...overrides,
+});
+
+describe('journalTopHtml', () => {
+  it('record shows overall, going first and going second', () => {
+    const games = [game(), game({ opponent: 'Kano' }), game({ order: 'second', result: 'L' })];
+    const html = journalTopHtml(journal({ games }));
+    expect(html).toContain('<section class="journal-record">');
+    expect(html).toContain('Record 2-1 (67%) · 3 games');
+    expect(html).toContain('Going first 2-0 (100%)');
+    expect(html).toContain('Going second 0-1 (0%)');
+  });
+
+  it('no games: says No games yet, no matchups, no charts', () => {
+    const html = journalTopHtml(journal());
+    expect(html).toContain('No games yet');
+    expect(html).not.toContain('Going first');
+    expect(html).not.toContain('class="matchups"');
+    expect(html).not.toContain('journal-charts');
+  });
+
+  it('matchups list each opponent with portrait, record and win rate, most games first', () => {
+    const games = [
+      game({ opponent: 'Kano', opponentImage: 'https://img.test/kano.png' }),
+      game({ opponent: 'Dorinthea', opponentImage: 'https://img.test/dori.png', result: 'L' }),
+      game({ opponent: 'Dorinthea', opponentImage: 'https://img.test/dori2.png' }),
+    ];
+    const html = journalTopHtml(journal({ games }));
+    expect(html).toContain('<ul class="matchups">');
+    const dori = html.indexOf('Dorinthea');
+    const kano = html.indexOf('Kano');
+    expect(dori).toBeGreaterThan(-1);
+    expect(dori).toBeLessThan(kano);
+    expect(html).toContain('<img class="hero-avatar hero-avatar--small" src="https://img.test/dori.png" alt="">');
+    expect(html).not.toContain('dori2.png');
+    expect(html).toContain('<span class="matchup__record">1-1</span>');
+    expect(html).toContain('<span class="matchup__rate">50%</span>');
+    expect(html).toContain('<span class="matchup__rate">100%</span>');
+  });
+
+  it('current deck panel uses the newest version with id current-deck', () => {
+    const v1 = version([]);
+    const v2 = version([], { id: 'v2', name: 'Viserai v2' });
+    const html = journalTopHtml(journal({ versions: [v1, v2] }));
+    expect(html).toContain('<h2>Current deck</h2>');
+    expect(html).toContain('<section class="deck-panel" id="current-deck">');
+    expect(html).toContain('<h3 class="deck-panel__name">Viserai v2</h3>');
+    expect(html).not.toContain('<h3 class="deck-panel__name">Viserai v1</h3>');
+  });
+
+  it('no deck version: no current deck panel', () => {
+    const html = journalTopHtml(journal());
+    expect(html).not.toContain('Current deck');
+    expect(html).not.toContain('deck-panel');
+  });
+
+  it('table of contents groups sections by version, newest first, linking to section ids', () => {
+    const v1 = version([]);
+    const v2 = version([], { id: 'v2', name: 'Viserai v2' });
+    const sections = [
+      { id: 'entry-2026-12-10', date: '2026-12-10', subtitle: 'League', version: 'v2' },
+      { id: 'entry-2026-12-05', date: '2026-12-05', subtitle: null, version: 'v2' },
+      { id: 'entry-2026-12-02', date: '2026-12-02', subtitle: null, version: 'v1' },
+    ];
+    const html = journalTopHtml(journal({ versions: [v1, v2], sections }));
+    const toc = html.slice(html.indexOf('<nav class="toc">'));
+    expect(toc).toContain('<a href="#entry-2026-12-10">10 Dec 2026 · League</a>');
+    expect(toc).toContain('<a href="#entry-2026-12-05">5 Dec 2026</a>');
+    expect(toc).toContain('<a href="#entry-2026-12-02">2 Dec 2026</a>');
+    expect(toc.indexOf('Viserai v2')).toBeLessThan(toc.indexOf('entry-2026-12-10'));
+    expect(toc.indexOf('entry-2026-12-05')).toBeLessThan(toc.indexOf('Viserai v1'));
+    expect(toc.indexOf('Viserai v1')).toBeLessThan(toc.indexOf('entry-2026-12-02'));
+    expect(toc.split('class="toc__group"').length - 1).toBe(2);
+  });
+
+  it('sections before any deck are grouped under No deck yet', () => {
+    const sections = [
+      { id: 'entry-2026-12-05', date: '2026-12-05', subtitle: null, version: 'v1' },
+      { id: 'entry-2026-12-01', date: '2026-12-01', subtitle: null, version: null },
+    ];
+    const html = journalTopHtml(journal({ versions: [version([])], sections }));
+    const toc = html.slice(html.indexOf('<nav class="toc">'));
+    expect(toc.indexOf('No deck yet')).toBeGreaterThan(toc.indexOf('entry-2026-12-05'));
+    expect(toc.indexOf('No deck yet')).toBeLessThan(toc.indexOf('entry-2026-12-01'));
+  });
+
+  it('subtitles and deck names are escaped in the table of contents', () => {
+    const sections = [{ id: 'entry-2026-12-05', date: '2026-12-05', subtitle: '<b>R&D</b>', version: 'v1' }];
+    const html = journalTopHtml(journal({ versions: [version([], { name: 'A <i>deck</i>' })], sections }));
+    const toc = html.slice(html.indexOf('<nav class="toc">'));
+    expect(toc).toContain('&lt;b&gt;R&amp;D&lt;/b&gt;');
+    expect(toc).toContain('A &lt;i&gt;deck&lt;/i&gt;');
+    expect(toc).not.toContain('<b>');
   });
 });

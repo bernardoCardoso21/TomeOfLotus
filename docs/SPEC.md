@@ -140,24 +140,31 @@ List of articles, each a card: hero portrait, title, summary, overall record (W-
 
 ### Article (`/articles/<slug>/`)
 
-Top to bottom:
+Layout per [the journal page redesign](superpowers/specs/2026-12-24-journal-page-redesign-design.md). Top to bottom:
 
 ```
-<Hero portrait>  TITLE                              updated 17 Dec 2026
+<Hero portrait>  TITLE
+                 summary
+                 2 Dec 2026 – 17 Dec 2026          (first to last section)
+                 updated 17 Dec 2026
+Record 5-2 (71%) · 7 games / Going first … / Going second …   (or "No games yet")
+Matchups         (portrait) opponent · W-L · WR%, most games first
+Charts           win rate over time, per-opponent bars, side by side on wide screens
+Current deck     newest version's deck panel (id current-deck)
+Contents         sections grouped by deck version (deck name, or "No deck yet"), in page order
 ▾ Wednesday 17 December 2026 | name        <- newest section, open
    section prose
-   [deck version block]   name · record 5-2 (71%) · first / second · [FaBrary]
-                          ▸ per-opponent W-L and the card grid (collapsed)
-   [games table]          opponent · order · result · event · note · deck; subtotal W-L
+   [change list] [deck panel, or "Current deck, shown above" for the newest version]
+   [games]       one row per game: portrait, opponent, order, result, meta; subtotal W-L
 ▸ ... older sections, collapsed ...
 ```
 
 - Each section is a native `<details>`; the summary shows the long date and the name. No JavaScript. Section ids are `entry-YYYY-MM-DD[-n]`.
 - **Last updated** = latest date across sections and games.
-- **Version record**: every game attributed to the version, across all sections. W-L and WR%, going first / second, per opponent sorted by games played (desc), then name. WR% rounded to whole percent.
-- **Card grid**: hero, equipment and weapons, then the deck grouped red, yellow, blue, no-pitch (image + count), then the sideboard (omitted if empty).
-- **Games table**: a date column appears only when some game's date differs from its section's.
-- No stats header, contents nav, bottom game log or bottom decklist.
+- **Overall record and matchups**: every game in the journal. W-L and WR%, going first / second, per opponent sorted by games played (desc), then name. WR% rounded to whole percent.
+- **Deck panel**: hero avatar, deck name, hero name, the version's record, FaBrary link; then the arena (equipment and weapons), the deck as one grid ordered red, yellow, blue, no-pitch with count badges, the sideboard (omitted if empty), the version's per-opponent records and its sideboard guide.
+- **Version record**: every game attributed to the version, across all sections.
+- **Games**: a row shows the date only when it differs from its section's.
 
 ## Visual direction
 
