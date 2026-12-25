@@ -743,7 +743,6 @@ html[data-editor='on'] .reader-only {
   border-radius: var(--radius);
 }
 
-.games-table,
 .sideboard-table {
   width: 100%;
   border-collapse: collapse;
@@ -751,8 +750,6 @@ html[data-editor='on'] .reader-only {
   font-variant-numeric: tabular-nums;
 }
 
-.games-table th,
-.games-table td,
 .sideboard-table th,
 .sideboard-table td {
   padding: 0.5rem 0.75rem;
@@ -761,7 +758,6 @@ html[data-editor='on'] .reader-only {
   border-bottom: 1px solid var(--border);
 }
 
-.games-table th,
 .sideboard-table th {
   background: var(--surface);
   color: var(--muted);
@@ -772,25 +768,81 @@ html[data-editor='on'] .reader-only {
   white-space: nowrap;
 }
 
-.games-table td,
 .sideboard-table td {
   white-space: nowrap;
 }
 
-.games-table td:nth-last-child(2),
 .sideboard-table td:nth-last-child(2) {
   min-width: 14rem;
   white-space: normal;
 }
 
-.games-table tbody tr:last-child td,
 .sideboard-table tbody tr:last-child td {
   border-bottom: none;
 }
 
-.games-table tbody tr:nth-child(even),
 .sideboard-table tbody tr:nth-child(even) {
   background: rgb(255 255 255 / 0.02);
+}
+
+.games-block .game-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: 0.925rem;
+}
+
+.game {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.game:last-child {
+  border-bottom: none;
+}
+
+.hero-avatar--small {
+  width: 32px;
+  height: 32px;
+  border-width: 1px;
+}
+
+.game__opponent {
+  font-weight: 700;
+}
+
+.game__order {
+  color: var(--muted);
+}
+
+.game__result {
+  min-width: 1.5rem;
+  padding: 0 0.4rem;
+  border-radius: 4px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--bg);
+}
+
+.game--win .game__result {
+  background: var(--win);
+}
+
+.game--loss .game__result {
+  background: var(--loss);
+}
+
+.game__meta {
+  flex: 1 1 12rem;
+  color: var(--muted);
+  font-size: 0.85rem;
 }
 
 .entry .games-subtotal {

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Card } from '../src/lib/cards';
 import type { Deck, DeckSection } from '../src/lib/deck';
 import type { DeckVersion, JournalGame } from '../src/lib/journal';
-import { deckPanelHtml, gamesTableHtml, sideboardTableHtml, versionHtml } from '../src/lib/journalHtml';
+import { deckPanelHtml, gamesListHtml, sideboardTableHtml, versionHtml } from '../src/lib/journalHtml';
 import type { SideboardGuide } from '../src/lib/sideboard';
 import { computeStats } from '../src/lib/stats';
 
@@ -142,39 +142,56 @@ describe('versionHtml', () => {
   });
 });
 
-describe('gamesTableHtml', () => {
-  it('games table has no date column when all dates match the section', () => {
-    const html = gamesTableHtml([game(), game()], '2026-12-02');
-    expect(html).not.toContain('<th scope="col">Date</th>');
+describe('gamesListHtml', () => {
+  it('one row per game with portrait, opponent, order and result', () => {
+    const html = gamesListHtml(
+      [game({ opponentImage: 'https://img.test/dori.png' }), game({ opponent: 'Bravo', order: 'second' })],
+      '2026-12-02',
+    );
+    expect(html.match(/<li class="game /g)).toHaveLength(2);
+    expect(html).toContain('<img class="hero-avatar hero-avatar--small" src="https://img.test/dori.png" alt="">');
+    expect(html).toContain('<span class="game__opponent">Dorinthea</span>');
+    expect(html).toContain('<span class="game__opponent">Bravo</span>');
+    expect(html).toContain('<span class="game__order">going first</span>');
+    expect(html).toContain('<span class="game__order">going second</span>');
+    expect(html).toContain('<span class="game__result">W</span>');
+    expect(html.indexOf('Dorinthea')).toBeLessThan(html.indexOf('Bravo'));
+  });
+
+  it('rows are marked win or loss', () => {
+    const html = gamesListHtml([game(), game({ result: 'L' })], '2026-12-02');
+    expect(html).toContain('<li class="game game--win">');
+    expect(html).toContain('<li class="game game--loss">');
+    expect(html).toContain('<span class="game__result">L</span>');
+  });
+
+  it('meta shows event, note and deck, and the date only when it differs from the section date', () => {
+    const html = gamesListHtml(
+      [
+        game({ event: 'Armory', note: 'Lost tempo turn 3' }),
+        game({ date: '2026-12-03', deck: 'v2' }),
+      ],
+      '2026-12-02',
+    );
+    expect(html).toContain('<span class="game__meta">Armory · Lost tempo turn 3 · v1</span>');
+    expect(html).toContain('<span class="game__meta">3 Dec 2026 · v2</span>');
     expect(html).not.toContain('2 Dec 2026');
   });
 
-  it('date column appears only when a date differs from the section', () => {
-    const html = gamesTableHtml([game(), game({ date: '2026-12-03' })], '2026-12-02');
-    expect(html).toContain('<th scope="col">Date</th>');
-    expect(html).toContain('<td>2 Dec 2026</td>');
-    expect(html).toContain('<td>3 Dec 2026</td>');
+  it('no portrait img when the opponent has no image', () => {
+    expect(gamesListHtml([game()], '2026-12-02')).not.toContain('<img');
   });
 
-  it('games table shows 1st/2nd, deck id and subtotal', () => {
-    const html = gamesTableHtml(
-      [game({ deck: 'v2' }), game({ order: 'second', result: 'L', deck: 'v2' })],
-      '2026-12-02',
-    );
-    expect(html).toContain('<td>1st</td>');
-    expect(html).toContain('<td>2nd</td>');
-    expect(html).toContain('<td>v2</td>');
+  it('event and note are escaped', () => {
+    const html = gamesListHtml([game({ note: '5 < 6 & "ok"', event: '<script>' })], '2026-12-02');
+    expect(html).toContain('5 &lt; 6 &amp; &quot;ok&quot;');
+    expect(html).toContain('&lt;script&gt;');
+    expect(html).not.toContain('<script>');
+  });
+
+  it('subtotal stays', () => {
+    const html = gamesListHtml([game(), game({ order: 'second', result: 'L' })], '2026-12-02');
     expect(html).toContain('<p class="games-subtotal">1-1 (50%)</p>');
-    expect(html.indexOf('<td>1st</td>')).toBeLessThan(html.indexOf('<td>2nd</td>'));
-  });
-
-  it('escapes names, notes and events', () => {
-    const table = gamesTableHtml([game({ note: '<script>', event: 'Armory "Night"' })], '2026-12-02');
-    expect(table).toContain('&lt;script&gt;');
-    expect(table).not.toContain('<script>');
-    expect(table).toContain('Armory &quot;Night&quot;');
-    const block = versionHtml(version([], { name: 'A & B' }), null, false);
-    expect(block).toContain('A &amp; B');
   });
 });
 

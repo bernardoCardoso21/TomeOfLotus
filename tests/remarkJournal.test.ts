@@ -76,16 +76,16 @@ describe('remarkJournal', () => {
     expect(html).not.toContain('<code class="language-deck"');
   });
 
-  it('games fence becomes a games table', async () => {
+  it('games fence becomes a game list', async () => {
     const html = await render(`## 2026-12-02 | Start\n\n${deck('v1')}\n\n${games}\n`);
-    expect(html).toContain('<table');
+    expect(html).toContain('<ol class="game-list">');
     expect(html).toContain('Kano');
     expect(html).not.toContain('<code class="language-games"');
   });
 
   it('blocks render where the fences sit', async () => {
     const html = await render(`## 2026-12-02 | Start\n\nBefore deck.\n\n${deck('v1')}\n\nMiddle.\n\n${games}\n\nAfter games.\n`);
-    const order = ['Before deck.', 'deck-version', 'Middle.', '<table', 'After games.'].map((s) => html.indexOf(s));
+    const order = ['Before deck.', 'deck-version', 'Middle.', 'game-list', 'After games.'].map((s) => html.indexOf(s));
     expect(order.every((n) => n > -1)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
   });

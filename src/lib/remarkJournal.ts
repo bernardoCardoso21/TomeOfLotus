@@ -3,7 +3,7 @@ import type { VFile } from 'vfile';
 import type { CardIndex } from './cards';
 import { readDeckFiles, type DirFs } from './deckFiles';
 import { buildJournal } from './journal';
-import { gamesTableHtml, sideboardTableHtml, versionHtml } from './journalHtml';
+import { gamesListHtml, sideboardTableHtml, versionHtml } from './journalHtml';
 
 export interface RemarkJournalOptions {
   cards: CardIndex;
@@ -45,7 +45,7 @@ export function remarkJournal(options: RemarkJournalOptions): (tree: Root, file:
       if (block.kind === 'deck') {
         const at = journal.versions.findIndex((v) => v.id === block.version);
         value = versionHtml(journal.versions[at], journal.versions[at - 1] ?? null, at === journal.versions.length - 1);
-      } else if (block.kind === 'games') value = gamesTableHtml(block.games, block.sectionDate);
+      } else if (block.kind === 'games') value = gamesListHtml(block.games, block.sectionDate);
       else value = sideboardTableHtml(block.guides);
       parent.children[index] = { type: 'html', value } satisfies Html;
     });

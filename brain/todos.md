@@ -78,7 +78,7 @@ Design: `docs/superpowers/specs/2026-12-24-journal-page-redesign-design.md`. Pla
 47. [x] card-printing #parallel [[plans/47-card-printing]] deps: none
 48. [x] journal-sections #parallel [[plans/48-journal-sections]] deps: none
 49. [x] deck-panel #parallel [[plans/49-deck-panel]] deps: 48
-50. [ ] game-rows #parallel [[plans/50-game-rows]] deps: 48, 49
+50. [x] game-rows #parallel [[plans/50-game-rows]] deps: 48, 49
 51. [ ] journal-top #parallel [[plans/51-journal-top]] deps: 48, 50
 
 First run: 47, 48.
