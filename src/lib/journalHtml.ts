@@ -1,6 +1,5 @@
 import type { Card } from './cards';
-import { opponentChart, winRateChart } from './charts';
-import type { DeckEntry, DeckSection } from './deck';
+import type { DeckSection } from './deck';
 import { cardLabel, diffDecks, type CardDelta } from './deckDiff';
 import { formatShortDate } from './entries';
 import type { DeckVersion, JournalGame } from './journal';
@@ -15,24 +14,21 @@ function fmt(r: WinLoss): string {
   return `${r.wins}-${r.losses}${r.winRate === null ? '' : ` (${r.winRate}%)`}`;
 }
 
-function cardHtml(card: Card, count?: number): string {
+function cardHtml(card: Card, count: number | null): string {
   const face = card.imageUrl
     ? `<img src="${esc(card.imageUrl)}" alt="${esc(card.name)}" loading="lazy">`
     : `<div class="card-placeholder">${esc(card.name)}</div>`;
-  const caption = count === undefined ? '' : `<figcaption class="card-count">×${count}</figcaption>`;
-  return `<figure class="card">${face}${caption}</figure>`;
+  const badge = count === null ? '' : `<span class="card-count">${count}</span>`;
+  return `<figure class="card">${face}${badge}</figure>`;
 }
 
-function gridHtml(entries: DeckEntry[]): string {
-  return `<div class="card-grid">${entries.map((e) => cardHtml(e.card, e.count)).join('')}</div>`;
+function gridHtml(cards: string[]): string {
+  return `<div class="card-grid card-grid--small">${cards.join('')}</div>`;
 }
 
 function sectionBlock(title: string, section: DeckSection): string {
-  const grids = [section.red, section.yellow, section.blue, section.none]
-    .filter((group) => group.length > 0)
-    .map(gridHtml)
-    .join('');
-  return `<div class="deck-block"><h4>${title}, ${section.count} cards</h4>${grids}</div>`;
+  const entries = [...section.red, ...section.yellow, ...section.blue, ...section.none];
+  return `<h4>${title}, ${section.count} cards</h4>${gridHtml(entries.map((e) => cardHtml(e.card, e.count)))}`;
 }
 
 function deltaHtml(delta: CardDelta): string {
@@ -55,22 +51,29 @@ function changesHtml(version: DeckVersion, previous: DeckVersion): string {
   return `<div class="deck-version__changes">${lines.join('')}</div>`;
 }
 
-export function versionHtml(version: DeckVersion, previous?: DeckVersion | null): string {
+export function deckPanelHtml(version: DeckVersion, id = `deck-${version.id}`): string {
   const { deck, stats } = version;
   const hasGames = stats.overall.games > 0;
   const record = hasGames
     ? `Record ${fmt(stats.overall)} · Going first ${fmt(stats.first)} · Going second ${fmt(stats.second)}`
     : 'No games yet';
+  const hero = deck.hero;
+  const avatar = hero?.imageUrl ? `<img class="hero-avatar" src="${esc(hero.imageUrl)}" alt="${esc(hero.name)}">` : '';
+  const heroName = hero ? `<p class="deck-panel__hero">${esc(hero.name)}</p>` : '';
   const parts = [
-    `<section class="deck-version" id="deck-${esc(version.id)}">`,
-    `<h3 class="deck-version__name">${esc(version.name)}</h3>`,
-    `<p class="deck-version__record">${record}</p>`,
-    `<p class="deck-version__fabrary"><a href="${esc(version.fabrary)}">View on FaBrary</a></p>`,
+    `<section class="deck-panel" id="${esc(id)}">`,
+    '<header class="deck-panel__head">',
+    avatar,
+    `<div><h3 class="deck-panel__name">${esc(version.name)}</h3>${heroName}</div>`,
+    `<p class="deck-panel__record">${record}</p>`,
+    `<a class="deck-panel__fabrary" href="${esc(version.fabrary)}">View on FaBrary</a>`,
+    '</header>',
   ];
-  if (previous) parts.push(changesHtml(version, previous));
-  parts.push('<details class="deck-version__list">', '<summary>Decklist and matchups</summary>');
-  const charts = winRateChart(version.games) + opponentChart(stats);
-  if (charts) parts.push(`<div class="deck-version__charts">${charts}</div>`);
+  if (deck.equipment.length > 0) {
+    parts.push(`<h4>Arena</h4>${gridHtml(deck.equipment.map((e) => cardHtml(e.card, e.count === 1 ? null : e.count)))}`);
+  }
+  parts.push(sectionBlock('Deck', deck.main));
+  if (deck.sideboard.count > 0) parts.push(sectionBlock('Sideboard', deck.sideboard));
   if (hasGames) {
     const items = stats.byOpponent.map((r) => `<li>vs ${esc(r.opponent)} ${fmt(r)}</li>`).join('');
     parts.push(`<ul class="deck-version__opponents">${items}</ul>`);
@@ -78,15 +81,19 @@ export function versionHtml(version: DeckVersion, previous?: DeckVersion | null)
   if (version.sideboardGuide.length > 0) {
     parts.push(`<div class="deck-version__sideboard"><h4>Sideboard guide</h4>${sideboardTableHtml(version.sideboardGuide)}</div>`);
   }
-  if (deck.hero) {
-    parts.push(`<div class="deck-block"><h4>Hero</h4><div class="card-grid">${cardHtml(deck.hero)}</div></div>`);
-  }
-  if (deck.equipment.length > 0) {
-    parts.push(`<div class="deck-block"><h4>Equipment &amp; weapons</h4>${gridHtml(deck.equipment)}</div>`);
-  }
-  parts.push(sectionBlock('Deck', deck.main));
-  if (deck.sideboard.count > 0) parts.push(sectionBlock('Sideboard', deck.sideboard));
-  parts.push('</details>', '</section>');
+  parts.push('</section>');
+  return parts.filter(Boolean).join('\n');
+}
+
+export function versionHtml(version: DeckVersion, previous: DeckVersion | null, isCurrent: boolean): string {
+  const parts = [`<div class="deck-version" id="version-${esc(version.id)}">`];
+  if (previous) parts.push(changesHtml(version, previous));
+  parts.push(
+    isCurrent
+      ? '<p class="deck-version__current"><a href="#current-deck">Current deck, shown above</a></p>'
+      : deckPanelHtml(version),
+  );
+  parts.push('</div>');
   return parts.join('\n');
 }
 

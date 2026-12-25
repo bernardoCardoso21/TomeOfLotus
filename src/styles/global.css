@@ -551,45 +551,79 @@ html[data-editor='on'] .reader-only {
 
 .deck-version {
   margin: 1.5rem 0;
-  padding: 1rem 1.25rem;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-left: 3px solid var(--accent);
-  border-radius: var(--radius);
   font-family: var(--sans);
   font-size: 1rem;
   line-height: 1.6;
 }
 
-.entry .deck-version__name {
-  margin: 0 0 0.35rem;
+.entry .deck-version__current {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.deck-panel {
+  margin: 1rem 0;
+  padding: 1rem 1.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-family: var(--sans);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.deck-panel__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.hero-avatar {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: 50% 22%;
+  border: 2px solid var(--accent);
+}
+
+.entry .deck-panel__name {
+  margin: 0;
   color: var(--text);
   font-size: 1.05rem;
   text-transform: none;
   letter-spacing: 0;
 }
 
-.entry .deck-version__record {
-  margin: 0 0 0.5rem;
+.entry .deck-panel__hero {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.entry .deck-panel__record {
+  flex: 1 1 16rem;
+  margin: 0;
+  font-size: 0.9rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
-.entry .deck-version__fabrary {
-  margin: 0 0 0.75rem;
-}
-
-.deck-version__fabrary a {
-  display: inline-block;
+.deck-panel__fabrary {
   padding: 0.2rem 0.75rem;
   border: 1px solid var(--accent);
   border-radius: 999px;
   font-size: 0.875rem;
   font-weight: 600;
   text-decoration: none;
+  white-space: nowrap;
 }
 
-.deck-version__fabrary a:hover {
+.deck-panel__fabrary:hover {
   background: var(--surface-2);
 }
 
@@ -609,21 +643,6 @@ html[data-editor='on'] .reader-only {
 
 .deck-version__changes .change-out {
   color: var(--loss);
-}
-
-.deck-version__list > summary {
-  color: var(--muted);
-  font-size: 0.9rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.deck-version__list > summary:hover {
-  color: var(--text);
-}
-
-.deck-version__list[open] > summary {
-  margin-bottom: 0.75rem;
 }
 
 .deck-version__charts {
@@ -689,8 +708,7 @@ html[data-editor='on'] .reader-only {
   border-radius: 999px;
 }
 
-.deck-block h4,
-.deck-version__sideboard h4 {
+.entry .deck-panel h4 {
   margin: 0 0 0.5rem;
   color: var(--muted);
   font-size: 0.8rem;
@@ -704,6 +722,11 @@ html[data-editor='on'] .reader-only {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr));
   gap: 0.75rem;
   margin-bottom: 1rem;
+}
+
+.card-grid--small {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 96px), 1fr));
+  gap: 0.4rem;
 }
 
 .games-block,
@@ -778,10 +801,6 @@ html[data-editor='on'] .reader-only {
   font-variant-numeric: tabular-nums;
 }
 
-.deck-block {
-  margin-top: 1rem;
-}
-
 .deck-version__sideboard .sideboard-block {
   margin: 0 0 1rem;
 }
@@ -801,13 +820,15 @@ html[data-editor='on'] .reader-only {
 
 .card-count {
   position: absolute;
-  right: 0.4rem;
-  bottom: 0.4rem;
-  padding: 0.05rem 0.5rem;
-  background: rgb(18 17 23 / 0.88);
+  right: 0.3rem;
+  bottom: 0.3rem;
+  min-width: 1.5rem;
+  padding: 0.05rem 0.4rem;
+  background: rgb(18 17 23 / 0.9);
   border: 1px solid var(--border);
-  border-radius: 999px;
-  font-size: 0.85rem;
+  border-radius: 6px;
+  text-align: center;
+  font-size: 0.8rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }

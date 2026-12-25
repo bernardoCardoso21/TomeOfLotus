@@ -44,7 +44,7 @@ export function remarkJournal(options: RemarkJournalOptions): (tree: Root, file:
       let value: string;
       if (block.kind === 'deck') {
         const at = journal.versions.findIndex((v) => v.id === block.version);
-        value = versionHtml(journal.versions[at], journal.versions[at - 1] ?? null);
+        value = versionHtml(journal.versions[at], journal.versions[at - 1] ?? null, at === journal.versions.length - 1);
       } else if (block.kind === 'games') value = gamesTableHtml(block.games, block.sectionDate);
       else value = sideboardTableHtml(block.guides);
       parent.children[index] = { type: 'html', value } satisfies Html;

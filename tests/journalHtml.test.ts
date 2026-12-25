@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Card } from '../src/lib/cards';
 import type { Deck, DeckSection } from '../src/lib/deck';
 import type { DeckVersion, JournalGame } from '../src/lib/journal';
-import { gamesTableHtml, sideboardTableHtml, versionHtml } from '../src/lib/journalHtml';
+import { deckPanelHtml, gamesTableHtml, sideboardTableHtml, versionHtml } from '../src/lib/journalHtml';
 import type { SideboardGuide } from '../src/lib/sideboard';
 import { computeStats } from '../src/lib/stats';
 
@@ -46,84 +46,99 @@ const version = (games: JournalGame[], overrides: Partial<DeckVersion> = {}): De
   ...overrides,
 });
 
-describe('versionHtml', () => {
-  it('version block shows name, record line and FaBrary link', () => {
-    const html = versionHtml(
-      version([game(), game({ opponent: 'Kano' }), game({ order: 'second', result: 'L' })]),
-    );
-    expect(html).toContain('<section class="deck-version" id="deck-v1">');
-    expect(html).toContain('Viserai v1');
-    expect(html).toContain('Record 2-1 (67%) · Going first 2-0 (100%) · Going second 0-1 (0%)');
-    expect(html).toContain('href="https://fabrary.net/decks/AAA"');
-    expect(html).toContain('<ul class="deck-version__opponents">');
+const section = (groups: Partial<Omit<DeckSection, 'count'>>): DeckSection => {
+  const out = { ...emptySection(), ...groups };
+  out.count = [out.red, out.yellow, out.blue, out.none].flat().reduce((n, e) => n + e.count, 0);
+  return out;
+};
+
+describe('deckPanelHtml', () => {
+  it('panel shows hero avatar, deck name, hero name and FaBrary link', () => {
+    const html = deckPanelHtml(version([]));
+    expect(html).toContain('<section class="deck-panel" id="deck-v1">');
+    expect(html).toContain('<img class="hero-avatar" src="https://img.test/Viserai, Rune Blood.png" alt="Viserai, Rune Blood">');
+    expect(html).toContain('<h3 class="deck-panel__name">Viserai v1</h3>');
+    expect(html).toContain('<p class="deck-panel__hero">Viserai, Rune Blood</p>');
+    expect(html).toContain('<a class="deck-panel__fabrary" href="https://fabrary.net/decks/AAA">View on FaBrary</a>');
+  });
+
+  it('id overrides the section id', () => {
+    expect(deckPanelHtml(version([]), 'current-deck')).toContain('<section class="deck-panel" id="current-deck">');
+  });
+
+  it('panel shows the record line and opponents', () => {
+    const html = deckPanelHtml(version([game(), game({ opponent: 'Kano' }), game({ order: 'second', result: 'L' })]));
+    expect(html).toContain('<p class="deck-panel__record">Record 2-1 (67%) · Going first 2-0 (100%) · Going second 0-1 (0%)</p>');
     expect(html).toContain('vs Dorinthea 1-1 (50%)');
   });
 
-  it('version with no games says No games yet and has no opponents list', () => {
-    const html = versionHtml(version([]));
+  it('panel with no games says No games yet and has no opponents list', () => {
+    const html = deckPanelHtml(version([]));
     expect(html).toContain('No games yet');
-    expect(html).not.toContain('Record');
     expect(html).not.toContain('deck-version__opponents');
   });
 
-  it('decklist is inside a closed details', () => {
-    const html = versionHtml(version([]));
-    expect(html).toContain('<details class="deck-version__list">');
-    expect(html).not.toMatch(/<details[^>]*open/);
-    const summary = html.indexOf('<summary>Decklist and matchups</summary>');
-    expect(summary).toBeGreaterThan(-1);
-    expect(html.indexOf('card-grid')).toBeGreaterThan(summary);
+  it('panel lists cards in one grid ordered red, yellow, blue, none with count badges', () => {
+    const main = section({
+      none: [{ count: 1, card: card('None Card') }],
+      blue: [{ count: 1, card: card('Blue Card') }],
+      red: [{ count: 3, card: card('Red Card') }],
+      yellow: [{ count: 2, card: card('Yellow Card', null) }],
+    });
+    const html = deckPanelHtml(version([], { deck: deck({ main }) }));
+    const grid = html.slice(html.indexOf('<h4>Deck, 7 cards</h4>'));
+    expect(grid.match(/<div class="card-grid/g)).toHaveLength(1);
+    const order = ['alt="Red Card"', 'Yellow Card</div>', 'alt="Blue Card"', 'alt="None Card"'].map((s) => grid.indexOf(s));
+    expect(order.every((n) => n > -1)).toBe(true);
+    expect([...order].sort((x, y) => x - y)).toEqual(order);
+    expect(html).toContain('<figure class="card"><img src="https://img.test/Red Card.png" alt="Red Card" loading="lazy"><span class="card-count">3</span></figure>');
+    expect(html).toContain('<figure class="card"><div class="card-placeholder">Yellow Card</div><span class="card-count">2</span></figure>');
+    expect(html).toContain('<div class="card-grid card-grid--small">');
   });
 
-  it('cards render as figures with image or name and count', () => {
-    const main = emptySection();
-    main.none = [
-      { count: 3, card: card('Sink Below', 'https://img.test/sink.png') },
-      { count: 2, card: card('No Image', null) },
+  it('panel headings count cards', () => {
+    const main = section({ red: [{ count: 60, card: card('Red Card') }] });
+    const sideboard = section({ blue: [{ count: 14, card: card('Blue Card') }] });
+    const html = deckPanelHtml(version([], { deck: deck({ main, sideboard }) }));
+    expect(html).toContain('<h4>Deck, 60 cards</h4>');
+    expect(html).toContain('<h4>Sideboard, 14 cards</h4>');
+    expect(html).not.toContain('Arena');
+    expect(deckPanelHtml(version([]))).not.toContain('Sideboard,');
+  });
+
+  it('equipment with count 1 has no badge', () => {
+    const equipment = [
+      { count: 1, card: card('Nebula Blade') },
+      { count: 2, card: card('Dagger') },
     ];
-    main.count = 5;
-    const html = versionHtml(version([], { deck: deck({ main }) }));
-    expect(html).toContain(
-      '<figure class="card"><img src="https://img.test/sink.png" alt="Sink Below" loading="lazy"><figcaption class="card-count">×3</figcaption></figure>',
-    );
-    expect(html).toContain('<figure class="card"><div class="card-placeholder">No Image</div><figcaption class="card-count">×2</figcaption></figure>');
-    expect(html).toContain(
-      '<figure class="card"><img src="https://img.test/Viserai, Rune Blood.png" alt="Viserai, Rune Blood" loading="lazy"></figure>',
-    );
-    expect(html).toContain('<h4>Deck, 5 cards</h4>');
+    const html = deckPanelHtml(version([], { deck: deck({ equipment }) }));
+    expect(html).toContain('<h4>Arena</h4>');
+    expect(html).toContain('<figure class="card"><img src="https://img.test/Nebula Blade.png" alt="Nebula Blade" loading="lazy"></figure>');
+    expect(html).toContain('alt="Dagger" loading="lazy"><span class="card-count">2</span>');
   });
 
-  it('pitch groups render in red, yellow, blue order', () => {
-    const main = emptySection();
-    main.blue = [{ count: 1, card: card('Blue Card') }];
-    main.red = [{ count: 1, card: card('Red Card') }];
-    main.yellow = [{ count: 1, card: card('Yellow Card') }];
-    main.count = 3;
-    const html = versionHtml(version([], { deck: deck({ main }) }));
-    const red = html.indexOf('alt="Red Card"');
-    const yellow = html.indexOf('alt="Yellow Card"');
-    const blue = html.indexOf('alt="Blue Card"');
-    expect(red).toBeGreaterThan(-1);
-    expect(red).toBeLessThan(yellow);
-    expect(yellow).toBeLessThan(blue);
+  it('deck and hero names are escaped', () => {
+    const html = deckPanelHtml(version([], { name: 'Viserai <b>&</b>', deck: deck({ hero: card('Viserai <b>&</b>') }) }));
+    expect(html).toContain('<h3 class="deck-panel__name">Viserai &lt;b&gt;&amp;&lt;/b&gt;</h3>');
+    expect(html).toContain('<p class="deck-panel__hero">Viserai &lt;b&gt;&amp;&lt;/b&gt;</p>');
+    expect(html).not.toContain('<b>');
   });
 });
 
-describe('versionHtml charts', () => {
-  it('charts sit inside the details before the opponents list', () => {
-    const html = versionHtml(version([game(), game({ result: 'L' }), game({ opponent: 'Kano' })]));
-    const summary = html.indexOf('</summary>');
-    const charts = html.indexOf('<div class="deck-version__charts">');
-    const opponents = html.indexOf('deck-version__opponents');
-    expect(summary).toBeGreaterThan(-1);
-    expect(charts).toBeGreaterThan(summary);
-    expect(opponents).toBeGreaterThan(charts);
-    expect(html).toContain('chart--winrate');
-    expect(html).toContain('chart--opponents');
+describe('versionHtml', () => {
+  it('current version links to the top panel instead of repeating it', () => {
+    const html = versionHtml(version([]), null, true);
+    expect(html).toContain('<div class="deck-version" id="version-v1">');
+    expect(html).toContain('<a href="#current-deck">Current deck, shown above</a>');
+    expect(html).not.toContain('deck-panel');
   });
 
-  it('no charts wrapper at 0 games', () => {
-    expect(versionHtml(version([]))).not.toContain('deck-version__charts');
+  it('older version shows its panel without charts or details', () => {
+    const html = versionHtml(version([game(), game({ result: 'L' })]), null, false);
+    expect(html).toContain('<section class="deck-panel" id="deck-v1">');
+    expect(html).not.toContain('#current-deck');
+    expect(html).not.toContain('<details');
+    expect(html).not.toContain('chart');
   });
 });
 
@@ -158,7 +173,7 @@ describe('gamesTableHtml', () => {
     expect(table).toContain('&lt;script&gt;');
     expect(table).not.toContain('<script>');
     expect(table).toContain('Armory &quot;Night&quot;');
-    const block = versionHtml(version([], { name: 'A & B' }));
+    const block = versionHtml(version([], { name: 'A & B' }), null, false);
     expect(block).toContain('A &amp; B');
   });
 });
@@ -180,12 +195,11 @@ describe('versionHtml changes', () => {
   const next = (d: Deck) => version([], { id: 'v2', name: 'V2', deck: d });
 
   it('no changes block without previous', () => {
-    expect(versionHtml(next(withMain([[3, sink]])))).not.toContain('deck-version__changes');
-    expect(versionHtml(next(withMain([[3, sink]])), null)).not.toContain('deck-version__changes');
+    expect(versionHtml(next(withMain([[3, sink]])), null, false)).not.toContain('deck-version__changes');
   });
 
   it('changes line lists ins then outs', () => {
-    const html = versionHtml(next(withMain([[2, sink], [1, crackle]])), prev(withMain([[3, sink]])));
+    const html = versionHtml(next(withMain([[2, sink], [1, crackle]])), prev(withMain([[3, sink]])), false);
     expect(text(html)).toContain('Changes from V1: +1 Arcanic Crackle (red) · −1 Sink Below (red)');
     expect(html).toContain('<span class="change-in">+1 Arcanic Crackle (red)</span>');
     expect(html).toContain('<span class="change-out">−1 Sink Below (red)</span>');
@@ -193,30 +207,33 @@ describe('versionHtml changes', () => {
   });
 
   it('deck unchanged but sideboard changed', () => {
-    const html = versionHtml(next(withMain([[3, sink]], [[1, crackle]])), prev(withMain([[3, sink]])));
+    const html = versionHtml(next(withMain([[3, sink]], [[1, crackle]])), prev(withMain([[3, sink]])), false);
     expect(html).toContain('Deck unchanged from V1');
     expect(text(html)).toContain('Sideboard: +1 Arcanic Crackle (red)');
     expect(text(html)).not.toContain(' · ');
   });
 
   it('identical decks say No changes', () => {
-    const html = versionHtml(next(withMain([[3, sink]])), prev(withMain([[3, sink]])));
+    const html = versionHtml(next(withMain([[3, sink]])), prev(withMain([[3, sink]])), false);
     expect(html).toContain('No changes from V1');
     expect(html).not.toContain('Sideboard:');
   });
 
-  it('changes block sits after the FaBrary link and before the details', () => {
-    const html = versionHtml(next(withMain([[3, sink]])), prev(withMain([[2, sink]])));
-    const fabrary = html.indexOf('deck-version__fabrary');
+  it('older version shows changes then its panel', () => {
+    const html = versionHtml(next(withMain([[3, sink]])), prev(withMain([[2, sink]])), false);
     const changes = html.indexOf('deck-version__changes');
-    const details = html.indexOf('<details');
-    expect(fabrary).toBeGreaterThan(-1);
-    expect(changes).toBeGreaterThan(fabrary);
-    expect(details).toBeGreaterThan(changes);
+    const panel = html.indexOf('<section class="deck-panel"');
+    expect(changes).toBeGreaterThan(-1);
+    expect(panel).toBeGreaterThan(changes);
+  });
+
+  it('current version shows changes then the link', () => {
+    const html = versionHtml(next(withMain([[3, sink]])), prev(withMain([[2, sink]])), true);
+    expect(html.indexOf('#current-deck')).toBeGreaterThan(html.indexOf('deck-version__changes'));
   });
 
   it('escapes names in changes', () => {
-    const html = versionHtml(next(withMain([[1, card('A & B', null, 'red')]])), prev(withMain([])));
+    const html = versionHtml(next(withMain([[1, card('A & B', null, 'red')]])), prev(withMain([])), false);
     expect(html).toContain('+1 A &amp; B (red)');
   });
 });
@@ -251,22 +268,18 @@ describe('sideboardTableHtml', () => {
   });
 });
 
-describe('versionHtml sideboard guide', () => {
-  it('version block lists its sideboard guide inside the details', () => {
-    const html = versionHtml(version([game()], { sideboardGuide: [guide()] }));
-    const details = html.indexOf('<details class="deck-version__list">');
+describe('deckPanelHtml sideboard guide', () => {
+  it('panel lists its sideboard guide after the opponents', () => {
+    const html = deckPanelHtml(version([game()], { sideboardGuide: [guide()] }));
     const opponents = html.indexOf('deck-version__opponents');
     const sideboard = html.indexOf('<div class="deck-version__sideboard"><h4>Sideboard guide</h4>');
-    const deckBlock = html.indexOf('deck-block');
-    expect(details).toBeGreaterThan(-1);
+    expect(opponents).toBeGreaterThan(html.indexOf('<h4>Deck,'));
     expect(sideboard).toBeGreaterThan(opponents);
-    expect(opponents).toBeGreaterThan(details);
-    expect(deckBlock).toBeGreaterThan(sideboard);
     expect(html).toContain('sideboard-table');
   });
 
   it('no sideboard guide heading when the version has none', () => {
-    const html = versionHtml(version([game()]));
+    const html = deckPanelHtml(version([game()]));
     expect(html).not.toContain('Sideboard guide');
     expect(html).not.toContain('sideboard-table');
   });

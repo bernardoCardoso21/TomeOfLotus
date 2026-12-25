@@ -72,7 +72,7 @@ const sideboard = `${fence}sideboard\n- { opponent: Kano, in: [Snatch (blue)], o
 describe('remarkJournal', () => {
   it('deck fence becomes the version block', async () => {
     const html = await render(`## 2026-12-02 | Start\n\n${deck('v1')}\n`);
-    expect(html).toContain('<section class="deck-version" id="deck-v1">');
+    expect(html).toContain('<div class="deck-version" id="version-v1">');
     expect(html).not.toContain('<code class="language-deck"');
   });
 
@@ -114,11 +114,26 @@ ${deck('v1')}
 
 ${deck('v2')}
 `, new URL('file:///C:/site/src/content/articles/two/article.md'));
-    const second = html.indexOf('id="deck-v2"');
+    const second = html.indexOf('id="version-v2"');
     expect(second).toBeGreaterThan(-1);
     expect(html.slice(0, second)).not.toContain('deck-version__changes');
     const rest = html.slice(second).replace(/<[^>]+>/g, '');
     expect(rest).toContain('Changes from Runes: +1 Sink Below (red) · −1 Snatch (red)');
+  });
+
+  it('only the older version section repeats its deck panel', async () => {
+    const html = await render(`## 2026-12-02 | Start
+
+${deck('v1')}
+
+## 2026-12-03 | Tweak
+
+${deck('v2')}
+`, new URL('file:///C:/site/src/content/articles/two/article.md'));
+    const second = html.indexOf('id="version-v2"');
+    expect(html.slice(0, second)).toContain('<section class="deck-panel" id="deck-v1">');
+    expect(html.slice(second)).not.toContain('deck-panel');
+    expect(html.slice(second)).toContain('href="#current-deck"');
   });
 
   it('sideboard fence becomes a sideboard table', async () => {
