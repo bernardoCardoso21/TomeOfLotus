@@ -47,3 +47,6 @@ next-env.d.ts
 /test-results/
 /playwright-report/
 /.idea/
+
+# art of Legend Story Studios, not ours to publish
+/public/art/

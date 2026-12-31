@@ -1,11 +1,17 @@
 :root {
-  --ink: #2b2a33;
-  --muted: #6d6a78;
-  --line: #e4e2ea;
-  --wash: #f6f5f9;
-  --accent: #6a3d8f;
-  --danger: #a8322d;
-  color-scheme: light;
+  --ink: #ece9f4;
+  --muted: #bcbdd6;
+  --night: #14162f;
+  --panel: #1c1f3f;
+  --line: rgb(127 180 224 / 28%);
+  --edge: rgb(127 180 224 / 50%);
+  --gold: #e3b678;
+  --water: #8fd0f2;
+  --won: #5fb0ea;
+  --lost: #f0692e;
+  --danger: #ff9d8a;
+  --side: clamp(420px, 42vw, 720px);
+  color-scheme: dark;
 }
 
 * {
@@ -15,11 +21,29 @@
 body {
   margin: 0;
   color: var(--ink);
-  background: #fff;
   font:
-    16px/1.6 system-ui,
-    'Segoe UI',
+    17px/1.6 var(--font-text),
     sans-serif;
+}
+
+/* The blue water of One Lotus. The art is not in the repository; without it
+   the page is plain night blue. */
+html {
+  background: var(--night);
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(90deg, rgb(20 22 47 / 88%), rgb(20 22 47 / 68%)),
+    url('/art/water.jpg') 100% 100% / cover;
+}
+
+body:has(.article-page)::before {
+  left: var(--side);
 }
 
 h1,
@@ -27,13 +51,18 @@ h2 {
   line-height: 1.25;
 }
 
+h2 {
+  color: var(--gold);
+}
+
 a {
-  color: var(--accent);
+  color: var(--water);
 }
 
 button,
 input,
-select {
+select,
+textarea {
   font: inherit;
   color: inherit;
 }
@@ -42,18 +71,35 @@ button {
   padding: 6px 12px;
   border: 1px solid var(--line);
   border-radius: 6px;
-  background: #fff;
+  background: var(--night);
   cursor: pointer;
 }
 
 button:hover {
-  background: var(--wash);
+  background: var(--panel);
 }
 
 button.primary {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: #fff;
+  padding: 9px 30px;
+  border: 0;
+  border-radius: 0;
+  background: var(--gold);
+  color: var(--night);
+  font-weight: 650;
+  clip-path: polygon(
+    14px 0,
+    calc(100% - 14px) 0,
+    100% 50%,
+    calc(100% - 14px) 100%,
+    14px 100%,
+    0 50%
+  );
+}
+
+/* The clipped shape would cut off an outline. */
+button.primary:focus-visible {
+  outline: 0;
+  box-shadow: inset 0 0 0 3px var(--night);
 }
 
 button.primary:hover {
@@ -61,8 +107,8 @@ button.primary:hover {
 }
 
 button.danger {
-  border-color: var(--danger);
-  background: var(--danger);
+  border-color: #a8322d;
+  background: #a8322d;
   color: #fff;
 }
 
@@ -73,6 +119,7 @@ button.danger:hover {
 button.quiet {
   padding: 2px 8px;
   border-color: transparent;
+  background: none;
   color: var(--muted);
   font-size: 0.875rem;
 }
@@ -83,7 +130,7 @@ button:disabled {
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--water);
   outline-offset: 2px;
 }
 
@@ -142,9 +189,9 @@ button:disabled {
 .form input,
 .form select {
   padding: 8px 10px;
-  border: 1px solid #c9c5d3;
+  border: 1px solid var(--edge);
   border-radius: 6px;
-  background: #fff;
+  background: var(--night);
   font-weight: 400;
 }
 
@@ -220,9 +267,9 @@ button:disabled {
 .filters select,
 .article-visibility select {
   padding: 4px 8px;
-  border: 1px solid #c9c5d3;
+  border: 1px solid var(--edge);
   border-radius: 6px;
-  background: #fff;
+  background: var(--night);
 }
 
 .article-card {
@@ -248,45 +295,141 @@ button:disabled {
   margin: 0;
 }
 
-.article-head {
+/* The header lies over the art, which stays while the writing scrolls. */
+.site-header:has(+ .article-page) {
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: 2;
+  width: var(--side);
+  border: 0;
+}
+
+.site-header:has(+ .article-page) a {
+  color: #fff;
+}
+
+.site-header:has(+ .article-page) button {
+  background: rgb(20 22 47 / 60%);
+}
+
+.article-page {
+  display: grid;
+  grid-template-columns: var(--side) minmax(0, 1fr);
+}
+
+.article-writing {
+  max-width: 900px;
+  padding: 48px 64px 160px 72px;
+}
+
+.hero-side {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   display: flex;
-  align-items: center;
-  gap: 28px;
-  margin-bottom: 40px;
+  flex-direction: column;
+  height: 100vh;
+  border-right: 2px solid #c98d45;
+  background: var(--night);
 }
 
-.article-head h1 {
-  margin: 0;
-  font-size: 2.2rem;
+.hero-side::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    rgb(20 22 47 / 80%),
+    transparent 18%,
+    transparent 48%,
+    rgb(26 18 38 / 96%) 88%
+  );
 }
 
-.article-head p {
-  margin: 6px 0 0;
-}
-
-.article-facts {
+.hero-picture {
   flex: 1;
-  min-width: 0;
+  min-height: 0;
+  padding: 84px 40px 28px;
+}
+
+.hero-art,
+.hero-glow {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 15%;
+}
+
+.hero-backdrop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.hero-glow {
+  object-position: 50% 30%;
+  filter: blur(36px) saturate(1.3) brightness(0.65);
+  transform: scale(1.4);
+}
+
+.hero-card {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 18px 30px rgb(13 9 24 / 70%));
+}
+
+.hero-words {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 40px 36px;
 }
 
 .article-title {
+  flex-basis: 100%;
   width: 100%;
+  margin: 0;
   padding: 0;
   border: 0;
   background: none;
-  font-size: 2.2rem;
-  font-weight: 700;
-  line-height: 1.25;
+  color: #fff;
+  font-size: 3.25rem;
+  font-weight: 650;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  field-sizing: content;
+  resize: none;
+}
+
+.article-title[data-size='medium'] {
+  font-size: 2.25rem;
+}
+
+.article-title[data-size='small'] {
+  font-size: 1.5rem;
+}
+
+.hero-facts {
+  order: 1;
+  margin: 0;
+  color: #fff;
+  font-size: 1.1rem;
+  line-height: 1.4;
 }
 
 .article-visibility {
-  margin-top: 8px;
-  color: var(--muted);
-}
-
-.hero {
-  width: 170px;
-  border-radius: 10px;
+  order: 2;
+  color: #fff;
 }
 
 .record {
@@ -328,17 +471,17 @@ button:disabled {
 .record-list select {
   max-width: 100%;
   padding: 4px 8px;
-  border: 1px solid #c9c5d3;
+  border: 1px solid var(--edge);
   border-radius: 6px;
-  background: #fff;
+  background: var(--night);
 }
 
 /* A format has over 40 heroes; the sections must stay within reach. */
 .record-rows {
+  position: relative;
   max-height: 340px;
   overflow-y: auto;
-  border: 1px solid var(--line);
-  border-radius: 8px;
+  border-block: 1px solid var(--line);
 }
 
 .record table {
@@ -348,15 +491,8 @@ button:disabled {
 
 .record th,
 .record td {
-  padding: 6px 14px;
+  padding: 6px 14px 6px 0;
   text-align: left;
-}
-
-.record thead th {
-  position: sticky;
-  top: 0;
-  background: var(--wash);
-  font-size: 0.875rem;
 }
 
 .record tbody th {
@@ -369,7 +505,30 @@ button:disabled {
 
 .record tr > :last-child {
   text-align: right;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.record tr.muted > :last-child {
+  font-weight: 400;
+}
+
+.pips {
+  margin-right: 18px;
+}
+
+.pips i {
+  display: inline-block;
+  width: 8px;
+  height: 12px;
+  margin-right: 3px;
+  background: var(--won);
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+
+.pips .lost {
+  background: var(--lost);
 }
 
 .section {
@@ -391,6 +550,7 @@ button:disabled {
   margin-right: -8px;
   padding: 4px;
   border-color: transparent;
+  background: none;
   color: var(--muted);
 }
 
@@ -411,6 +571,7 @@ button:disabled {
 }
 
 .confirm {
+  background: var(--panel);
   max-width: 420px;
   padding: 20px 24px;
   border: 1px solid var(--line);
@@ -419,7 +580,7 @@ button:disabled {
 }
 
 .confirm::backdrop {
-  background: rgb(43 42 51 / 40%);
+  background: rgb(8 9 22 / 65%);
 }
 
 .confirm p {
@@ -434,7 +595,7 @@ button:disabled {
 .add-section input {
   width: 100%;
   padding: 8px 12px;
-  border: 1px solid #c9c5d3;
+  border: 1px solid var(--edge);
   border-radius: 6px;
 }
 
@@ -444,8 +605,28 @@ button:disabled {
   padding: 0;
   border: 0;
   background: none;
+  color: var(--gold);
   font-size: 1.4rem;
   font-weight: 700;
+}
+
+/* Twice the class, to outweigh BlockNote's own dark theme. */
+.bn-root.bn-root[data-color-scheme='dark'] {
+  --bn-font-family-default: var(--font-text), sans-serif;
+  --bn-text-color-primary: var(--ink);
+  --bn-background-color-editor: transparent;
+  --bn-text-color-menu: var(--ink);
+  --bn-background-color-menu: var(--panel);
+  --bn-text-color-tooltip: var(--ink);
+  --bn-background-color-tooltip: var(--night);
+  --bn-text-color-hovered: #fff;
+  --bn-background-color-hovered: #2d3263;
+  --bn-text-color-selected: #fff;
+  --bn-background-color-selected: #2d3263;
+  --bn-text-color-muted: var(--muted);
+  --bn-text-color-secondary: var(--muted);
+  --bn-border-color: var(--line);
+  --bn-shadow-default: 0 4px 16px rgb(8 9 22 / 60%);
 }
 
 /* Lines the text up with the title; BlockNote leaves this gap for its side menu. */
@@ -462,7 +643,7 @@ button:disabled {
   padding: 4px 12px;
   border: 1px solid var(--line);
   border-radius: 999px;
-  background: #fff;
+  background: var(--night);
   color: var(--muted);
   font-size: 0.875rem;
 }
@@ -496,8 +677,8 @@ button:disabled {
 }
 
 .card-reference {
-  border-bottom: 1px dotted var(--accent);
-  color: var(--accent);
+  border-bottom: 1px dotted var(--water);
+  color: var(--water);
   cursor: default;
 }
 
@@ -505,7 +686,7 @@ button:disabled {
   position: fixed;
   z-index: 100;
   border-radius: 12px;
-  box-shadow: 0 8px 28px rgb(43 42 51 / 30%);
+  box-shadow: 0 8px 28px rgb(8 9 22 / 60%);
   pointer-events: none;
 }
 
@@ -517,6 +698,7 @@ button:disabled {
 .decklist,
 .decklist-form {
   width: 100%;
+  background: rgb(20 22 47 / 55%);
   padding: 16px;
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -572,5 +754,33 @@ button:disabled {
   display: block;
   margin-bottom: 4px;
   border-radius: 6px;
-  background: var(--wash);
+  background: var(--panel);
+}
+
+/* A window too narrow for both: the writing goes below the hero. */
+@media (max-width: 960px) {
+  :root {
+    --side: 100vw;
+  }
+
+  body:has(.article-page)::before {
+    left: 0;
+  }
+
+  .site-header:has(+ .article-page) {
+    position: absolute;
+  }
+
+  .article-page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hero-side {
+    position: relative;
+    border-right: 0;
+  }
+
+  .article-writing {
+    padding: 40px 24px 160px;
+  }
 }

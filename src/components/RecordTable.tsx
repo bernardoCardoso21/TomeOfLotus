@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { gamePips } from '@/lib/game-pips';
 import type { ListRecord } from '@/server/record';
 import { RefreshResults } from './RefreshResults';
 
@@ -46,7 +47,7 @@ export function RecordTable({
       )}
       <div className="record-rows">
         <table aria-labelledby="record">
-          <thead>
+          <thead className="visually-hidden">
             <tr>
               <th scope="col">Hero</th>
               <th scope="col">W-L</th>
@@ -59,12 +60,26 @@ export function RecordTable({
                 className={wins + losses === 0 ? 'muted' : undefined}
               >
                 <th scope="row">{hero}</th>
-                <td>{`${wins}-${losses}`}</td>
+                <td>
+                  <GamePips wins={wins} losses={losses} />
+                  {`${wins}-${losses}`}
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
     </div>
+  );
+}
+
+function GamePips({ wins, losses }: { wins: number; losses: number }) {
+  const { won, lost } = gamePips(wins, losses);
+  return (
+    <span className="pips" aria-hidden="true">
+      {Array.from({ length: won + lost }, (_, index) => (
+        <i key={index} className={index < won ? 'won' : 'lost'} />
+      ))}
+    </span>
   );
 }

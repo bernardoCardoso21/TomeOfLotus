@@ -43,7 +43,7 @@ Sign-up is open to anyone.
 - Desktop browsers only.
 - Sign-in with email and password (with password reset). Sign-in with Google is postponed (R-02).
 - Deck data and game results come from Fabrary deck URLs.
-- Look and feel: Notion for editing; Fablazing journal articles for article structure (not their look, branding or text).
+- Look and feel: Notion for editing; Fablazing journal articles for article structure (not their look, branding or text). The style follows the Flesh and Blood set One Lotus (fire, blue water, lotus petals, gold), dark, with a plain font (chosen by the author on 2026-12-31).
 
 ## Risk to resolve in Phase 2
 

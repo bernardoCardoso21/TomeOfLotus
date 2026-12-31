@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { browserStores } from '@/lib/browser-stores';
-import { maxTitleLength } from '@/lib/title';
+import { maxTitleLength, titleSize } from '@/lib/title';
 import type { ArticleSettings as Settings } from '@/server/articles';
 import { VisibilityOptions } from './VisibilityOptions';
 
@@ -19,7 +19,9 @@ export default function ArticleSettings({
 
   useEffect(() => () => store.flush(), [store]);
 
-  function changeTitle(next: string) {
+  function changeTitle(typed: string) {
+    // A field of several lines, so that a long title wraps; the title is one line.
+    const next = typed.replace(/\s*[\r\n]+\s*/g, ' ');
     setTitle(next);
     // Also when it is empty, or the last letter deleted would still be saved.
     store.change({ title: next.trim() ? next : titleBefore });
@@ -39,8 +41,15 @@ export default function ArticleSettings({
   return (
     <>
       <h1 className="visually-hidden">{title.trim() ? title : titleBefore}</h1>
-      <input
+      <textarea
         className="article-title"
+        data-size={titleSize(title)}
+        rows={1}
+        onKeyDown={(event) => {
+          if (event.key !== 'Enter') return;
+          event.preventDefault();
+          event.currentTarget.blur();
+        }}
         aria-label="Article title"
         maxLength={maxTitleLength}
         value={title}

@@ -123,6 +123,16 @@ DeckSource
 - Uploads are stored on local disk under a directory mounted from the project (git-ignored), behind a `Storage` interface (`put`, `get`, `delete`) so object storage can replace it at launch.
 - Images are served by a route that checks `canRead` on the owning article. Types limited to PNG, JPEG, WebP, GIF; size limit 10 MB.
 
+### Look
+
+Chosen by the author from mockups on 2026-12-31, after the art of the set One Lotus.
+
+- Dark throughout: night blue pages over the set's blue water, gold (`--gold`) for section headings and the main button, pale text. The colours are the variables at the top of `src/app/globals.css`. One plain font for everything, Source Sans 3.
+- The article page has two sides. The hero side (picture, title, hero, format, visibility) stays in view; the record and the sections scroll beside it. A thin gold line divides them. In a narrow window the writing goes below the hero.
+- The hero side shows large art when `public/art/heroes/<character>.jpg` exists (also png or webp), named after the part of the hero's name before the comma, such as `dromai.jpg`. Every other hero shows its card over a blur of its own colours. A production build only serves art that was there when it was built.
+- `public/art/`, with the water in `water.jpg`, belongs to Legend Story Studios and is git-ignored, because the repository is public. Without the files the pages are plain night blue. Their rules must be checked before going live.
+- In the record, each game is a diamond: blue for a win, orange for a loss. Above 20 games there are 20, in the same proportion.
+
 ## Data model
 
 ```
@@ -191,4 +201,4 @@ Written in Phase 3, once the commands exist. It holds the project goal, pointers
 
 - File and folder layout, component structure, naming.
 - Exact Drizzle schema syntax and indexes.
-- The visual design within "Notion for editing, Fablazing structure", reviewed by the author at each slice demo.
+- The details of the visual design within "Look".

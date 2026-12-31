@@ -24,7 +24,7 @@ export function AddSection({ articleId }: { articleId: string }) {
 
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)}>
+      <button type="button" className="primary" onClick={() => setOpen(true)}>
         Add section
       </button>
     );

@@ -67,6 +67,22 @@ test('R-20 an emptied title comes back, and the visibility is still saved', asyn
   await expect(page.getByLabel('Visibility')).toHaveValue('private');
 });
 
+test('R-20 a title stays one line, also when pasted from several', async ({
+  page,
+}) => {
+  await signUp(page);
+  await createArticle(page, { title: 'Old' });
+  const field = page.getByLabel('Article title');
+  await field.fill('First line\nsecond line');
+  await expect(field).toHaveValue('First line second line');
+  await field.press('End');
+  await field.press('Enter');
+  await expect(field).not.toBeFocused();
+  await waitForSaved(page);
+  await page.reload();
+  await expect(field).toHaveValue('First line second line');
+});
+
 test('R-20 a title deleted letter by letter leaves nothing half saved', async ({
   page,
 }) => {

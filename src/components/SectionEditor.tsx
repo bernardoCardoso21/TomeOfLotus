@@ -183,7 +183,7 @@ export default function SectionEditor({
   }
 
   if (!onChange) {
-    return <BlockNoteView editor={editor} editable={false} theme="light" />;
+    return <BlockNoteView editor={editor} editable={false} theme="dark" />;
   }
   return (
     <div
@@ -216,7 +216,7 @@ export default function SectionEditor({
     >
       <BlockNoteView
         editor={editor}
-        theme="light"
+        theme="dark"
         filePanel={false}
         formattingToolbar={false}
         slashMenu={false}
