@@ -1,0 +1,47 @@
+{
+  "name": "tome-of-lotus",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "e2e:app": "next build && next start -p 3100",
+    "test:e2e": "playwright test",
+    "typecheck": "tsc --noEmit",
+    "format": "prettier --write .",
+    "test": "vitest run",
+    "db:generate": "drizzle-kit generate",
+    "db:prepare": "tsx --env-file-if-exists=.env.local scripts/prepare-db.ts",
+    "cards:import": "npm run db:prepare -- --cards",
+    "dev:deck-source": "node e2e/fake-deck-source/server.mjs"
+  },
+  "dependencies": {
+    "@blocknote/core": "^0.59.0",
+    "@blocknote/mantine": "^0.59.0",
+    "@blocknote/react": "^0.59.0",
+    "@mantine/core": "^9.9.3",
+    "@mantine/hooks": "^9.9.3",
+    "better-auth": "^1.7.32",
+    "drizzle-orm": "^0.45.4",
+    "next": "16.5.3",
+    "pg": "^8.23.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^22.20.8",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "drizzle-kit": "^0.31.11",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.3",
+    "prettier": "^3.10.3",
+    "tsx": "^4.23.18",
+    "typescript": "^5",
+    "vitest": "^5.1.2"
+  }
+}

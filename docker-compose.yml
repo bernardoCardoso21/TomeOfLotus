@@ -1,0 +1,28 @@
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: tol
+      POSTGRES_PASSWORD: tol
+      POSTGRES_DB: tol
+    ports:
+      - '5433:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - '1025:1025'
+      - '8025:8025'
+
+  mock-oauth:
+    image: ghcr.io/navikt/mock-oauth2-server:latest
+    environment:
+      JSON_CONFIG: '{"interactiveLogin": true}'
+    ports:
+      - '8090:8080'
+
+volumes:
+  pgdata:

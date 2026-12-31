@@ -1,0 +1,1 @@
+ALTER TABLE "section" ADD COLUMN "last_writer" text;
