@@ -1,11 +1,15 @@
 import Link from 'next/link';
+import { ArticleCard } from '@/components/ArticleCard';
 import { AuthForm } from '@/components/AuthForm';
 import { CreateArticle } from '@/components/CreateArticle';
 import { DeleteArticle } from '@/components/DeleteArticle';
 import { PublicArticles } from '@/components/PublicArticles';
 import { SiteHeader } from '@/components/SiteHeader';
 import { visibilityLabels } from '@/lib/visibility-labels';
-import { listPublicArticles } from '@/server/article-lists';
+import {
+  listFriendsArticles,
+  listPublicArticles,
+} from '@/server/article-lists';
 import { listMyArticles } from '@/server/articles';
 import { getViewer } from '@/server/viewer';
 
@@ -26,9 +30,10 @@ export default async function Home() {
       </main>
     );
   }
-  const [articles, publicArticles] = await Promise.all([
+  const [articles, publicArticles, friendsArticles] = await Promise.all([
     listMyArticles(viewer.id),
     listPublicArticles(),
+    listFriendsArticles(viewer),
   ]);
   return (
     <>
@@ -42,7 +47,7 @@ export default async function Home() {
               No articles yet. Create one from a Fabrary deck.
             </p>
           ) : (
-            <ul className="article-list">
+            <ul className="row-list">
               {articles.map((article) => (
                 <li key={article.id}>
                   <Link href={`/articles/${article.id}`}>{article.title}</Link>
@@ -58,6 +63,15 @@ export default async function Home() {
         <section aria-labelledby="public-articles">
           <h2 id="public-articles">Public articles</h2>
           <PublicArticles articles={publicArticles} />
+        </section>
+        <section aria-labelledby="friends-articles">
+          <h2 id="friends-articles">Friends&apos; articles</h2>
+          {friendsArticles.length === 0 && (
+            <p className="muted">Nothing shared with you yet.</p>
+          )}
+          {friendsArticles.map((article) => (
+            <ArticleCard key={article.id} article={article} />
+          ))}
         </section>
       </main>
     </>

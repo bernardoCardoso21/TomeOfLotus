@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import { db } from '@/db/client';
-import { article, card, decklist, user } from '@/db/schema';
+import { article, card, decklist, friendship, user } from '@/db/schema';
 
 export async function resetDb() {
   await db.execute(sql`truncate "user", card cascade`);
@@ -13,6 +13,17 @@ export async function makeUser() {
     .insert(user)
     .values({ id, name: id, email: `${id}@example.test`, username: id });
   return { id };
+}
+
+export async function makeFriends(
+  requester: { id: string },
+  addressee: { id: string },
+) {
+  await db.insert(friendship).values({
+    requesterId: requester.id,
+    addresseeId: addressee.id,
+    status: 'accepted',
+  });
 }
 
 export async function makeHero(

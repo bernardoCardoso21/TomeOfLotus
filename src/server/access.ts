@@ -1,8 +1,9 @@
-import { eq, or, type SQL } from 'drizzle-orm';
+import { and, eq, exists, or, type SQL } from 'drizzle-orm';
 import { db } from '@/db/client';
-import { article, card } from '@/db/schema';
+import { article, card, friendship } from '@/db/schema';
 import { isUuid } from '@/lib/uuid';
 import type { Visibility } from './articles';
+import { friendshipWith, getFriendState } from './friends';
 
 export type Viewer = { id: string } | null;
 
@@ -30,10 +31,21 @@ export function canRead(
   return article.visibility === 'friends' && isFriend;
 }
 
-/** `canRead` for lists. Friendships arrive in slice 7. */
+/** `canRead` for lists. */
 export function readableBy(viewer: Viewer): SQL {
   const isPublic = eq(article.visibility, 'public');
-  return viewer ? or(eq(article.ownerId, viewer.id), isPublic)! : isPublic;
+  if (!viewer) return isPublic;
+  const isFriend = exists(
+    db
+      .select({ id: friendship.id })
+      .from(friendship)
+      .where(friendshipWith(viewer.id, article.ownerId)),
+  );
+  return or(
+    eq(article.ownerId, viewer.id),
+    isPublic,
+    and(eq(article.visibility, 'friends'), isFriend),
+  )!;
 }
 
 async function findArticle(id: string): Promise<ArticleView | null> {
@@ -56,8 +68,11 @@ async function findArticle(id: string): Promise<ArticleView | null> {
 
 export async function getReadableArticle(viewer: Viewer, id: string) {
   const found = await findArticle(id);
-  // Friendships arrive in slice 7; until then nobody counts as a friend.
-  return found && canRead(viewer, found, false) ? found : null;
+  if (!found) return null;
+  const isFriend =
+    viewer !== null &&
+    (await getFriendState(viewer.id, found.ownerId)) === 'friends';
+  return canRead(viewer, found, isFriend) ? found : null;
 }
 
 export async function getEditableArticle(viewer: Viewer, id: string) {

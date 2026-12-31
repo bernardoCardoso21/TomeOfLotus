@@ -293,16 +293,16 @@ R-53 Refresh results
 | R-12 | My articles                             | `e2e/main-page.spec.ts` › `R-12 my articles`                              | accepted  |
 | R-13 | Delete an article                       | `e2e/main-page.spec.ts` › `R-13 delete an article`                        | accepted  |
 | R-14 | Public articles                         | `e2e/main-page.spec.ts` › `R-14 public articles`                          | accepted  |
-| R-15 | Friends' articles                       | `e2e/main-page.spec.ts` › `R-15 friends' articles`                        | red       |
+| R-15 | Friends' articles                       | `e2e/main-page.spec.ts` › `R-15 friends' articles`                        | accepted  |
 | R-20 | Change an article's visibility or title | `e2e/visibility.spec.ts` › `R-20 change an article's visibility or title` | accepted  |
 | R-21 | Public article                          | `e2e/visibility.spec.ts` › `R-21 public article`                          | accepted  |
-| R-22 | Private article                         | `e2e/visibility.spec.ts` › `R-22 private article`                         | red       |
-| R-23 | Friends article                         | `e2e/visibility.spec.ts` › `R-23 friends article`                         | red       |
+| R-22 | Private article                         | `e2e/visibility.spec.ts` › `R-22 private article`                         | accepted  |
+| R-23 | Friends article                         | `e2e/visibility.spec.ts` › `R-23 friends article`                         | accepted  |
 | R-24 | Readers cannot edit                     | `e2e/visibility.spec.ts` › `R-24 readers cannot edit`                     | accepted  |
-| R-30 | Profile page                            | `e2e/friends.spec.ts` › `R-30 profile page`                               | red       |
-| R-31 | Send a friend request                   | `e2e/friends.spec.ts` › `R-31 send a friend request`                      | red       |
-| R-32 | Accept or decline a request in Settings | `e2e/friends.spec.ts` › `R-32 accept or decline a request in Settings`    | red       |
-| R-33 | Remove a friend                         | `e2e/friends.spec.ts` › `R-33 remove a friend`                            | red       |
+| R-30 | Profile page                            | `e2e/friends.spec.ts` › `R-30 profile page`                               | accepted  |
+| R-31 | Send a friend request                   | `e2e/friends.spec.ts` › `R-31 send a friend request`                      | accepted  |
+| R-32 | Accept or decline a request in Settings | `e2e/friends.spec.ts` › `R-32 accept or decline a request in Settings`    | accepted  |
+| R-33 | Remove a friend                         | `e2e/friends.spec.ts` › `R-33 remove a friend`                            | accepted  |
 | R-40 | Add a section                           | `e2e/sections.spec.ts` › `R-40 add a section`                             | accepted  |
 | R-41 | Rename a section                        | `e2e/sections.spec.ts` › `R-41 rename a section`                          | accepted  |
 | R-42 | Delete a section                        | `e2e/sections.spec.ts` › `R-42 delete a section`                          | accepted  |

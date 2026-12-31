@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   boolean,
+  check,
   date,
   index,
   integer,
@@ -10,6 +11,7 @@ import {
   primaryKey,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 import { user } from './auth-schema';
@@ -42,6 +44,41 @@ export const visibility = pgEnum('visibility', [
   'private',
   'friends',
 ]);
+
+export const friendshipStatus = pgEnum('friendship_status', [
+  'pending',
+  'accepted',
+]);
+
+export const friendship = pgTable(
+  'friendship',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    requesterId: text('requester_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    addresseeId: text('addressee_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    status: friendshipStatus('status').notNull().default('pending'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    // One row for two people, whoever asked.
+    uniqueIndex('friendship_pair_idx').on(
+      sql`least(${table.requesterId}, ${table.addresseeId})`,
+      sql`greatest(${table.requesterId}, ${table.addresseeId})`,
+    ),
+    index('friendship_requester_idx').on(table.requesterId),
+    index('friendship_addressee_idx').on(table.addresseeId),
+    check(
+      'friendship_two_people',
+      sql`${table.requesterId} <> ${table.addresseeId}`,
+    ),
+  ],
+);
 
 export const article = pgTable(
   'article',

@@ -2,9 +2,20 @@ import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, test } from 'vitest';
 import { db } from '@/db/client';
 import { article } from '@/db/schema';
-import { makeArticle, makeList, makeUser, resetDb } from '@/test/db';
+import {
+  makeArticle,
+  makeFriends,
+  makeList,
+  makeUser,
+  resetDb,
+} from '@/test/db';
 import { canRead } from './access';
-import { listArticlesOf, listPublicArticles } from './article-lists';
+import {
+  listArticlesOf,
+  listFriendsArticles,
+  listPublicArticles,
+} from './article-lists';
+import { requestFriend } from './friends';
 
 const visibilities = ['public', 'friends', 'private'] as const;
 
@@ -39,23 +50,55 @@ async function setUpdated(id: string, updatedAt: Date) {
 }
 
 describe('listArticlesOf', () => {
-  test.each(['the owner', 'a stranger', 'a visitor'])(
-    'gives %s what the access rule lets them read',
-    async (who) => {
-      const { owner } = await makeOwner();
-      await makeOwner();
-      const viewer = {
-        'the owner': owner,
-        'a stranger': await makeUser(),
-        'a visitor': null,
-      }[who]!;
-      const allowed = visibilities.filter((visibility) =>
-        canRead(viewer, { ownerId: owner.id, visibility }, false),
-      );
-      const listed = await listArticlesOf(viewer, owner.id);
-      expect(listed.map((a) => a.visibility).sort()).toEqual(allowed.sort());
-    },
-  );
+  test.each([
+    'the owner',
+    'a friend who asked',
+    'a friend who was asked',
+    'someone who asked',
+    'someone who was asked',
+    'a stranger',
+    'a visitor',
+  ])('gives %s what the access rule lets them read', async (who) => {
+    const { owner } = await makeOwner();
+    await makeOwner();
+    const someone = await makeUser();
+    if (who === 'a friend who asked') await makeFriends(someone, owner);
+    if (who === 'a friend who was asked') await makeFriends(owner, someone);
+    if (who === 'someone who asked') await requestFriend(someone.id, owner.id);
+    if (who === 'someone who was asked')
+      await requestFriend(owner.id, someone.id);
+    const viewer =
+      who === 'the owner' ? owner : who === 'a visitor' ? null : someone;
+    const allowed = visibilities.filter((visibility) =>
+      canRead(
+        viewer,
+        { ownerId: owner.id, visibility },
+        who.startsWith('a friend'),
+      ),
+    );
+    const listed = await listArticlesOf(viewer, owner.id);
+    expect(listed.map((a) => a.visibility).sort()).toEqual(allowed.sort());
+  });
+});
+
+test("listFriendsArticles gives friends' friends articles only, newest update first", async () => {
+  const me = await makeOwner();
+  const [first, second, asking] = [
+    await makeOwner(),
+    await makeOwner(),
+    await makeOwner(),
+  ];
+  await makeFriends(me.owner, first.owner);
+  await makeFriends(second.owner, me.owner);
+  await requestFriend(asking.owner.id, me.owner.id);
+  await setUpdated(first.articles[1].id, new Date(2026, 11, 29, 12));
+  await setUpdated(second.articles[1].id, new Date(2026, 11, 30, 12));
+
+  expect((await listFriendsArticles(me.owner)).map((a) => a.id)).toEqual([
+    second.articles[1].id,
+    first.articles[1].id,
+  ]);
+  expect(await listFriendsArticles(asking.owner)).toEqual([]);
 });
 
 describe('listPublicArticles', () => {

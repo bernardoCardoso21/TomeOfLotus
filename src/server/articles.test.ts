@@ -5,6 +5,7 @@ import { db } from '@/db/client';
 import { article, decklist, image, result, section } from '@/db/schema';
 import {
   makeArticle,
+  makeFriends,
   makeHero,
   makeList,
   makeUser,
@@ -328,6 +329,8 @@ describe('deleteArticle', () => {
   test.each([
     ['public', 'private'],
     ['private', 'public'],
+    ['friends', 'public'],
+    ['public', 'friends'],
   ] as const)(
     'an image that a %s and a %s article show stays readable for everyone',
     async (...visibilities) => {
@@ -342,6 +345,28 @@ describe('deleteArticle', () => {
       }
       await deleteArticle(owner, doomed.id, storage);
       expect(await readImage(null, shared, storage)).not.toBeNull();
+    },
+  );
+
+  test.each([
+    ['friends', 'private'],
+    ['private', 'friends'],
+  ] as const)(
+    'an image that a %s and a %s article show stays readable for friends',
+    async (...visibilities) => {
+      const { owner, article: doomed, storage, upload, show } = await setup();
+      const friend = await makeUser();
+      await makeFriends(owner, friend);
+      const shared = await upload();
+      for (const visibility of visibilities) {
+        const [other] = await db
+          .insert(article)
+          .values({ ...doomed, id: undefined, visibility })
+          .returning();
+        await show(other.id, shared);
+      }
+      await deleteArticle(owner, doomed.id, storage);
+      expect(await readImage(friend, shared, storage)).not.toBeNull();
     },
   );
 

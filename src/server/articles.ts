@@ -116,8 +116,8 @@ export async function deleteArticle(
       .where(and(eq(article.ownerId, found.ownerId), ne(article.id, id)))
       // The last one gets the image, so that every reader who saw it still does.
       .orderBy(
-        eq(article.visibility, 'friends'),
         eq(article.visibility, 'public'),
+        eq(article.visibility, 'friends'),
       );
     const usedIn = new Map(
       others.flatMap((other) =>

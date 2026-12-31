@@ -2,7 +2,13 @@ import { randomUUID } from 'node:crypto';
 import { beforeEach, describe, expect, test } from 'vitest';
 import { db } from '@/db/client';
 import { image } from '@/db/schema';
-import { makeArticle, makeUser, memoryStorage, resetDb } from '@/test/db';
+import {
+  makeArticle,
+  makeFriends,
+  makeUser,
+  memoryStorage,
+  resetDb,
+} from '@/test/db';
 import { imageIdsIn, maxImageBytes, readImage, saveImage } from './images';
 
 const png = Buffer.from('\x89PNG\r\n\x1a\nboard', 'latin1');
@@ -61,7 +67,7 @@ describe('saveImage', () => {
 });
 
 describe('readImage', () => {
-  async function savedImage(visibility: 'public' | 'private') {
+  async function savedImage(visibility: 'public' | 'private' | 'friends') {
     const { owner, article } = await makeArticle({ visibility });
     const storage = memoryStorage();
     const saved = await saveImage(owner, article.id, png, storage);
@@ -79,6 +85,15 @@ describe('readImage', () => {
   test('only the owner reads an image of a private article', async () => {
     const { owner, storage, id } = await savedImage('private');
     expect(await readImage(owner, id, storage)).not.toBeNull();
+    expect(await readImage(null, id, storage)).toBeNull();
+    expect(await readImage(await makeUser(), id, storage)).toBeNull();
+  });
+
+  test('friends read an image of a friends article, and nobody else', async () => {
+    const { owner, storage, id } = await savedImage('friends');
+    const friend = await makeUser();
+    await makeFriends(friend, owner);
+    expect(await readImage(friend, id, storage)).not.toBeNull();
     expect(await readImage(null, id, storage)).toBeNull();
     expect(await readImage(await makeUser(), id, storage)).toBeNull();
   });

@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, ne, type SQL } from 'drizzle-orm';
 import { db } from '@/db/client';
 import { article, card, user } from '@/db/schema';
 import { localDate } from '@/lib/dates';
@@ -45,6 +45,17 @@ async function listArticles(where: SQL): Promise<ArticleSummary[]> {
 
 export async function listPublicArticles() {
   return listArticles(eq(article.visibility, 'public'));
+}
+
+/** What friends share with friends; their public articles are in the public list. */
+export async function listFriendsArticles(viewer: { id: string }) {
+  return listArticles(
+    and(
+      eq(article.visibility, 'friends'),
+      ne(article.ownerId, viewer.id),
+      readableBy(viewer),
+    )!,
+  );
 }
 
 export async function listArticlesOf(viewer: Viewer, ownerId: string) {

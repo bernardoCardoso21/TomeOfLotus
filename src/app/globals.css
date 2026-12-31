@@ -170,13 +170,13 @@ button:disabled {
   border-radius: 8px;
 }
 
-.article-list {
+.row-list {
   margin: 20px 0 0;
   padding: 0;
   list-style: none;
 }
 
-.article-list li {
+.row-list li {
   display: flex;
   align-items: baseline;
   gap: 16px;
@@ -184,9 +184,19 @@ button:disabled {
   border-bottom: 1px solid var(--line);
 }
 
-.article-list a {
+.row-list a {
   flex: 1;
   min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.profile-head {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.profile-head h1 {
   overflow-wrap: anywhere;
 }
 

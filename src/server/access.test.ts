@@ -1,12 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { beforeEach, describe, expect, test } from 'vitest';
-import { makeArticle, makeUser, resetDb } from '@/test/db';
+import { makeArticle, makeFriends, makeUser, resetDb } from '@/test/db';
 import {
   canEdit,
   canRead,
   getEditableArticle,
   getReadableArticle,
 } from './access';
+import { requestFriend } from './friends';
 
 const owner = { id: 'owner' };
 const other = { id: 'other' };
@@ -68,6 +69,35 @@ describe('loading an article', () => {
     const { article } = await makeArticle({ visibility: 'private' });
     expect(await getReadableArticle(await makeUser(), article.id)).toBeNull();
     expect(await getReadableArticle(null, article.id)).toBeNull();
+  });
+
+  test('friends get a friends article, whoever asked, but not for editing', async () => {
+    const { owner, article } = await makeArticle({ visibility: 'friends' });
+    const [invited, asked] = [await makeUser(), await makeUser()];
+    await makeFriends(owner, invited);
+    await makeFriends(asked, owner);
+    for (const friend of [invited, asked]) {
+      expect(await getReadableArticle(friend, article.id)).not.toBeNull();
+      expect(await getEditableArticle(friend, article.id)).toBeNull();
+    }
+  });
+
+  test('a waiting request, a stranger and a visitor do not', async () => {
+    const { owner, article } = await makeArticle({ visibility: 'friends' });
+    const [invited, asked] = [await makeUser(), await makeUser()];
+    await requestFriend(owner.id, invited.id);
+    await requestFriend(asked.id, owner.id);
+    const stranger = await makeUser();
+    await makeFriends(stranger, invited);
+    for (const viewer of [invited, asked, stranger, null])
+      expect(await getReadableArticle(viewer, article.id)).toBeNull();
+  });
+
+  test('a friend does not get a private article', async () => {
+    const { owner, article } = await makeArticle({ visibility: 'private' });
+    const friend = await makeUser();
+    await makeFriends(owner, friend);
+    expect(await getReadableArticle(friend, article.id)).toBeNull();
   });
 
   test.each([randomUUID(), 'not-a-uuid', ''])(

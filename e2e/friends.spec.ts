@@ -112,3 +112,51 @@ test('R-33 remove a friend', async ({ browser }) => {
   expect((await me.page.goto(theirs.url))?.status()).toBe(404);
   expect((await friend.page.goto(mine.url))?.status()).toBe(404);
 });
+
+test('R-31 two people who ask each other become friends', async ({
+  browser,
+}) => {
+  const me = await userPage(browser);
+  const other = await userPage(browser);
+  const profile = `/u/${other.user.username}`;
+  await me.page.goto(profile);
+  await sendFriendRequest(other, me);
+
+  // This page was opened before the request came in.
+  await me.page.getByRole('button', { name: 'Add friend' }).click();
+  await expect(me.page.getByText('You are friends')).toBeVisible();
+  await other.page.reload();
+  await expect(other.page.getByText('You are friends')).toBeVisible();
+});
+
+test('R-32 accept a request on the profile of who sent it', async ({
+  browser,
+}) => {
+  const me = await userPage(browser);
+  const other = await userPage(browser);
+  await sendFriendRequest(other, me);
+  await me.page.goto(`/u/${other.user.username}`);
+  await me.page.getByRole('button', { name: 'Accept request' }).click();
+  await expect(me.page.getByText('You are friends')).toBeVisible();
+});
+
+test('R-31 no friend button on my own profile or when signed out', async ({
+  browser,
+}) => {
+  const me = await userPage(browser);
+  const anon = await (await browser.newContext()).newPage();
+  for (const page of [me.page, anon]) {
+    await page.goto(`/u/${me.user.username}`);
+    await expect(
+      page.getByRole('heading', { level: 1, name: me.user.username }),
+    ).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Add friend' })).toHaveCount(
+      0,
+    );
+  }
+});
+
+test('R-32 Settings asks a signed-out visitor to sign in', async ({ page }) => {
+  await page.goto('/settings');
+  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
+});

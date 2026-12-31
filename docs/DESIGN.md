@@ -59,11 +59,18 @@ Everything runs locally: `docker compose up` starts Postgres and Mailpit; `npm r
 - List queries (Public, Friends', profile) filter with the same rules expressed in SQL; unit tests cover both the function and the queries against the same cases.
 - Edit controls are not rendered for non-owners, and every write action re-checks `canEdit` on the server (R-24).
 
+### Friends (R-15, R-30 to R-33)
+
+- One row per pair of users, whoever asked. Asking someone whose request is already waiting accepts it, so two people who ask each other become friends.
+- Accept and decline act only on a request waiting for the viewer, and remove only on an accepted friendship. A button on an out-of-date page therefore does no harm.
+- A declined request leaves no trace, so it can be sent again. A sent request cannot be withdrawn; the requirements do not ask for it.
+- Friends are managed in Settings; a profile shows the viewer where they stand with that user.
+
 ### Articles and the main page (R-10 to R-15)
 
 - Create form: Fabrary URL, title, visibility. The server asks `DeckSource` for the deck; hero, format and hero image come from it. On failure nothing is saved and the form shows the error (R-11).
 - The creation deck is the article's first list (`is_creation_list`).
-- Main page has three sections: My articles, Public articles (newest first by last update, filters for hero and format), Friends' articles.
+- Main page has three sections: My articles, Public articles (newest first by last update, filters for hero and format), Friends' articles (only those with visibility "friends"; friends' public articles are in the public list).
 - Public articles are all sent with the page and filtered in the browser; the filters offer the heroes and formats that occur. A card shows the total of the article's latest list, or "No results yet" when its results were never fetched.
 - Delete is a hard delete with a confirmation dialog; sections, lists, results and images go with it (R-13). An image that another article of the owner also shows moves to that article instead, to a public one when there is one.
 - The title and visibility are saved like sections (see Autosave) but two tabs do not conflict: the last save wins. `settings_updated_at` tells a draft kept across a reload whether something was saved after it, and then it is dropped. After such a save the browser refreshes the page's data, so lists show the new title.
@@ -124,7 +131,7 @@ user, session, account, verification   (Better Auth tables; user has unique user
 friendship
   id, requester_id -> user, addressee_id -> user,
   status: pending | accepted, created_at
-  unique (least(requester, addressee), greatest(requester, addressee))
+  unique (least(requester, addressee), greatest(requester, addressee)), requester <> addressee
   declined requests and removed friends are deleted rows
 
 article
@@ -171,7 +178,7 @@ Fixed in Phase 3 so the tests can be written before the code. Changing any of th
 - Sections are regions named by their title, showing the date as `30 Dec 2026`. Owner controls: "Add section" with a "New section title" field, "Section title" field, "Delete section", and "Collapse" / "Expand" toggles for everyone.
 - Blocks are inserted with the BlockNote slash menu (`/image`, `/decklist`). A decklist block is a group named "Decklist <deck name>" with a "Fabrary deck URL" field and "Add decklist" button before it is filled. Card references open a suggestion list after `[[`.
 - Record table: a table named "Record", one row per legal hero with `W-L`; a "List" selector whose current option ends in "(current)"; text "Current list: <deck name>"; owner button "Refresh results".
-- Friends: profile button "Add friend", then "Request sent". Settings has regions "Friend requests" (Accept, Decline) and "Friends" (Remove).
+- Friends: profile button "Add friend", then "Request sent"; "Accept request" when that user asked first; text "You are friends". Settings, linked from the header, has regions "Friend requests" ("Accept <username>", "Decline <username>") and "Friends" ("Remove <username>"). The visible labels are Accept, Decline and Remove. `/settings` sends a signed-out visitor to `/`.
 - Sign-in: "Sign in", "Sign up" link, "Forgot password" link, "Send reset link", "New password", "Reset password". Texts: "Check your email", "Your password has been changed.", "This link no longer works". Errors: "That username is taken", "Invalid email or password"; deck errors contain "could not be read".
 
 Selector details inside third-party widgets (BlockNote menus, image upload, caption) may be adjusted in Phase 5 when the real editor is in place; the behaviour each test checks may not.

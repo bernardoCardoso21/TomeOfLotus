@@ -896,6 +896,92 @@ findUser(username: string): Promise<{ id: string; username: string } | null>
 
 ---
 
-# Slice 7: task outline
+# Slice 7: friends (accepted 2026-12-31)
 
-**7. Friends.** `friendship` table and its transitions, including two people requesting each other. `isFriend` passed into `canRead` and `readableBy`. Friends' list and profile queries. Settings page.
+Status: written on 2026-12-31 and built straight after, at the author's request. No commits until the author asks.
+
+**At the demo the author can:** send a friend request from a profile, accept or decline one in Settings, share an article with friends, and remove a friend.
+
+**Requirements:** R-15, R-22, R-23, R-30, R-31, R-32, R-33.
+
+## Findings
+
+1. **Deleting an article can hide an image from public readers.** An image that a friends article and a public article both show moves to the friends one, against DESIGN.md. It did not show while friends articles were as good as private.
+
+## Decisions
+
+- **Two people who ask each other become friends.** "Add friend" on the profile of someone whose request is waiting accepts it, also when both click at the same moment.
+- **A profile shows where you stand:** "Add friend", "Request sent" (disabled), "Accept request" when they asked you, or "You are friends". Nothing on your own profile or when signed out.
+- **"Friends' articles" lists only articles with visibility "friends"** (R-15). Friends' public articles are in "Public articles" already.
+- **A declined request leaves no trace**, so the same person can ask again.
+- **Remove acts at once**, without a confirmation: R-33 asks for none, and nothing written is lost.
+- **Each change names the state it expects.** Declining from an old page cannot end a friendship, and nobody can accept their own request.
+
+## Review focus (slice 7)
+
+1. Both ask each other, also at the same moment: one friendship, no error. (Task 31)
+2. The sender tries to accept their own request: nothing changes. (Task 31)
+3. A page left open is out of date (already accepted, declined or removed): the click does no harm and the page catches up. (Tasks 31, 33)
+4. An image in a friends article is readable by friends and no one else. (Task 32)
+5. The list query and `canRead` agree for a friend, a pending request in either direction, and a stranger. (Task 32)
+
+**Not covered:** a sent request cannot be withdrawn; the requirements do not ask for it.
+
+## Files
+
+| Path                                        | Responsibility                       |
+| ------------------------------------------- | ------------------------------------ |
+| `src/db/schema.ts`, `drizzle/`              | `friendship` table                   |
+| `src/server/friends.ts`                     | Friendship reads and transitions     |
+| `src/server/access.ts`                      | Lets friends read friends articles   |
+| `src/server/article-lists.ts`               | Gains the friends' list              |
+| `src/app/actions/friends.ts`                | Actions for the four buttons         |
+| `src/components/FriendAction.tsx`           | A button that runs one of them       |
+| `src/app/settings/page.tsx`                 | Requests and friends                 |
+| `src/app/page.tsx`, `src/app/u/[username]/` | "Friends' articles"; where you stand |
+
+### Task 31: Friendships on the server (R-31, R-32, R-33)
+
+**Produces:**
+
+```ts
+// src/server/friends.ts
+type FriendState = 'none' | 'sent' | 'received' | 'friends'
+type Person = { id: string; username: string }
+requestFriend(viewerId: string, otherId: string): Promise<void>
+acceptRequest(viewerId: string, requesterId: string): Promise<void>
+declineRequest(viewerId: string, requesterId: string): Promise<void>
+removeFriend(viewerId: string, friendId: string): Promise<void>
+getFriendState(viewerId: string, otherId: string): Promise<FriendState>
+listFriends(viewerId: string): Promise<{ requests: Person[]; friends: Person[] }>
+friendshipWith(viewerId: string, other: string | Column): SQL   // accepted, either direction
+```
+
+- [x] **Step 1:** Write failing tests for each transition and for review focus 1 to 3.
+- [x] **Step 2:** Add the table (`npm run db:generate`) and implement. Run `npm test`. Expected: PASS.
+
+### Task 32: Friends read (R-15, R-22, R-23, R-30)
+
+**Produces:** `listFriendsArticles(viewer: { id: string }): Promise<ArticleSummary[]>`.
+
+- [x] **Step 1:** Write failing tests: a friend, in either direction, gets a friends article and its image, and never a private one; a pending request gives nothing; `listArticlesOf` agrees with `canRead` for a friend; the friends' list holds friends' "friends" articles only, not public ones, nor my own; an image shown by a friends and a public article moves to the public one.
+- [x] **Step 2:** Implement in `access.ts`, `article-lists.ts` and `articles.ts`. Run `npm test`. Expected: PASS.
+
+### Task 33: Pages (R-15, R-30 to R-33)
+
+- [x] **Step 1:** Write failing e2e tests: two people who ask each other become friends; Settings sends a signed-out visitor to sign in.
+- [x] **Step 2:** Build the actions, `FriendAction`, Settings, its link in the header, the profile and the main page.
+
+### Task 34: Check and demo
+
+- [x] **Step 1:** Run the unit tests, type check, lint, build and the full e2e suite. Expected: all pass.
+- [x] **Step 2:** Review the slice against the review focus. Fix what matters, each with a test that failed first.
+- [x] **Step 3:** Update DESIGN.md, and set the seven requirements to `green` in REQUIREMENTS.md.
+- [x] **Step 4:** The author does this by hand, with a second user in a private window:
+  1. As the second user, open `/u/<your username>` and click "Add friend": it says "Request sent", also after a reload.
+  2. As yourself, open Settings and accept: the second user moves to "Friends".
+  3. Set an article to Friends. The second user sees it under "Friends' articles" and on your profile, and can open it. Signed out, its URL says "Not found".
+  4. Set it to Private: the second user gets "Not found". Set it back to Friends.
+  5. In Settings, remove the second user: the article's URL says "Not found" for them.
+  6. Let them ask again, and decline: they see "Add friend" again.
+- [x] **Step 5:** On acceptance, set the seven to `accepted`. Commit when the author asks.
