@@ -17,12 +17,5 @@ services:
       - '1025:1025'
       - '8025:8025'
 
-  mock-oauth:
-    image: ghcr.io/navikt/mock-oauth2-server:latest
-    environment:
-      JSON_CONFIG: '{"interactiveLogin": true}'
-    ports:
-      - '8090:8080'
-
 volumes:
   pgdata:

@@ -5,8 +5,6 @@ const databaseUrl = 'postgres://tol:tol@localhost:5433/tol_test';
 
 const services = {
   Mailpit: 'http://localhost:8025/api/v1/info',
-  'mock OAuth server':
-    'http://localhost:8090/default/.well-known/openid-configuration',
 };
 
 async function resetDatabase() {

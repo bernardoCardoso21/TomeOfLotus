@@ -4,7 +4,7 @@
 
 Date: 2026-12-31. Status: approved by the author on 2026-12-31 (Phase 4 gate in `docs/PROCESS.md`).
 
-**Goal:** build the 34 requirements as seven slices, each usable by hand in the browser.
+**Goal:** build 33 of the 34 requirements as seven slices (R-02 is postponed), each usable by hand in the browser.
 
 **Architecture:** one Next.js app over Postgres, as in `docs/DESIGN.md`. Pages read through server modules that apply the access rules; autosave goes through a route handler; decks come through `DeckSource`.
 
@@ -14,15 +14,15 @@ Date: 2026-12-31. Status: approved by the author on 2026-12-31 (Phase 4 gate in 
 
 ## Slices
 
-| #   | Slice                     | What the author can do at the demo                                                                     | Requirements                                         | Tests |
-| --- | ------------------------- | ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------- | ----- |
-| 1   | Write in a journal        | Sign up, create an article from a deck, add dated sections, write, reload, and find it all still there | R-01, R-03, R-11, R-12, R-24, R-40, R-41, R-44, R-49 | 9     |
-| 2   | Full sections             | Delete, collapse, add images, reference cards, reorder blocks                                          | R-42, R-43, R-45, R-46, R-48                         | 5     |
-| 3   | Deck record               | See the record against every hero and refresh it                                                       | R-10, R-50, R-53                                     | 3     |
-| 4   | Several decklists         | Add a decklist block and switch the record between lists                                               | R-47, R-51, R-52                                     | 3     |
-| 5   | Google and password reset | Sign in with Google; reset a password by email                                                         | R-02, R-04                                           | 2     |
-| 6   | Share and manage          | Change title and visibility, delete, browse public articles and profiles                               | R-05, R-13, R-14, R-20, R-21                         | 5     |
-| 7   | Friends                   | Request, accept, decline, remove; share with friends                                                   | R-15, R-22, R-23, R-30, R-31, R-32, R-33             | 7     |
+| #   | Slice              | What the author can do at the demo                                                                     | Requirements                                         | Tests |
+| --- | ------------------ | ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------- | ----- |
+| 1   | Write in a journal | Sign up, create an article from a deck, add dated sections, write, reload, and find it all still there | R-01, R-03, R-11, R-12, R-24, R-40, R-41, R-44, R-49 | 9     |
+| 2   | Full sections      | Delete, collapse, add images, reference cards, reorder blocks                                          | R-42, R-43, R-45, R-46, R-48                         | 5     |
+| 3   | Deck record        | See the record against every hero and refresh it                                                       | R-10, R-50, R-53                                     | 3     |
+| 4   | Several decklists  | Add a decklist block and switch the record between lists                                               | R-47, R-51, R-52                                     | 3     |
+| 5   | Password reset     | Reset a password by email                                                                              | R-04                                                 | 1     |
+| 6   | Share and manage   | Change title and visibility, delete, browse public articles and profiles                               | R-05, R-13, R-14, R-20, R-21                         | 5     |
+| 7   | Friends            | Request, accept, decline, remove; share with friends                                                   | R-15, R-22, R-23, R-30, R-31, R-32, R-33             | 7     |
 
 Why this order:
 
@@ -705,9 +705,79 @@ Block type `decklist`, no content, props `listId` and `url`, both `''` by defaul
 
 ---
 
-# Slices 5 to 7: task outline
+# Slice 5: password reset (accepted 2026-12-31)
 
-**5. Google and password reset.** Google provider from the discovery URL, username step before anything else, and what happens when the Google email already has a password account. SMTP mail and reset pages; the same answer whether or not the email exists.
+Status: written and built on 2026-12-31, at the author's request, in the session with one fresh reviewer at the end. No commits until the author asks. It first included sign-in with Google (R-02); the author postponed that on the same day and it was removed.
+
+**At the demo the author can:** reset a forgotten password from an email.
+
+**Requirements:** R-04. Locally, mail goes to Mailpit.
+
+## Findings
+
+1. **R-04's test opened another page right after clicking "Reset password"**, before the server could have answered. It waits for the confirmation.
+2. **The sign-in page also has an "Email" field**, so a test that types too early fills the wrong one. The helper waits for the new page.
+3. **Better Auth ends only the reset link that was used.** Links from earlier emails have to be ended by us.
+
+## Decisions
+
+- **A reset ends every open session** of the account and the links of earlier emails, so someone who knew the old password is out.
+- **"Forgot password" gives the same answer, equally fast, for any email.** The mail is sent after the response, so a mail failure shows only in the server log; the page says to try again if nothing arrives.
+- **Nodemailer** is the one new dependency.
+
+## Review focus (slice 5)
+
+1. A reset link is opened twice, or after an hour: the page says so and offers a new one. (Task 24)
+2. Two links were asked for: using one ends the other. (Task 24)
+3. A password reset while another browser is signed in: that browser is signed out. (Task 24)
+
+**Not covered:** no test opens an expired link; it takes the same path as a used one.
+
+## Files
+
+| Path                                                                                             | Responsibility                            |
+| ------------------------------------------------------------------------------------------------ | ----------------------------------------- |
+| `src/server/auth.ts`, `src/server/mail.ts`                                                       | Reset rules; send one text mail over SMTP |
+| `src/lib/auth-errors.ts`                                                                         | Messages for the forms                    |
+| `src/components/SingleFieldForm.tsx`                                                             | One field, its error and a button         |
+| `ForgotPasswordForm`, `ResetPasswordForm`, `src/app/forgot-password/`, `src/app/reset-password/` | The two pages                             |
+
+### Task 23: Messages and the shared form
+
+**Produces:**
+
+```ts
+// src/lib/auth-errors.ts: the message to show, or undefined when it worked; a lost connection is an error too
+authError(request: Promise<{ error: { code?: string } | null }>): Promise<string | undefined>
+// src/components/SingleFieldForm.tsx
+SingleFieldForm(props: { label: string; type: 'text' | 'email' | 'password'; autoComplete: string; button: string; submit: (value: string) => Promise<string | undefined> })
+```
+
+- [x] **Step 1:** Write failing tests for `authError` and for the messages of `INVALID_TOKEN` and `PASSWORD_TOO_LONG`.
+- [x] **Step 2:** Implement; `AuthForm` uses `authError`.
+
+### Task 24: Password reset (R-04)
+
+**Produces:** `sendMail(mail: { to: string; subject: string; text: string }): Promise<void>`, from `SMTP_HOST` and `SMTP_PORT`.
+
+- [x] **Step 1:** Write e2e tests beside R-04's: an unknown email gets the same answer and no mail; a link works once; a reset ends the links of earlier emails; a reset signs out other browsers.
+- [x] **Step 2:** Configure `sendResetPassword` (sent with `after`), `revokeSessionsOnPasswordReset` and `onPasswordReset`.
+- [x] **Step 3:** Build the pages with the labels of the UI contract, and update DESIGN.md.
+
+### Task 25: Check and demo
+
+- [x] **Step 1:** Run the unit tests, type check, lint, build and the full e2e suite. Expected: only tests of slices 6 and 7 fail.
+- [x] **Step 2:** One fresh reviewer checks the slice.
+- [x] **Step 3:** Set R-04 to `green` in REQUIREMENTS.md.
+- [x] **Step 4:** The author does this by hand:
+  1. Sign up with an email and password, and sign out.
+  2. Click "Forgot password", enter that email, open http://localhost:8025, follow the link and set a new password. The old one no longer works, the new one does.
+  3. Follow the same link again: it no longer works.
+- [x] **Step 5:** On acceptance, set R-04 to `accepted`. Commit when the author asks.
+
+---
+
+# Slices 6 and 7: task outline
 
 **6. Share and manage.** Title and visibility autosave. Delete with files. Public list query, newest first, with hero and format filters and the record. Profile page with public articles. Unit tests run `canRead` and the list queries against the same cases.
 

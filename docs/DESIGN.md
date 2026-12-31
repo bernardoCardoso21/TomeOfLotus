@@ -45,11 +45,10 @@ Everything runs locally: `docker compose up` starts Postgres and Mailpit; `npm r
 
 ### Sign-in (R-01 to R-05)
 
-- Better Auth with email and password, Google OAuth, and its username plugin (unique usernames, R-03).
-- Password reset sends an email through SMTP; locally that goes to Mailpit, whose web UI and API let the author and the e2e tests open the reset link (R-04).
-- Google users without a username are sent to a "choose a username" page before anything else (R-02).
+- Better Auth with email and password, and its username plugin (unique usernames, R-03).
+- Password reset sends an email through SMTP; locally that goes to Mailpit, whose web UI and API let the author and the e2e tests open the reset link (R-04). The answer is the same for an email without an account. A link works once, for an hour, and a reset also ends the links of earlier emails. A reset ends every open session.
+- Sign-in with Google is postponed (R-02). For when it returns: emails are never confirmed at sign-up, so a Google sign-in must not open an existing password account until its owner has proven the email, for example with a password reset.
 - Signed-out visitors get the sign-in page at `/`; article and profile URLs render for them when the content is public (R-05, R-21).
-- e2e for R-02 points the Google provider at a local mock OAuth server (a Docker image), selected by env vars, so tests never touch Google.
 
 ### Access rules (R-20 to R-24, R-30, R-15)
 
@@ -155,21 +154,21 @@ Deleting an article cascades to its sections, decklists, results and images (fil
 ## Testing
 
 - Unit (Vitest): access rules, latest-list choice, record table assembly, section ordering, autosave payload handling, card search.
-- e2e (Playwright), one test per requirement, named with its ID. They run against the app with Postgres, Mailpit, the mock OAuth server and the fake `DeckSource`; the database is reset once per run, because tests run in parallel; each test makes its own users and titles.
+- e2e (Playwright), one test per requirement, named with its ID. They run against the app with Postgres, Mailpit and the fake `DeckSource`; the database is reset once per run, because tests run in parallel; each test makes its own users and titles.
 - Done for a slice: its e2e tests pass, the full suite, type check and build pass, and the author accepts it by hand.
 
 ## UI contract used by the e2e tests
 
 Fixed in Phase 3 so the tests can be written before the code. Changing any of these means changing the tests in the same change.
 
-- URLs: `/` (sign-in when signed out, main page when signed in), `/articles/<id>`, `/u/<username>`, `/settings`. Unreadable articles return HTTP 404 with a "Not found" heading.
+- URLs: `/` (sign-in when signed out, main page when signed in), `/articles/<id>`, `/u/<username>`, `/settings`, `/forgot-password`, `/reset-password`. Unreadable articles return HTTP 404 with a "Not found" heading.
 - Main page regions: "My articles", "Public articles" (each entry an `article` element; "Hero" and "Format" filters), "Friends' articles". "Create article" opens a form with "Fabrary deck URL", "Title", "Visibility" and a "Create" button. Delete buttons are named "Delete <title>" and open a dialog with "Cancel" and "Delete".
 - Article page: the title is the level-1 heading; for the owner, "Article title" and "Visibility" fields, and a status element showing "Saved".
 - Sections are regions named by their title, showing the date as `30 Dec 2026`. Owner controls: "Add section" with a "New section title" field, "Section title" field, "Delete section", and "Collapse" / "Expand" toggles for everyone.
 - Blocks are inserted with the BlockNote slash menu (`/image`, `/decklist`). A decklist block is a group named "Decklist <deck name>" with a "Fabrary deck URL" field and "Add decklist" button before it is filled. Card references open a suggestion list after `[[`.
 - Record table: a table named "Record", one row per legal hero with `W-L`; a "List" selector whose current option ends in "(current)"; text "Current list: <deck name>"; owner button "Refresh results".
 - Friends: profile button "Add friend", then "Request sent". Settings has regions "Friend requests" (Accept, Decline) and "Friends" (Remove).
-- Sign-in: "Sign in", "Sign up" link, "Continue with Google", "Forgot password" link, "Send reset link", "New password", "Reset password". Errors: "That username is taken", "Invalid email or password"; deck errors contain "could not be read".
+- Sign-in: "Sign in", "Sign up" link, "Forgot password" link, "Send reset link", "New password", "Reset password". Texts: "Check your email", "Your password has been changed.", "This link no longer works". Errors: "That username is taken", "Invalid email or password"; deck errors contain "could not be read".
 
 Selector details inside third-party widgets (BlockNote menus, image upload, caption) may be adjusted in Phase 5 when the real editor is in place; the behaviour each test checks may not.
 
@@ -182,4 +181,3 @@ Written in Phase 3, once the commands exist. It holds the project goal, pointers
 - File and folder layout, component structure, naming.
 - Exact Drizzle schema syntax and indexes.
 - The visual design within "Notion for editing, Fablazing structure", reviewed by the author at each slice demo.
-- Which mock OAuth server image to use.

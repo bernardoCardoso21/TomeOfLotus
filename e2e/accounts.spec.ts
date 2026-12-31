@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
   createArticle,
+  MAILPIT,
   latestLinkInEmailTo,
   newUser,
   openSignUp,
@@ -9,13 +10,26 @@ import {
   signUp,
 } from './support/app';
 
-async function googleLogin(page: Page, sub: string, email: string) {
-  await page.getByRole('button', { name: 'Continue with Google' }).click();
-  await page.locator('input[name="username"]').fill(sub);
-  await page
-    .locator('textarea[name="claims"]')
-    .fill(JSON.stringify({ sub, email, email_verified: true, name: sub }));
-  await page.getByRole('button', { name: /sign-in/i }).click();
+async function askForReset(page: Page, email: string) {
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Forgot password' }).click();
+  // The sign-in page also has an "Email" field, so wait until it is gone.
+  await expect(
+    page.getByRole('button', { name: 'Send reset link' }),
+  ).toBeVisible();
+  await page.getByLabel('Email').fill(email);
+  await page.getByRole('button', { name: 'Send reset link' }).click();
+  await expect(page.getByText('Check your email')).toBeVisible();
+}
+
+async function resetPassword(page: Page, email: string, newPassword: string) {
+  await askForReset(page, email);
+  const link = await latestLinkInEmailTo(email);
+  await page.goto(link);
+  await page.getByLabel('New password').fill(newPassword);
+  await page.getByRole('button', { name: 'Reset password' }).click();
+  await expect(page.getByText('Your password has been changed.')).toBeVisible();
+  return link;
 }
 
 test('R-01 sign up with email and password', async ({ page }) => {
@@ -23,20 +37,6 @@ test('R-01 sign up with email and password', async ({ page }) => {
   await signOut(page);
   await signIn(page, user);
   await expect(page.getByRole('region', { name: 'My articles' })).toBeVisible();
-});
-
-test('R-02 sign in with Google', async ({ page }) => {
-  const user = newUser();
-  await page.goto('/');
-  await googleLogin(page, user.username, user.email);
-  await page.getByLabel('Username').fill(user.username);
-  await page.getByRole('button', { name: 'Continue' }).click();
-  await expect(page.getByRole('region', { name: 'My articles' })).toBeVisible();
-
-  await signOut(page);
-  await googleLogin(page, user.username, user.email);
-  await expect(page.getByRole('region', { name: 'My articles' })).toBeVisible();
-  await expect(page.getByLabel('Username')).toHaveCount(0);
 });
 
 test('R-03 usernames are unique', async ({ browser, page }) => {
@@ -62,16 +62,8 @@ test('R-04 reset a forgotten password', async ({ page }) => {
   const user = await signUp(page);
   await signOut(page);
 
-  await page.getByRole('link', { name: 'Forgot password' }).click();
-  await page.getByLabel('Email').fill(user.email);
-  await page.getByRole('button', { name: 'Send reset link' }).click();
-  await expect(page.getByText('Check your email')).toBeVisible();
-
-  const link = await latestLinkInEmailTo(user.email);
-  await page.goto(link);
   const newPassword = `${user.password}-new`;
-  await page.getByLabel('New password').fill(newPassword);
-  await page.getByRole('button', { name: 'Reset password' }).click();
+  await resetPassword(page, user.email, newPassword);
 
   await signIn(page, { ...user, password: newPassword });
   await expect(page.getByRole('region', { name: 'My articles' })).toBeVisible();
@@ -79,6 +71,62 @@ test('R-04 reset a forgotten password', async ({ page }) => {
 
   await signIn(page, user);
   await expect(page.getByText('Invalid email or password')).toBeVisible();
+});
+
+test('R-04 an unknown email gets the same answer', async ({ page }) => {
+  const known = await signUp(page);
+  await signOut(page);
+  const unknown = newUser();
+  await askForReset(page, unknown.email);
+  await askForReset(page, known.email);
+
+  // Once the later mail is there, an earlier one would be too.
+  await latestLinkInEmailTo(known.email);
+  const search = await fetch(
+    `${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:"${unknown.email}"`)}`,
+  ).then((r) => r.json());
+  expect(search.messages).toHaveLength(0);
+});
+
+test('R-04 a reset link works once', async ({ page }) => {
+  const user = await signUp(page);
+  await signOut(page);
+  const link = await resetPassword(page, user.email, `${user.password}-new`);
+
+  await page.goto(link);
+  await expect(page.getByText('This link no longer works')).toBeVisible();
+  await expect(page.getByLabel('New password')).toHaveCount(0);
+  await page.getByRole('link', { name: 'Forgot password' }).click();
+  await expect(
+    page.getByRole('button', { name: 'Send reset link' }),
+  ).toBeVisible();
+});
+
+test('R-04 a reset ends the links of earlier emails', async ({ page }) => {
+  const user = await signUp(page);
+  await signOut(page);
+  await askForReset(page, user.email);
+  const earlier = await latestLinkInEmailTo(user.email);
+  await askForReset(page, user.email);
+  await expect
+    .poll(() => latestLinkInEmailTo(user.email), { timeout: 15_000 })
+    .not.toBe(earlier);
+  await page.goto(await latestLinkInEmailTo(user.email));
+  await page.getByLabel('New password').fill(`${user.password}-new`);
+  await page.getByRole('button', { name: 'Reset password' }).click();
+  await expect(page.getByText('Your password has been changed.')).toBeVisible();
+
+  await page.goto(earlier);
+  await expect(page.getByText('This link no longer works')).toBeVisible();
+});
+
+test('R-04 a reset signs out other browsers', async ({ browser, page }) => {
+  const user = await signUp(page);
+  const other = await (await browser.newContext()).newPage();
+  await resetPassword(other, user.email, `${user.password}-new`);
+
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
 });
 
 test('R-05 signed-out visitors', async ({ browser, page }) => {

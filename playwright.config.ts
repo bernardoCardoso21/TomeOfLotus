@@ -38,10 +38,6 @@ export default defineConfig({
         UPLOAD_DIR: 'test-results/uploads',
         SMTP_HOST: 'localhost',
         SMTP_PORT: '1025',
-        GOOGLE_DISCOVERY_URL:
-          'http://localhost:8090/default/.well-known/openid-configuration',
-        GOOGLE_CLIENT_ID: 'tome-of-lotus-test',
-        GOOGLE_CLIENT_SECRET: 'tome-of-lotus-test',
         BETTER_AUTH_SECRET: 'e2e-only-secret-not-for-real-use-000000',
       },
     },

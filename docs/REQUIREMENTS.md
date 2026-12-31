@@ -41,7 +41,7 @@ Sign-up is open to anyone.
 
 - Runs locally for now (for example with Docker). Going live is a later decision; the design should not rule out cheap hosting.
 - Desktop browsers only.
-- Sign-in with Google, or with email and password (with password reset).
+- Sign-in with email and password (with password reset). Sign-in with Google is postponed (R-02).
 - Deck data and game results come from Fabrary deck URLs.
 - Look and feel: Notion for editing; Fablazing journal articles for article structure (not their look, branding or text).
 
@@ -62,7 +62,7 @@ R-01 Sign up with email and password
   Then I am signed in and see the main page
   And I can sign out and sign back in with that email and password
 
-R-02 Sign in with Google
+R-02 Sign in with Google (postponed by the author on 2026-12-31; not part of the product for now)
   Given I am not signed in
   When I choose "Continue with Google" and complete Google's sign-in
   Then, the first time, I am asked to choose a username, and then see the main page
@@ -281,39 +281,39 @@ R-53 Refresh results
 
 ## Traceability
 
-| ID   | Requirement                             | E2E test                                                                  | Status   |
-| ---- | --------------------------------------- | ------------------------------------------------------------------------- | -------- |
-| R-01 | Sign up with email and password         | `e2e/accounts.spec.ts` › `R-01 sign up with email and password`           | accepted |
-| R-02 | Sign in with Google                     | `e2e/accounts.spec.ts` › `R-02 sign in with Google`                       | red      |
-| R-03 | Usernames are unique                    | `e2e/accounts.spec.ts` › `R-03 usernames are unique`                      | accepted |
-| R-04 | Reset a forgotten password              | `e2e/accounts.spec.ts` › `R-04 reset a forgotten password`                | red      |
-| R-05 | Signed-out visitors                     | `e2e/accounts.spec.ts` › `R-05 signed-out visitors`                       | red      |
-| R-10 | Create an article from a Fabrary deck   | `e2e/main-page.spec.ts` › `R-10 create an article from a Fabrary deck`    | accepted |
-| R-11 | Reject a bad Fabrary URL                | `e2e/main-page.spec.ts` › `R-11 reject a bad Fabrary URL`                 | accepted |
-| R-12 | My articles                             | `e2e/main-page.spec.ts` › `R-12 my articles`                              | accepted |
-| R-13 | Delete an article                       | `e2e/main-page.spec.ts` › `R-13 delete an article`                        | red      |
-| R-14 | Public articles                         | `e2e/main-page.spec.ts` › `R-14 public articles`                          | red      |
-| R-15 | Friends' articles                       | `e2e/main-page.spec.ts` › `R-15 friends' articles`                        | red      |
-| R-20 | Change an article's visibility or title | `e2e/visibility.spec.ts` › `R-20 change an article's visibility or title` | red      |
-| R-21 | Public article                          | `e2e/visibility.spec.ts` › `R-21 public article`                          | red      |
-| R-22 | Private article                         | `e2e/visibility.spec.ts` › `R-22 private article`                         | red      |
-| R-23 | Friends article                         | `e2e/visibility.spec.ts` › `R-23 friends article`                         | red      |
-| R-24 | Readers cannot edit                     | `e2e/visibility.spec.ts` › `R-24 readers cannot edit`                     | accepted |
-| R-30 | Profile page                            | `e2e/friends.spec.ts` › `R-30 profile page`                               | red      |
-| R-31 | Send a friend request                   | `e2e/friends.spec.ts` › `R-31 send a friend request`                      | red      |
-| R-32 | Accept or decline a request in Settings | `e2e/friends.spec.ts` › `R-32 accept or decline a request in Settings`    | red      |
-| R-33 | Remove a friend                         | `e2e/friends.spec.ts` › `R-33 remove a friend`                            | red      |
-| R-40 | Add a section                           | `e2e/sections.spec.ts` › `R-40 add a section`                             | accepted |
-| R-41 | Rename a section                        | `e2e/sections.spec.ts` › `R-41 rename a section`                          | accepted |
-| R-42 | Delete a section                        | `e2e/sections.spec.ts` › `R-42 delete a section`                          | accepted |
-| R-43 | Collapse and expand sections            | `e2e/sections.spec.ts` › `R-43 collapse and expand sections`              | accepted |
-| R-44 | Text block                              | `e2e/sections.spec.ts` › `R-44 text block`                                | accepted |
-| R-45 | Image block                             | `e2e/sections.spec.ts` › `R-45 image block`                               | accepted |
-| R-46 | Card reference                          | `e2e/sections.spec.ts` › `R-46 card reference`                            | accepted |
-| R-47 | Decklist block                          | `e2e/sections.spec.ts` › `R-47 decklist block`                            | accepted |
-| R-48 | Arrange blocks                          | `e2e/sections.spec.ts` › `R-48 arrange blocks`                            | accepted |
-| R-49 | Autosave                                | `e2e/sections.spec.ts` › `R-49 autosave`                                  | accepted |
-| R-50 | Record against every legal hero         | `e2e/record.spec.ts` › `R-50 record against every legal hero`             | accepted |
-| R-51 | Latest list                             | `e2e/record.spec.ts` › `R-51 latest list`                                 | accepted |
-| R-52 | Toggle to an older list                 | `e2e/record.spec.ts` › `R-52 toggle to an older list`                     | accepted |
-| R-53 | Refresh results                         | `e2e/record.spec.ts` › `R-53 refresh results`                             | accepted |
+| ID   | Requirement                             | E2E test                                                                  | Status    |
+| ---- | --------------------------------------- | ------------------------------------------------------------------------- | --------- |
+| R-01 | Sign up with email and password         | `e2e/accounts.spec.ts` › `R-01 sign up with email and password`           | accepted  |
+| R-02 | Sign in with Google                     | none                                                                      | postponed |
+| R-03 | Usernames are unique                    | `e2e/accounts.spec.ts` › `R-03 usernames are unique`                      | accepted  |
+| R-04 | Reset a forgotten password              | `e2e/accounts.spec.ts` › `R-04 reset a forgotten password`                | accepted  |
+| R-05 | Signed-out visitors                     | `e2e/accounts.spec.ts` › `R-05 signed-out visitors`                       | red       |
+| R-10 | Create an article from a Fabrary deck   | `e2e/main-page.spec.ts` › `R-10 create an article from a Fabrary deck`    | accepted  |
+| R-11 | Reject a bad Fabrary URL                | `e2e/main-page.spec.ts` › `R-11 reject a bad Fabrary URL`                 | accepted  |
+| R-12 | My articles                             | `e2e/main-page.spec.ts` › `R-12 my articles`                              | accepted  |
+| R-13 | Delete an article                       | `e2e/main-page.spec.ts` › `R-13 delete an article`                        | red       |
+| R-14 | Public articles                         | `e2e/main-page.spec.ts` › `R-14 public articles`                          | red       |
+| R-15 | Friends' articles                       | `e2e/main-page.spec.ts` › `R-15 friends' articles`                        | red       |
+| R-20 | Change an article's visibility or title | `e2e/visibility.spec.ts` › `R-20 change an article's visibility or title` | red       |
+| R-21 | Public article                          | `e2e/visibility.spec.ts` › `R-21 public article`                          | red       |
+| R-22 | Private article                         | `e2e/visibility.spec.ts` › `R-22 private article`                         | red       |
+| R-23 | Friends article                         | `e2e/visibility.spec.ts` › `R-23 friends article`                         | red       |
+| R-24 | Readers cannot edit                     | `e2e/visibility.spec.ts` › `R-24 readers cannot edit`                     | accepted  |
+| R-30 | Profile page                            | `e2e/friends.spec.ts` › `R-30 profile page`                               | red       |
+| R-31 | Send a friend request                   | `e2e/friends.spec.ts` › `R-31 send a friend request`                      | red       |
+| R-32 | Accept or decline a request in Settings | `e2e/friends.spec.ts` › `R-32 accept or decline a request in Settings`    | red       |
+| R-33 | Remove a friend                         | `e2e/friends.spec.ts` › `R-33 remove a friend`                            | red       |
+| R-40 | Add a section                           | `e2e/sections.spec.ts` › `R-40 add a section`                             | accepted  |
+| R-41 | Rename a section                        | `e2e/sections.spec.ts` › `R-41 rename a section`                          | accepted  |
+| R-42 | Delete a section                        | `e2e/sections.spec.ts` › `R-42 delete a section`                          | accepted  |
+| R-43 | Collapse and expand sections            | `e2e/sections.spec.ts` › `R-43 collapse and expand sections`              | accepted  |
+| R-44 | Text block                              | `e2e/sections.spec.ts` › `R-44 text block`                                | accepted  |
+| R-45 | Image block                             | `e2e/sections.spec.ts` › `R-45 image block`                               | accepted  |
+| R-46 | Card reference                          | `e2e/sections.spec.ts` › `R-46 card reference`                            | accepted  |
+| R-47 | Decklist block                          | `e2e/sections.spec.ts` › `R-47 decklist block`                            | accepted  |
+| R-48 | Arrange blocks                          | `e2e/sections.spec.ts` › `R-48 arrange blocks`                            | accepted  |
+| R-49 | Autosave                                | `e2e/sections.spec.ts` › `R-49 autosave`                                  | accepted  |
+| R-50 | Record against every legal hero         | `e2e/record.spec.ts` › `R-50 record against every legal hero`             | accepted  |
+| R-51 | Latest list                             | `e2e/record.spec.ts` › `R-51 latest list`                                 | accepted  |
+| R-52 | Toggle to an older list                 | `e2e/record.spec.ts` › `R-52 toggle to an older list`                     | accepted  |
+| R-53 | Refresh results                         | `e2e/record.spec.ts` › `R-53 refresh results`                             | accepted  |

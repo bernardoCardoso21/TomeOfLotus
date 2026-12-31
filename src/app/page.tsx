@@ -20,6 +20,9 @@ export default async function Home() {
         <p>Keep a journal of your Flesh and Blood decks.</p>
         <AuthForm mode="sign-in" />
         <p>
+          <Link href="/forgot-password">Forgot password</Link>
+        </p>
+        <p>
           New here? <Link href="/sign-up">Sign up</Link>
         </p>
       </main>

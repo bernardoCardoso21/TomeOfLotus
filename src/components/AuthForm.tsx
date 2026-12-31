@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useActionState } from 'react';
 import { authClient } from '@/lib/auth-client';
-import { authErrorMessage } from '@/lib/auth-errors';
+import { authError } from '@/lib/auth-errors';
 
 type Values = { email: string; username: string; password: string };
 type State = { values: Values; error?: string };
@@ -29,11 +29,8 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
           name: username,
         })
       : authClient.signIn.email({ email, password });
-    const error = await request.then(
-      (result) => result.error,
-      () => ({ code: undefined }),
-    );
-    if (error) return { values, error: authErrorMessage(error.code) };
+    const error = await authError(request);
+    if (error) return { values, error };
     router.push('/');
     router.refresh();
     return { values };
