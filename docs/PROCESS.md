@@ -34,8 +34,8 @@ Output: `docs/REQUIREMENTS.md`. Each requirement has an ID and is written as a f
 ```
 R-07 Add a section to a journal
   Given I am signed in and viewing my journal "Viserai"
-  When I click "Add section", enter a date, title and text, and click Save
-  Then the section appears at the top of the journal
+  When I click "Add section" below the last section and enter a title
+  Then the section appears at the bottom of the journal with today's date
   And it is still there after I reload the page
   And a reader who is not signed in sees it
 ```
@@ -56,7 +56,7 @@ Each requirement becomes one end-to-end browser test (Playwright), with the requ
 
 Output: the failing e2e suite, plus a list of test names mapped to requirement IDs for the author to review.
 
-**Gate:** the author agrees that the test list covers the requirements.
+**Gate:** the author agrees that the test list covers the requirements. Passed on 2026-12-31.
 
 ### 4. Slice plan
 
@@ -64,7 +64,7 @@ Group the requirements into vertical slices, each usable end to end in the brows
 
 Output: `docs/PLAN.md`, written with the writing-plans skill.
 
-**Gate:** the author approves the order and the scope of the first slice.
+**Gate:** the author approves the order and the scope of the first slice. Passed on 2026-12-31.
 
 ### 5. Build each slice with TDD
 

@@ -1,0 +1,180 @@
+# Tome of Lotus: design
+
+Date: 2026-12-30. Status: approved by the author on 2026-12-30 (Phase 2 gate in `docs/PROCESS.md`).
+Requirements: `docs/REQUIREMENTS.md` (approved 2026-12-25). Requirement IDs below refer to it.
+
+## Intent
+
+A multi-user journal app for Flesh and Blood decks, built so that every requirement is a flow the author can perform in the browser and that a Playwright test performs too. The design favours one codebase, one place for access rules, and a swappable source for deck and results data, because that source is still unknown.
+
+## Approaches considered
+
+|     | Approach                                                      | Trade-off                                                                                                                                                                      | Decision                               |
+| --- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------- |
+| A   | One TypeScript app: Next.js, Postgres, Better Auth, BlockNote | One codebase and language end to end; we own the access-rule code                                                                                                              | **Chosen** by the author on 2026-12-30 |
+| B   | Go or C# API plus a separate React front end                  | Uses the author's main languages for the backend, but two codebases, a contract between them, and auth and password reset wired by hand; the editor forces TypeScript anyway   | Rejected                               |
+| C   | Supabase (auth, database, storage) plus React                 | Auth, reset emails and storage built in; access rules as database policies; about twelve local containers, rules harder to read and test, and tied to Supabase when going live | Rejected                               |
+
+## Architecture
+
+```
+Browser (desktop)
+  Next.js app (App Router, React, TypeScript)
+    pages: sign-in, main, article, profile, settings
+    BlockNote editor (sections), autosave
+  Next.js server (server actions + route handlers)
+    auth (Better Auth)  access rules (canRead / canEdit)  articles, sections, friends
+    DeckSource module  -> Fabrary / results source (TBD, see below)
+    card data (imported from the-fab-cube)
+    image storage (local disk, behind an interface)
+  Postgres (Docker)
+  Mailpit (Docker, local SMTP catcher for password-reset emails)
+```
+
+Everything runs locally: `docker compose up` starts Postgres and Mailpit; `npm run dev` starts the app. Nothing here rules out hosting later (any Node host plus managed Postgres and object storage).
+
+## Decisions
+
+### Stack
+
+- Next.js (current stable, App Router), React, TypeScript, npm.
+- Postgres 17 in Docker. Drizzle ORM with SQL migrations checked into the repo.
+- Vitest for unit tests, Playwright for e2e.
+- `cacheComponents` stays off, and article and profile routes have no `loading.tsx`: with either, Next.js answers 200 before the page can decide on a 404.
+- Prettier and ESLint with defaults (2-space indent, single quotes).
+
+### Sign-in (R-01 to R-05)
+
+- Better Auth with email and password, Google OAuth, and its username plugin (unique usernames, R-03).
+- Password reset sends an email through SMTP; locally that goes to Mailpit, whose web UI and API let the author and the e2e tests open the reset link (R-04).
+- Google users without a username are sent to a "choose a username" page before anything else (R-02).
+- Signed-out visitors get the sign-in page at `/`; article and profile URLs render for them when the content is public (R-05, R-21).
+- e2e for R-02 points the Google provider at a local mock OAuth server (a Docker image), selected by env vars, so tests never touch Google.
+
+### Access rules (R-20 to R-24, R-30, R-15)
+
+- One server module holds `canRead(viewer, article)` and `canEdit(viewer, article)`. Every page, server action, route handler and image request goes through it.
+  - `canEdit`: viewer is the owner.
+  - `canRead`: owner; or visibility `public`; or visibility `friends` and an accepted friendship exists.
+- Anything a viewer cannot read returns 404, not 403 (R-22, R-23).
+- List queries (Public, Friends', profile) filter with the same rules expressed in SQL; unit tests cover both the function and the queries against the same cases.
+- Edit controls are not rendered for non-owners, and every write action re-checks `canEdit` on the server (R-24).
+
+### Articles and the main page (R-10 to R-15)
+
+- Create form: Fabrary URL, title, visibility. The server asks `DeckSource` for the deck; hero, format and hero image come from it. On failure nothing is saved and the form shows the error (R-11).
+- The creation deck is the article's first list (stored with no section).
+- Main page has three sections: My articles, Public articles (newest first by last update, filters for hero and format), Friends' articles.
+- Delete is a hard delete with a confirmation dialog; sections, lists, results and images go with it (R-13).
+
+### Sections and the editor (R-40 to R-49)
+
+- Each section is a row: title, fixed creation date, position, and its content as BlockNote JSON in a `jsonb` column.
+- New sections are appended at the bottom (highest position). All sections render expanded; collapse state lives only in the page, not the database (R-43).
+- Each section renders its own BlockNote editor for the owner and a read-only renderer for readers.
+- Blocks:
+  - text: BlockNote's built-in paragraph, heading, list and link support, with bold and italic (R-44).
+  - image: BlockNote's image block with an upload handler that stores the file through the image storage interface; caption included (R-45).
+  - card reference: a custom inline content type. Typing `[[` opens a suggestion menu searching card names; the inline node stores the card id and shows the card image on hover (R-46).
+  - decklist: a custom block holding a Fabrary URL. On insert the server resolves it through `DeckSource`, stores the list, and the block renders name, Fabrary link, equipment and weapons, then cards grouped by pitch with images and counts (R-47).
+  - Moving and deleting blocks uses BlockNote's block side menu (R-48).
+- Autosave: edits are sent about 800 ms after the last change, and on blur or page hide, as one save per section. The server checks `canEdit` and the section's article. Each save carries the section's `version`; a save based on an older version is refused unless the same tab made the last save (`last_writer`), so a stale tab cannot overwrite newer text and a retry is never mistaken for one. Text not yet saved is kept in `sessionStorage` across a reload. The page shows a small saved/saving state (R-49).
+
+### Decklists and the record table (R-47, R-50 to R-53)
+
+- "Latest list" is the last decklist block in the section with the highest position that has one; if no section has one, the creation list (R-51).
+- The record table lists every hero legal in the article's format (from card data), with wins and losses for the selected list; heroes with no games show 0-0. Living Legend heroes are not legal, so they are listed only when the list has games against them (R-50). A selector picks an older list (R-52).
+- Results are stored per list and opponent hero, with the time they were fetched. They are fetched when a list is added and when the owner clicks "Refresh results", never on page views (R-53).
+
+### DeckSource: the open question
+
+All Fabrary and results access goes through one interface:
+
+```
+DeckSource
+  getDeck(url) -> { deckId, name, hero, format, cards[] } or a "could not read" error
+  getResults(deckId) -> [{ opponentHero, wins, losses }] or an error
+```
+
+- The real implementation is not decided. The author is asking the Fabrary, Talishar and Fablazing developers whether an official endpoint exists. Findings so far (2026-12-30): Fabrary shows per-deck results but has no public API; its private GraphQL API needs a signed-in user's token and none of its known queries return results; the third-party Talishar data download has no link from games to Fabrary decks.
+- Until it is decided, tests and local development use a fake `DeckSource`, a small local HTTP server with fixture decks and results, selected by env var. Slices that do not need real Fabrary data can be built and accepted against it.
+- When an endpoint is confirmed, only the real implementation of this interface is written; if none exists, R-10, R-47 and R-50 to R-53 go back to the author before they are built for real.
+
+### Card data
+
+- A script imports the-fab-cube `flesh-and-blood-cards` English JSON into a `cards` table: id, name, types, pitch, hero flag, legal formats, image URL. It is run at setup and can be re-run on new releases.
+- Hero images, card images in decklists and card-reference hovers use these image URLs.
+
+### Images
+
+- Uploads are stored on local disk under a directory mounted from the project (git-ignored), behind a `Storage` interface (`put`, `get`, `delete`) so object storage can replace it at launch.
+- Images are served by a route that checks `canRead` on the owning article. Types limited to PNG, JPEG, WebP, GIF; size limit 10 MB.
+
+## Data model
+
+```
+user, session, account, verification   (Better Auth tables; user has unique username)
+
+friendship
+  id, requester_id -> user, addressee_id -> user,
+  status: pending | accepted, created_at
+  unique (least(requester, addressee), greatest(requester, addressee))
+  declined requests and removed friends are deleted rows
+
+article
+  id, owner_id -> user, title, visibility: public | private | friends,
+  hero_card_id, format, created_at, updated_at
+
+section
+  id, article_id -> article, position, title, created_on (date), content (jsonb), version, last_writer, updated_at
+
+decklist
+  id, article_id -> article, section_id -> section (null for the creation list),
+  block_id (BlockNote block id, null for the creation list),
+  source_url, source_deck_id, name, hero_card_id, format, cards (jsonb), fetched_at
+
+result
+  decklist_id -> decklist, opponent_hero_card_id, wins, losses, fetched_at
+  primary key (decklist_id, opponent_hero_card_id)
+
+image
+  id, owner_id -> user, article_id -> article, path, mime, bytes, created_at
+
+card
+  id, name, types (text[]), pitch, is_hero, legal_formats (text[]), living_legend_formats (text[]),
+  image_url (null when the card data has no image)
+```
+
+Deleting an article cascades to its sections, decklists, results and images (files removed through `Storage`). Removing a decklist block from a section deletes its decklist row on the next save.
+
+## Testing
+
+- Unit (Vitest): access rules, latest-list choice, record table assembly, section ordering, autosave payload handling, card search.
+- e2e (Playwright), one test per requirement, named with its ID. They run against the app with Postgres, Mailpit, the mock OAuth server and the fake `DeckSource`; the database is reset once per run, because tests run in parallel; each test makes its own users and titles.
+- Done for a slice: its e2e tests pass, the full suite, type check and build pass, and the author accepts it by hand.
+
+## UI contract used by the e2e tests
+
+Fixed in Phase 3 so the tests can be written before the code. Changing any of these means changing the tests in the same change.
+
+- URLs: `/` (sign-in when signed out, main page when signed in), `/articles/<id>`, `/u/<username>`, `/settings`. Unreadable articles return HTTP 404 with a "Not found" heading.
+- Main page regions: "My articles", "Public articles" (each entry an `article` element; "Hero" and "Format" filters), "Friends' articles". "Create article" opens a form with "Fabrary deck URL", "Title", "Visibility" and a "Create" button. Delete buttons are named "Delete <title>" and open a dialog with "Cancel" and "Delete".
+- Article page: the title is the level-1 heading; for the owner, "Article title" and "Visibility" fields, and a status element showing "Saved".
+- Sections are regions named by their title, showing the date as `30 Dec 2026`. Owner controls: "Add section" with a "New section title" field, "Section title" field, "Delete section", and "Collapse" / "Expand" toggles for everyone.
+- Blocks are inserted with the BlockNote slash menu (`/image`, `/decklist`). A decklist block is a group named "Decklist <deck name>" with a "Fabrary deck URL" field and "Add decklist" button before it is filled. Card references open a suggestion list after `[[`.
+- Record table: a table named "Record", one row per legal hero with `W-L`; a "List" selector whose current option ends in "(current)"; text "Current list: <deck name>"; owner button "Refresh results".
+- Friends: profile button "Add friend", then "Request sent". Settings has regions "Friend requests" (Accept, Decline) and "Friends" (Remove).
+- Sign-in: "Sign in", "Sign up" link, "Continue with Google", "Forgot password" link, "Send reset link", "New password", "Reset password". Errors: "That username is taken", "Invalid email or password"; deck errors contain "could not be read".
+
+Selector details inside third-party widgets (BlockNote menus, image upload, caption) may be adjusted in Phase 5 when the real editor is in place; the behaviour each test checks may not.
+
+## Project CLAUDE.md
+
+Written in Phase 3, once the commands exist. It holds the project goal, pointers to `REQUIREMENTS.md` and `PROCESS.md`, the definition of done, the commands (run, test, e2e, build, containers), and the few order-dependent rules with their reasons. No style rules beyond what the formatter config enforces.
+
+## Left to the builder
+
+- File and folder layout, component structure, naming.
+- Exact Drizzle schema syntax and indexes.
+- The visual design within "Notion for editing, Fablazing structure", reviewed by the author at each slice demo.
+- Which mock OAuth server image to use.
