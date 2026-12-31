@@ -303,13 +303,13 @@ R-53 Refresh results
 | R-33 | Remove a friend                         | `e2e/friends.spec.ts` › `R-33 remove a friend`                            | red      |
 | R-40 | Add a section                           | `e2e/sections.spec.ts` › `R-40 add a section`                             | accepted |
 | R-41 | Rename a section                        | `e2e/sections.spec.ts` › `R-41 rename a section`                          | accepted |
-| R-42 | Delete a section                        | `e2e/sections.spec.ts` › `R-42 delete a section`                          | red      |
-| R-43 | Collapse and expand sections            | `e2e/sections.spec.ts` › `R-43 collapse and expand sections`              | red      |
+| R-42 | Delete a section                        | `e2e/sections.spec.ts` › `R-42 delete a section`                          | accepted |
+| R-43 | Collapse and expand sections            | `e2e/sections.spec.ts` › `R-43 collapse and expand sections`              | accepted |
 | R-44 | Text block                              | `e2e/sections.spec.ts` › `R-44 text block`                                | accepted |
-| R-45 | Image block                             | `e2e/sections.spec.ts` › `R-45 image block`                               | red      |
-| R-46 | Card reference                          | `e2e/sections.spec.ts` › `R-46 card reference`                            | red      |
+| R-45 | Image block                             | `e2e/sections.spec.ts` › `R-45 image block`                               | accepted |
+| R-46 | Card reference                          | `e2e/sections.spec.ts` › `R-46 card reference`                            | accepted |
 | R-47 | Decklist block                          | `e2e/sections.spec.ts` › `R-47 decklist block`                            | red      |
-| R-48 | Arrange blocks                          | `e2e/sections.spec.ts` › `R-48 arrange blocks`                            | red      |
+| R-48 | Arrange blocks                          | `e2e/sections.spec.ts` › `R-48 arrange blocks`                            | accepted |
 | R-49 | Autosave                                | `e2e/sections.spec.ts` › `R-49 autosave`                                  | accepted |
 | R-50 | Record against every legal hero         | `e2e/record.spec.ts` › `R-50 record against every legal hero`             | red      |
 | R-51 | Latest list                             | `e2e/record.spec.ts` › `R-51 latest list`                                 | red      |

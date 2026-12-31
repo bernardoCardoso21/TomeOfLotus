@@ -35,6 +35,7 @@ export default defineConfig({
         AUTH_RATE_LIMIT: 'off',
         DECK_SOURCE: 'fake',
         FAKE_DECK_SOURCE_URL: 'http://localhost:4010',
+        UPLOAD_DIR: 'test-results/uploads',
         SMTP_HOST: 'localhost',
         SMTP_PORT: '1025',
         GOOGLE_DISCOVERY_URL:

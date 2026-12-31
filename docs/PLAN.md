@@ -255,9 +255,177 @@ createAutosaver<T>(opts: {
 
 ---
 
-# Slices 2 to 7: task outline
+# Slice 2: full sections (accepted 2026-12-31)
 
-**2. Full sections.** `Storage` interface with a local-disk version (put, get, delete). Upload: type taken from the file's bytes, 10 MB limit. `/images/<id>` route behind `canRead`. Delete section with its images and a pending save discarded. Collapse state in the page only, with the editor kept mounted. Card search and ranking; `[[` inline content with hover image, loaded for readers too. `[[` stores the card id. Block moves and deletes come from BlockNote; confirm its side menu and image panel match the test selectors.
+Status: approved by the author on 2026-12-31. Build it as slice 1 was built: in the session with superpowers:executing-plans, starting at Task 8, with one fresh reviewer at the end and no commits until the author asks.
+
+**At the demo the author can:** delete and collapse sections, add images with captions, reference cards with `[[`, and move or delete blocks.
+
+**Requirements:** R-42, R-43, R-45, R-46, R-48. R-48's test already passes, because moving and deleting blocks come with the editor; here it is only checked by hand.
+
+## Findings
+
+Checked on 2026-12-31 in BlockNote 0.59.0 and card data v8.2.0.
+
+1. **R-45's test must click the image before "Edit caption".** After an insert, the cursor moves to the next text block, and the caption button shows only while the image is selected. What the test checks stays the same.
+2. **A section deleted in another tab now matters.** Saves to it get 404, which today shows "Save failed. Retrying…" forever. It gets its own state and message.
+3. **4862 cards share 3103 names**, one card per pitch. The search lists each name once. Seven names have accents ("Potion of Déjà Vu"), so typing without them must match.
+4. **A card reference stores the card's id and name, never an image address.** A stored address could be pointed at any site, which readers would then load.
+
+## Decisions
+
+- **Upload only.** The "Embed" tab, which takes any web address, is left out: R-45 asks for uploads.
+- **Removing an image block keeps its file**, so undo works. Deleting the section removes the files that no other section of the owner's articles uses. Slice 6 removes the rest with the article.
+- **`image.owner_id` is dropped from the design.** The article already has the owner.
+
+## Review focus (slice 2)
+
+1. The author deletes a section while its last edit is unsaved: the edit is dropped, with no error and no retry. (Task 8)
+2. A file is renamed to `.png`, or is an SVG, or is over 10 MB: refused with a message that says what is allowed. (Tasks 10, 11)
+3. A stranger opens the address of an image in a private article: 404, the same as an image that does not exist. (Task 10)
+4. The author reloads while an image is uploading: the browser asks first. (Task 11)
+5. The author searches with accents left out, a curly apostrophe or `%`: matches are by plain text. (Task 12)
+
+**Not covered:** an image pasted from one article into another follows the first article's visibility, so readers of the second may not see it. Leaving the article for another page of the app during an upload loses that image.
+
+## Files
+
+| Path                                                                                            | Responsibility                                          |
+| ----------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `src/components/ConfirmDialog.tsx`                                                              | Dialog with "Cancel" and "Delete"; slice 6 reuses it    |
+| `src/components/SectionFrame.tsx`                                                               | Section header, date and collapse, for owner and reader |
+| `src/server/storage.ts`                                                                         | `Storage` interface and the local-disk version          |
+| `src/server/images.ts`, `src/server/image-type.ts`                                              | Save, read and delete images; type from bytes           |
+| `src/app/api/articles/[id]/images/route.ts`, `src/app/images/[id]/route.ts`                     | Upload; serve                                           |
+| `src/lib/card-search.ts`, `src/app/api/cards/route.ts`, `src/app/api/cards/[id]/image/route.ts` | Rank names; search; card image                          |
+| `src/components/CardReference.tsx`                                                              | Inline reference with hover image                       |
+| `src/components/SectionEditor.tsx`                                                              | Gains the image block, upload and `[[` menu             |
+
+### Task 8: Delete a section (R-42)
+
+**Files:** create `ConfirmDialog`; modify `src/server/sections.ts`, `src/app/actions/sections.ts`, `src/lib/autosave.ts`, `src/lib/section-store.ts`, `SaveStatus`, `EditableSections`.
+
+**Produces:**
+
+```ts
+deleteSection(viewer: Viewer, id: string): Promise<boolean>
+deleteSectionAction(id: string): Promise<boolean>
+type SaveOutcome = /* existing */ | 'deleted';
+// on the autosaver:
+stop(): void
+// on the stores registry:
+remove(sectionId: string): void
+ConfirmDialog(props: { question: string; onConfirm: () => void; onCancel: () => void })
+```
+
+- [x] **Step 1:** Write failing tests:
+  - `deleteSection` by the owner removes the row and leaves the article's other sections. A stranger, a signed-out visitor, an unknown id and `not-a-uuid` give `false` and remove nothing.
+  - Autosaver: after `stop()`, a waiting change is never saved, and a save in flight that fails is not retried. A `deleted` outcome stops saving and keeps the text.
+  - Store: a 404 gives `deleted` (the existing case expects `failed`; change it). After `remove(id)` with unsaved text, `isSafeToLeave()` is true, no request follows, and nothing is left in storage.
+- [x] **Step 2:** Run `npm test`. Expected: FAIL.
+- [x] **Step 3:** Implement. In `severity`, `deleted` ranks with `conflict`. Its text: `This section was deleted in another tab. Copy your text to keep it.`
+- [x] **Step 4:** Add a "Delete section" button to the owner's section header. It opens `ConfirmDialog`, a native `<dialog>` opened with `showModal()`, asking `Delete "<title>" and everything in it?`. On success call `remove(id)`, then the action's `refresh()` updates the page. On failure the section stays, with an alert.
+- [x] **Step 5:** Run `npm test`, and `npx playwright test -g "R-42"`. Expected: PASS.
+
+### Task 9: Collapse and expand (R-43)
+
+**Files:** create `SectionFrame`; modify `EditableSections`, `ReadOnlySections`.
+
+**Produces:** `SectionFrame(props: { name: string; createdOn: string; title: ReactNode; actions?: ReactNode; children: ReactNode; onBlur?: () => void })`, holding the collapsed state.
+
+- [x] **Step 1:** Add an e2e test, `R-43 a reader collapses a section, and it is open again after a reload`, and check that it and R-43 fail.
+- [x] **Step 2:** Build `SectionFrame` and use it in both lists. The toggle button is named "Collapse" or "Expand" and has `aria-expanded`. Clicking the header outside the title field and buttons toggles too. The body is hidden with the `hidden` attribute, not unmounted, so the editor keeps its text and undo history.
+- [x] **Step 3:** Run `npx playwright test -g "R-(24|40|41|43) "`. Expected: PASS.
+
+### Task 10: Store and serve images
+
+**Files:** create `src/server/storage.ts`, `image-type.ts`, `images.ts`, the two image routes, a migration; modify `src/db/schema.ts`, `src/server/sections.ts`, `playwright.config.ts`, `docs/DESIGN.md`.
+
+**Produces:**
+
+```ts
+interface Storage {
+  put(key: string, bytes: Uint8Array): Promise<void>;
+  get(key: string): Promise<Uint8Array | null>;
+  delete(key: string): Promise<void>;
+}
+localStorage(directory: string): Storage          // UPLOAD_DIR, default 'uploads'
+imageType(bytes: Uint8Array): 'image/png' | 'image/jpeg' | 'image/webp' | 'image/gif' | null
+saveImage(viewer: Viewer, articleId: string, bytes: Uint8Array, storage: Storage):
+  Promise<{ ok: true; id: string } | { ok: false; reason: 'not-found' | 'type' | 'size' }>
+readImage(viewer: Viewer, id: string, storage: Storage): Promise<{ mime: string; bytes: Uint8Array } | null>
+imageIdsIn(content: Block[]): string[]            // ids in '/images/<id>' urls, at any depth
+```
+
+Table `image`: `id`, `article_id` (cascade), `mime`, `bytes` (integer size), `created_at`. The id is also the storage key.
+
+- [x] **Step 1:** Write failing tests:
+  - `imageType` recognises the first bytes of each of the four types; gives `null` for an SVG, HTML, an empty file and a RIFF file that is not WebP.
+  - Local storage returns what was put, `null` for an unknown key, and refuses a key that is not a UUID, so no key can leave the directory.
+  - `saveImage` by the owner stores the bytes and a row. A non-owner gets `not-found`, an SVG `type`, 10 MB plus one byte `size`; none of them stores a file or a row.
+  - `readImage` follows the article: a public one for anyone; a private one for its owner and `null` for a stranger; `null` for an unknown id.
+  - `deleteSection` deletes the files and rows of images only that section uses, and keeps one that another section also uses.
+- [x] **Step 2:** Run `npm test`. Expected: FAIL.
+- [x] **Step 3:** Implement. Write the file before the row, and delete the file if the row fails.
+- [x] **Step 4:** Build the routes. `POST /api/articles/<id>/images` takes form field `file` and answers 201 `{ url: '/images/<id>' }`, 401, 404, 413 or 415; refuse a `content-length` over 11 MB before reading the body. `GET /images/<id>` sends the stored type, `X-Content-Type-Options: nosniff` and `Cache-Control: private, no-cache`; `null` is 404.
+- [x] **Step 5:** Set `UPLOAD_DIR: 'test-results/uploads'` in `playwright.config.ts`. Update the `image` table in DESIGN.md.
+- [x] **Step 6:** Run `npm test` and `npm run db:prepare`. Expected: PASS.
+
+### Task 11: Image block (R-45)
+
+**Files:** modify `SectionEditor`, `EditableSections`, `src/lib/section-store.ts`, `e2e/sections.spec.ts`.
+
+**Consumes:** `POST /api/articles/<id>/images`.
+
+**Produces:** `track<T>(work: Promise<T>): Promise<T>` on the stores registry; `SectionEditor` gains `upload?: (file: File) => Promise<string>`.
+
+- [x] **Step 1:** In R-45, click the image before "Edit caption". Add an e2e test, `R-45 a file that is not an image is refused`: upload a text file named `fake.png`, expect `Upload failed. Use a PNG, JPEG, WebP or GIF up to 10 MB.` and no image.
+- [x] **Step 2:** Write failing store tests for `track`: while work is pending `state()` is `saving` and `isSafeToLeave()` is false; both clear when it ends, also when it fails; `settle()` waits for it.
+- [x] **Step 3:** Run `npm test`. Expected: FAIL.
+- [x] **Step 4:** Implement `track`. Add `image` to the editor's schema, `uploadFile` wrapped in `track`, a `FilePanelController` whose only tab is upload, and the message above as the dictionary's `upload_error`.
+- [x] **Step 5:** Run `npm test`, and `npx playwright test -g "R-45"`. Expected: PASS.
+
+### Task 12: Card references (R-46)
+
+**Files:** create `src/lib/card-search.ts`, the two card routes, `CardReference`; modify `src/server/cards.ts`, `SectionEditor`.
+
+**Produces:**
+
+```ts
+type CardName = { id: string; name: string };
+rankCards(cards: CardName[], query: string, limit?: number): CardName[]   // limit 10
+searchCards(query: string): Promise<CardName[]>
+cardImageUrl(id: string): Promise<string | null>
+```
+
+Inline content `cardReference` with props `cardId` and `name`, and no content of its own.
+
+- [x] **Step 1:** Write failing tests:
+  - `rankCards`: names starting with the query come first, then names with a word starting with it, then names containing it; alphabetical within each. `deja vu` finds `Potion of Déjà Vu`; a curly apostrophe finds a straight one; `%` finds nothing unless a name has it. An empty query gives the first ten names.
+  - `searchCards` lists a name printed in three pitches once, with the id of its lowest pitch.
+  - `cardImageUrl` gives `null` for an unknown id and for a card without an image.
+- [x] **Step 2:** Run `npm test`. Expected: FAIL.
+- [x] **Step 3:** Implement. Compare text after `normalize('NFD')`, with combining marks removed, lower case and straight apostrophes. `GET /api/cards?q=` answers `CardName[]`; `GET /api/cards/<id>/image` redirects to the image, or 404. Card data is public, so neither needs a sign-in.
+- [x] **Step 4:** Add a `SuggestionMenuController` with `triggerCharacter="[["`. Picking a card inserts the reference and a space. `CardReference` shows the name; on hover and keyboard focus it shows the image with the name as alt text, in a portal kept inside the window. If the image fails to load, only the name shows.
+- [x] **Step 5:** Run `npm test`, and `npx playwright test -g "R-46"`. Expected: PASS.
+
+### Task 13: Check and demo
+
+- [x] **Step 1:** Run `npm test`, `npm run typecheck`, `npm run lint` and `npm run build` together, then `npm run test:e2e`. Expected: every slice 1 and slice 2 test passes; only tests of slices 3 to 7 fail.
+- [x] **Step 2:** One fresh reviewer checks the slice against this plan. Fix what matters, each with a test that failed first.
+- [x] **Step 3:** Set the five requirements to `green` in REQUIREMENTS.md.
+- [x] **Step 4:** The author does this by hand:
+  1. Delete a section: cancel first, then confirm. Reload.
+  2. Collapse and expand by the button and by the header.
+  3. Type `/image`, upload a screenshot, add a caption. Try a file that is not an image. Reload.
+  4. Type `[[` and part of a card name, pick it, and hover over it.
+  5. Move a block with Ctrl+Shift+Up, by dragging, and delete one from its menu. Reload.
+  6. Open the public article in a private window: images and card hovers work, with nothing to edit.
+- [x] **Step 5:** On acceptance, set the five to `accepted`. Commit when the author asks.
+
+---
+
+# Slices 3 to 7: task outline
 
 **3. Deck record.** `result` table; `getResults` on `DeckSource`. Table assembly from legal heroes and results, 0-0 for the rest. Results fetched on create and on refresh only; a failed refresh keeps the old results and says so. Articles from slice 1 have no results until refreshed.
 

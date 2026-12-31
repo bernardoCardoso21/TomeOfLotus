@@ -12,6 +12,7 @@ type DraftStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 const outcomes: Record<number, SaveOutcome> = {
   400: 'refused',
   401: 'signed-out',
+  404: 'deleted',
   409: 'conflict',
 };
 
@@ -23,6 +24,7 @@ const severity: SaveState[] = [
   'signed-out',
   'refused',
   'conflict',
+  'deleted',
 ];
 
 function fitsKeepalive(body: string): boolean {
@@ -82,6 +84,7 @@ function createSectionStore(
       saver.change(patch);
     },
     flush: saver.flush,
+    stop: saver.stop,
     unsent(): Unsent | null {
       const patch = saver.unsaved();
       return patch && { patch, version: section.version, writer };
@@ -106,6 +109,7 @@ export function createSectionStores(
 ) {
   const stores = new Map<string, SectionStore>();
   const listeners = new Set<() => void>();
+  let tracked = 0;
   const tabWriter = crypto.randomUUID();
   const all = () => [...stores.values()];
   const notify = () => listeners.forEach((listener) => listener());
@@ -150,13 +154,27 @@ export function createSectionStores(
         .reduce<SaveState>(
           (worst, next) =>
             severity.indexOf(next) > severity.indexOf(worst) ? next : worst,
-          'idle',
+          tracked ? 'saving' : 'idle',
         );
     },
     flush() {
       all().forEach((store) => store.flush());
     },
-    isSafeToLeave: () => all().every((store) => store.isSafeToLeave()),
+    isSafeToLeave: () =>
+      !tracked && all().every((store) => store.isSafeToLeave()),
+    /** Counts work that will change a section, such as an upload, as saving. */
+    track<T>(work: Promise<T>): Promise<T> {
+      tracked += 1;
+      notify();
+      const end = () => {
+        tracked -= 1;
+        notify();
+      };
+      // Later, so the change the work leads to is made first.
+      const endLater = () => setTimeout(end, 0);
+      work.then(endLater, endLater);
+      return work;
+    },
     /** Keeps unsaved text for a reload, which can read the section before the last save lands. */
     persist() {
       for (const [id, store] of stores) {
@@ -172,15 +190,23 @@ export function createSectionStores(
         const finish = () => {
           clearTimeout(timer);
           unsubscribe();
-          resolve(all().every((store) => !store.unsent()));
+          resolve(!tracked && all().every((store) => !store.unsent()));
         };
         const check = () => {
-          if (all().every((store) => store.state() !== 'saving')) finish();
+          if (!tracked && all().every((store) => store.state() !== 'saving'))
+            finish();
         };
         const timer = setTimeout(finish, settleTimeoutMs);
         const unsubscribe = registry.subscribe(check);
         check();
       });
+    },
+    /** For a deleted section: its unsaved text is dropped, not sent. */
+    remove(sectionId: string) {
+      stores.get(sectionId)?.stop();
+      stores.delete(sectionId);
+      storage.removeItem(draftKey(sectionId));
+      notify();
     },
     clear() {
       for (const id of stores.keys()) storage.removeItem(draftKey(id));

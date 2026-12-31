@@ -12,6 +12,8 @@ const statusText: Record<SaveState, string> = {
   'signed-out': 'You are signed out. Sign in from another tab to save.',
   refused: 'This section is too large to save. Shorten it.',
   conflict: 'Changed in another tab. Copy your text, then reload.',
+  deleted:
+    'This section was deleted in another tab. Copy your text to keep it.',
 };
 
 /** In the root layout, so unsaved text still warns after leaving the article. */

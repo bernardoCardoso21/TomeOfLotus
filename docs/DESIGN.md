@@ -138,7 +138,7 @@ result
   primary key (decklist_id, opponent_hero_card_id)
 
 image
-  id, owner_id -> user, article_id -> article, path, mime, bytes, created_at
+  id (also the storage key), article_id -> article, mime, bytes (size), created_at
 
 card
   id, name, types (text[]), pitch, is_hero, legal_formats (text[]), living_legend_formats (text[]),

@@ -1,9 +1,16 @@
+import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
-import { beforeEach, describe, expect, test } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { db } from '@/db/client';
-import { article, section } from '@/db/schema';
-import { makeArticle, makeUser, resetDb } from '@/test/db';
-import { addSection, listSections, saveSection } from './sections';
+import { article as articleTable, image, section } from '@/db/schema';
+import { makeArticle, makeUser, memoryStorage, resetDb } from '@/test/db';
+import { saveImage } from './images';
+import {
+  addSection,
+  deleteSection,
+  listSections,
+  saveSection,
+} from './sections';
 
 const now = new Date(2026, 11, 30, 12);
 const content = [{ id: 'b1', type: 'paragraph', content: [], children: [] }];
@@ -71,15 +78,15 @@ describe('saveSection', () => {
   test('marks the article as updated', async () => {
     const { owner, article: saved, section } = await articleWithSection();
     await db
-      .update(article)
+      .update(articleTable)
       .set({ updatedAt: new Date(0) })
-      .where(eq(article.id, saved.id));
+      .where(eq(articleTable.id, saved.id));
     await saveSection(owner, section.id, {
       content,
       version: 1,
       writer: 'tab-1',
     });
-    const [after] = await db.select().from(article);
+    const [after] = await db.select().from(articleTable);
     expect(after.updatedAt.getTime()).toBeGreaterThan(0);
   });
 
@@ -157,5 +164,106 @@ describe('saveSection', () => {
     expect(await listSections(article.id)).toMatchObject([
       { title: 'Sent, and more' },
     ]);
+  });
+});
+
+describe('deleteSection', () => {
+  test('the owner deletes one section and keeps the others', async () => {
+    const { owner, article, section } = await articleWithSection();
+    await addSection(owner, article.id, 'Week 2', now);
+    expect(await deleteSection(owner, section.id, memoryStorage())).toBe(true);
+    expect(await listSections(article.id)).toMatchObject([{ title: 'Week 2' }]);
+  });
+
+  test('refuses anyone but the owner, and an unknown section', async () => {
+    const { owner, section: kept } = await articleWithSection();
+    const storage = memoryStorage();
+    expect(await deleteSection(await makeUser(), kept.id, storage)).toBe(false);
+    expect(await deleteSection(null, kept.id, storage)).toBe(false);
+    expect(await deleteSection(owner, randomUUID(), storage)).toBe(false);
+    expect(await deleteSection(owner, 'not-a-uuid', storage)).toBe(false);
+    expect(await db.$count(section)).toBe(1);
+  });
+
+  test('deletes the images only that section uses', async () => {
+    const { owner, article, section: doomed } = await articleWithSection();
+    const other = await addSection(owner, article.id, 'Week 2', now);
+    const storage = memoryStorage();
+    const upload = async (to: { id: string }) => {
+      const png = Buffer.from('\x89PNG\r\n\x1a\n', 'latin1');
+      const saved = await saveImage(owner, to.id, png, storage);
+      if (!saved.ok) throw new Error(saved.reason);
+      return saved.id;
+    };
+    const imageBlock = (id: string) => ({
+      type: 'image',
+      props: { url: `/images/${id}` },
+    });
+    const own = await upload(article);
+    const shared = await upload(article);
+    const [elsewhere] = await db
+      .insert(articleTable)
+      .values({ ...article, id: undefined })
+      .returning();
+    const fromElsewhere = await upload(elsewhere);
+
+    const save = { version: 1, writer: 'tab-1' };
+    await saveSection(owner, doomed.id, {
+      ...save,
+      content: [own, shared, fromElsewhere].map(imageBlock),
+    });
+    await saveSection(owner, other!.id, {
+      ...save,
+      content: [imageBlock(shared)],
+    });
+
+    expect(await deleteSection(owner, doomed.id, storage)).toBe(true);
+    const kept = [shared, fromElsewhere].sort();
+    expect([...storage.files.keys()].sort()).toEqual(kept);
+    const rows = await db.select({ id: image.id }).from(image);
+    expect(rows.map((row) => row.id).sort()).toEqual(kept);
+  });
+
+  test('keeps an image that another article of the owner uses', async () => {
+    const { owner, article, section: doomed } = await articleWithSection();
+    const storage = memoryStorage();
+    const png = Buffer.from('\x89PNG\r\n\x1a\n', 'latin1');
+    const saved = await saveImage(owner, article.id, png, storage);
+    if (!saved.ok) throw new Error(saved.reason);
+    const [other] = await db
+      .insert(articleTable)
+      .values({ ...article, id: undefined })
+      .returning();
+    const copy = await addSection(owner, other.id, 'Copy', now);
+    for (const id of [doomed.id, copy!.id]) {
+      await saveSection(owner, id, {
+        content: [{ type: 'image', props: { url: `/images/${saved.id}` } }],
+        version: 1,
+        writer: 'tab-1',
+      });
+    }
+    await deleteSection(owner, doomed.id, storage);
+    expect(storage.files.has(saved.id)).toBe(true);
+    expect(await db.$count(image)).toBe(1);
+  });
+
+  test('a file that cannot be removed does not fail the deletion', async () => {
+    const { owner, article, section: doomed } = await articleWithSection();
+    const storage = {
+      ...memoryStorage(),
+      delete: () => Promise.reject(new Error('locked')),
+    };
+    const png = Buffer.from('\x89PNG\r\n\x1a\n', 'latin1');
+    const saved = await saveImage(owner, article.id, png, storage);
+    if (!saved.ok) throw new Error(saved.reason);
+    await saveSection(owner, doomed.id, {
+      content: [{ type: 'image', props: { url: `/images/${saved.id}` } }],
+      version: 1,
+      writer: 'tab-1',
+    });
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await deleteSection(owner, doomed.id, storage)).toBe(true);
+    expect(logged).toHaveBeenCalled();
+    logged.mockRestore();
   });
 });

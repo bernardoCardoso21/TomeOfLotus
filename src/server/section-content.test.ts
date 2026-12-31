@@ -58,3 +58,21 @@ test('rejects content over 1 MB', () => {
   const text = { type: 'text', text: 'a'.repeat(1024 * 1024), styles: {} };
   expect(parseContent([paragraph(text)])).toBeNull();
 });
+
+test('an image block keeps only the address of an uploaded image', () => {
+  const own = '/images/0b0e3c9e-5f0a-4a52-9a54-0d6a3f3c1a11';
+  const image = (url: string) => ({
+    ...paragraph(),
+    type: 'image',
+    props: { url },
+  });
+  const nested = (url: string) => ({ ...paragraph(), children: [image(url)] });
+  expect(
+    parseContent([
+      image(own),
+      image('https://elsewhere.test/spy.png'),
+      image(`//elsewhere.test${own}`),
+      nested('https://elsewhere.test/spy.png'),
+    ]),
+  ).toEqual([image(own), image(''), image(''), nested('')]);
+});

@@ -98,7 +98,7 @@ describe('section stores', () => {
 
   test.each([
     [0, 'failed'],
-    [404, 'failed'],
+    [404, 'deleted'],
     [401, 'signed-out'],
     [400, 'refused'],
     [500, 'failed'],
@@ -225,5 +225,74 @@ describe('section stores', () => {
     stores.clear();
     expect(stores.isSafeToLeave()).toBe(true);
     expect(storeFor(fromServer).section().title).toBe('Week 1');
+  });
+
+  test('remove drops the unsaved text of a deleted section', async () => {
+    const { stores, storage, storeFor, requests } = setup();
+    const listener = vi.fn();
+    storeFor(fromServer).change({ title: 'A' });
+    stores.persist();
+    stores.subscribe(listener);
+    stores.remove('s1');
+    expect(listener).toHaveBeenCalled();
+    expect(stores.state()).toBe('idle');
+    expect(stores.isSafeToLeave()).toBe(true);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(requests).toHaveLength(0);
+    stores.persist();
+    expect(storage.getItem('unsaved-section:s1')).toBeNull();
+  });
+
+  test('tracked work counts as saving until it ends', async () => {
+    const { stores } = setup();
+    const listener = vi.fn();
+    stores.subscribe(listener);
+    let finish: (value: string) => void = () => {};
+    const work = stores.track(new Promise<string>((r) => (finish = r)));
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(stores.state()).toBe('saving');
+    expect(stores.isSafeToLeave()).toBe(false);
+
+    finish('done');
+    expect(await work).toBe('done');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(listener).toHaveBeenCalledTimes(2);
+    expect(stores.state()).toBe('idle');
+    expect(stores.isSafeToLeave()).toBe(true);
+  });
+
+  test('tracked work that fails stops counting too', async () => {
+    const { stores } = setup();
+    await expect(
+      stores.track(Promise.reject(new Error('refused'))),
+    ).rejects.toThrow('refused');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(stores.state()).toBe('idle');
+    expect(stores.isSafeToLeave()).toBe(true);
+  });
+
+  test('settle waits for tracked work and for the change it leads to', async () => {
+    const { stores, storeFor, requests } = setup();
+    const store = storeFor(fromServer);
+    let finish = () => {};
+    const work = stores.track(new Promise<void>((r) => (finish = r)));
+    void work.then(() => store.change({ content: [block('image')] }));
+    const settled = vi.fn();
+    void stores.settle().then(settled);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(settled).not.toHaveBeenCalled();
+    finish();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(settled).toHaveBeenCalledWith(true);
+    expect(requests).toHaveLength(1);
+  });
+
+  test('settle says so when tracked work takes too long', async () => {
+    const { stores } = setup();
+    void stores.track(new Promise(() => {}));
+    const settled = vi.fn();
+    void stores.settle().then(settled);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(settled).toHaveBeenCalledWith(false);
   });
 });

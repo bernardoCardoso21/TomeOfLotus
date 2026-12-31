@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
   addDecklistBlock,
@@ -105,6 +106,29 @@ test('R-43 collapse and expand sections', async ({ page }) => {
   await expect(page.getByText('Body of Two')).toBeVisible();
 });
 
+test('R-43 a reader collapses a section, and it is open again after a reload', async ({
+  browser,
+  page,
+}) => {
+  await signUp(page);
+  const { url } = await createArticle(page, { visibility: 'Public' });
+  await editor(await addSection(page, 'Week 1')).fill('Body of week 1');
+  await waitForSaved(page);
+
+  const reader = await browser.newPage();
+  await reader.goto(url);
+  const body = reader.getByText('Body of week 1');
+  await expect(body).toBeVisible();
+  await reader.getByRole('heading', { name: 'Week 1' }).click();
+  await expect(body).toBeHidden();
+  await reader.getByRole('button', { name: 'Expand' }).click();
+  await expect(body).toBeVisible();
+  await reader.getByRole('button', { name: 'Collapse' }).click();
+  await expect(body).toBeHidden();
+  await reader.reload();
+  await expect(body).toBeVisible();
+});
+
 test('R-44 text block', async ({ page }) => {
   await signUp(page);
   await createArticle(page);
@@ -155,6 +179,7 @@ test('R-45 image block', async ({ page }) => {
   await s.getByRole('button', { name: 'Upload image' }).click();
   await s.locator('input[type="file"]').setInputFiles(boardImage);
   await expect(s.locator('img[src*="/images/"]')).toBeVisible();
+  await s.locator('img[src*="/images/"]').click();
   await s.getByRole('button', { name: 'Edit caption' }).click();
   await page.keyboard.type('Turn 3 board');
   await page.keyboard.press('Enter');
@@ -164,6 +189,22 @@ test('R-45 image block', async ({ page }) => {
   const saved = section(page, 'Board states');
   await expect(saved.locator('img[src*="/images/"]')).toBeVisible();
   await expect(saved.getByText('Turn 3 board')).toBeVisible();
+});
+
+test('R-45 a file that is not an image is refused', async ({ page }) => {
+  await signUp(page);
+  await createArticle(page);
+  const s = await addSection(page, 'Board states');
+  await insertBlock(s, 'image');
+  await s.locator('input[type="file"]').setInputFiles({
+    name: 'fake.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from('not an image'),
+  });
+  await expect(
+    page.getByText('Upload failed. Use a PNG, JPEG, WebP or GIF up to 10 MB.'),
+  ).toBeVisible();
+  await expect(s.locator('img[src*="/images/"]')).toHaveCount(0);
 });
 
 test('R-46 card reference', async ({ browser, page }) => {
@@ -189,6 +230,236 @@ test('R-46 card reference', async ({ browser, page }) => {
   await expect(
     reader.page.getByRole('img', { name: 'Command and Conquer' }),
   ).toBeVisible();
+});
+
+test('R-45 a dropped or pasted file that is not an image is refused', async ({
+  page,
+}) => {
+  await signUp(page);
+  await createArticle(page);
+  const s = await addSection(page, 'Board states');
+  const ed = editor(s);
+  const alert = s.getByRole('alert');
+  for (const file of [
+    { name: 'notes.pdf', type: 'application/pdf' },
+    { name: 'fake.png', type: 'image/png' },
+  ]) {
+    await ed.click();
+    await ed.evaluate((element, { name, type }) => {
+      const clipboardData = new DataTransfer();
+      clipboardData.items.add(new File(['not an image'], name, { type }));
+      element.dispatchEvent(
+        new ClipboardEvent('paste', {
+          clipboardData,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    }, file);
+    await expect(alert).toContainText('Use a PNG, JPEG, WebP or GIF');
+  }
+});
+
+test('R-45 pasting a web page leaves out its images', async ({ page }) => {
+  await signUp(page);
+  await createArticle(page);
+  const s = await addSection(page, 'Pasted');
+  await editor(s).click();
+  await editor(s).evaluate((element) => {
+    const clipboardData = new DataTransfer();
+    clipboardData.setData(
+      'text/html',
+      '<p>Quoted text</p><img src="https://elsewhere.test/spy.png">',
+    );
+    element.dispatchEvent(
+      new ClipboardEvent('paste', {
+        clipboardData,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+  });
+  await expect(s).toContainText('Quoted text');
+  await expect(s.locator('img[src*="elsewhere"]')).toHaveCount(0);
+});
+
+test('R-45 an image of a private article is not found for others', async ({
+  browser,
+  page,
+}) => {
+  await signUp(page);
+  const { url } = await createArticle(page, { visibility: 'Private' });
+  const upload = (buffer: Buffer) =>
+    page.request.post(`/api${new URL(url).pathname}/images`, {
+      multipart: { file: { name: 'a.png', mimeType: 'image/png', buffer } },
+    });
+  const uploaded = await upload(await readFile(boardImage));
+  expect(uploaded.status()).toBe(201);
+  const image = (await uploaded.json()).url;
+  expect((await upload(Buffer.from('<svg/>'))).status()).toBe(415);
+  expect((await upload(Buffer.alloc(10 * 1024 * 1024 + 1))).status()).toBe(413);
+
+  const own = await page.request.get(image);
+  expect(own.headers()).toMatchObject({
+    'content-type': 'image/png',
+    'x-content-type-options': 'nosniff',
+    'cache-control': 'private, no-cache',
+  });
+  const stranger = await browser.newContext();
+  expect((await stranger.request.get(image)).status()).toBe(404);
+  const again = await stranger.request.post(
+    `/api${new URL(url).pathname}/images`,
+    { multipart: { file: 'x' } },
+  );
+  expect(again.status()).toBe(401);
+});
+
+test('R-46 writing goes on after a card reference', async ({ page }) => {
+  await signUp(page);
+  await createArticle(page);
+  const s = await addSection(page, 'Tech');
+  await editor(s).click();
+  await page.keyboard.type('Side in [[deja vu');
+  await expect(
+    page.getByRole('option', { name: 'Potion of Déjà Vu' }),
+  ).toBeVisible();
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('against Kano');
+  await waitForSaved(page);
+  await page.reload();
+  await expect(section(page, 'Tech')).toContainText(
+    'Side in Potion of Déjà Vu against Kano',
+  );
+});
+
+test('R-42 deleting a section drops its unsaved text', async ({ page }) => {
+  await signUp(page);
+  await createArticle(page);
+  const s = await addSection(page, 'Doomed');
+  await page.route('**/api/sections/*', (route) => route.abort());
+  await editor(s).click();
+  await page.keyboard.type('Never sent');
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Save failed' }),
+  ).toBeVisible();
+  await s.getByRole('button', { name: 'Delete section' }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Delete' })
+    .click();
+  await expect(section(page, 'Doomed')).toHaveCount(0);
+  await expect(
+    page.getByRole('status').filter({ hasText: /Save|deleted/ }),
+  ).toHaveCount(0);
+});
+
+async function pasteFiles(
+  target: Locator,
+  files: { name: string; type: string; base64: string }[],
+  html?: string,
+) {
+  await target.click();
+  await target.evaluate(
+    (element, { files, html }) => {
+      const clipboardData = new DataTransfer();
+      if (html) clipboardData.setData('text/html', html);
+      for (const { name, type, base64 } of files) {
+        const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+        clipboardData.items.add(new File([bytes], name, { type }));
+      }
+      element.dispatchEvent(
+        new ClipboardEvent('paste', {
+          clipboardData,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    },
+    { files, html },
+  );
+}
+
+test('R-45 pasting an image copied from a web page uploads it', async ({
+  page,
+}) => {
+  await signUp(page);
+  await createArticle(page);
+  const s = await addSection(page, 'Copied');
+  const base64 = await readFile(boardImage, 'base64');
+  await pasteFiles(
+    editor(s),
+    [{ name: 'image.png', type: 'image/png', base64 }],
+    '<meta charset="utf-8"><img src="https://elsewhere.test/board.png">',
+  );
+  await expect(s.locator('img[src^="/images/"]')).toHaveCount(1);
+});
+
+test('R-45 the message for a refused file stays while others upload', async ({
+  page,
+}) => {
+  await signUp(page);
+  await createArticle(page);
+  const s = await addSection(page, 'Mixed');
+  await pasteFiles(editor(s), [
+    { name: 'bad.svg', type: 'image/svg+xml', base64: btoa('<svg/>') },
+    {
+      name: 'good.png',
+      type: 'image/png',
+      base64: await readFile(boardImage, 'base64'),
+    },
+  ]);
+  await expect(s.locator('img[src^="/images/"]')).toHaveCount(1);
+  const alert = page.getByRole('alert').filter({ hasText: 'Upload failed' });
+  await expect(alert).toBeVisible();
+  await alert.getByRole('button', { name: 'Dismiss' }).click();
+  await expect(alert).toHaveCount(0);
+});
+
+test('R-42 a section deleted in another tab can be deleted here too', async ({
+  context,
+  page,
+}) => {
+  await signUp(page);
+  const { url } = await createArticle(page);
+  await addSection(page, 'Doomed');
+  const other = await context.newPage();
+  await other.goto(url);
+  const stale = section(other, 'Doomed');
+  await expect(editor(stale)).toBeVisible();
+  for (const tab of [page, other]) {
+    if (tab === other) {
+      await editor(stale).click();
+      await other.keyboard.type('Too late');
+      await expect(
+        other.getByRole('status').filter({ hasText: 'deleted in another tab' }),
+      ).toBeVisible();
+    }
+    await section(tab, 'Doomed')
+      .getByRole('button', { name: 'Delete section' })
+      .click();
+    await tab
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Delete' })
+      .click();
+    await expect(section(tab, 'Doomed')).toHaveCount(0);
+  }
+});
+
+test('R-43 selecting the title with the mouse does not collapse', async ({
+  page,
+}) => {
+  await signUp(page);
+  await createArticle(page);
+  const s = await addSection(page, 'Week 1');
+  const title = (await s.getByLabel('Section title').boundingBox())!;
+  const date = (await s.locator('time').boundingBox())!;
+  await page.mouse.move(title.x + 20, title.y + title.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(date.x + 10, date.y + date.height / 2, { steps: 5 });
+  await page.mouse.up();
+  await expect(s.getByRole('button', { name: 'Collapse' })).toBeVisible();
+  await s.locator('time').click();
+  await expect(s.getByRole('button', { name: 'Expand' })).toBeVisible();
 });
 
 test('R-47 decklist block', async ({ page }) => {

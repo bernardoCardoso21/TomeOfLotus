@@ -60,6 +60,23 @@ button.primary:hover {
   filter: brightness(1.1);
 }
 
+button.danger {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: #fff;
+}
+
+button.danger:hover {
+  filter: brightness(1.1);
+}
+
+button.quiet {
+  padding: 2px 8px;
+  border-color: transparent;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
 button:disabled {
   opacity: 0.6;
   cursor: default;
@@ -198,6 +215,20 @@ button:disabled {
   gap: 16px;
   padding-bottom: 6px;
   border-bottom: 1px solid var(--line);
+  cursor: pointer;
+}
+
+.section .collapse {
+  align-self: center;
+  display: flex;
+  margin-right: -8px;
+  padding: 4px;
+  border-color: transparent;
+  color: var(--muted);
+}
+
+.section .collapse[aria-expanded='false'] svg {
+  transform: rotate(-90deg);
 }
 
 .section h2 {
@@ -210,6 +241,27 @@ button:disabled {
   color: var(--muted);
   font-size: 0.875rem;
   white-space: nowrap;
+}
+
+.confirm {
+  max-width: 420px;
+  padding: 20px 24px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: inherit;
+}
+
+.confirm::backdrop {
+  background: rgb(43 42 51 / 40%);
+}
+
+.confirm p {
+  margin: 0 0 16px;
+  overflow-wrap: anywhere;
+}
+
+.confirm .actions {
+  justify-content: flex-end;
 }
 
 .add-section input {
@@ -253,12 +305,13 @@ button:disabled {
 }
 
 .save-status[data-state='failed'],
-.save-status[data-state='conflict'] {
+.save-status[data-state='conflict'],
+.save-status[data-state='deleted'] {
   border-color: var(--danger);
   color: var(--danger);
 }
 
-.section.read-only .bn-editor {
+.read-only .bn-editor {
   padding-inline: 0;
 }
 
@@ -273,4 +326,23 @@ button:disabled {
 
 .section [data-content-type='heading'][data-level='3'] {
   --level: 1.1em;
+}
+
+.card-reference {
+  border-bottom: 1px dotted var(--accent);
+  color: var(--accent);
+  cursor: default;
+}
+
+.card-image {
+  position: fixed;
+  z-index: 100;
+  border-radius: 12px;
+  box-shadow: 0 8px 28px rgb(43 42 51 / 30%);
+  pointer-events: none;
+}
+
+/* An image block left empty: only its author can fill it. */
+.read-only .bn-add-file-button {
+  display: none;
 }

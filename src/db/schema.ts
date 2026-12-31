@@ -112,3 +112,20 @@ export const decklist = pgTable(
   },
   (table) => [index('decklist_article_idx').on(table.articleId)],
 );
+
+export const image = pgTable(
+  'image',
+  {
+    /** Also the key in storage. */
+    id: uuid('id').primaryKey(),
+    articleId: uuid('article_id')
+      .notNull()
+      .references(() => article.id, { onDelete: 'cascade' }),
+    mime: text('mime').notNull(),
+    bytes: integer('bytes').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [index('image_article_idx').on(table.articleId)],
+);

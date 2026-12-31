@@ -49,3 +49,13 @@ export async function makeArticle({
     .returning();
   return { owner, hero, article: created };
 }
+
+export function memoryStorage() {
+  const files = new Map<string, Uint8Array>();
+  return {
+    files,
+    put: async (key: string, bytes: Uint8Array) => void files.set(key, bytes),
+    get: async (key: string) => files.get(key) ?? null,
+    delete: async (key: string) => void files.delete(key),
+  };
+}

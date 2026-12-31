@@ -1,19 +1,20 @@
 import type { SectionView } from '@/server/sections';
 import { SectionEditor } from './ArticleSections';
-import { SectionDate } from './SectionDate';
+import { SectionFrame } from './SectionFrame';
 
 export function ReadOnlySections({ sections }: { sections: SectionView[] }) {
-  return sections.map((section) => (
-    <section
-      key={section.id}
-      aria-label={section.title}
-      className="section read-only"
-    >
-      <header>
-        <h2>{section.title}</h2>
-        <SectionDate date={section.createdOn} />
-      </header>
-      <SectionEditor initialContent={section.content} />
-    </section>
-  ));
+  return (
+    <div className="read-only">
+      {sections.map((section) => (
+        <SectionFrame
+          key={section.id}
+          name={section.title}
+          createdOn={section.createdOn}
+          title={<h2>{section.title}</h2>}
+        >
+          <SectionEditor initialContent={section.content} />
+        </SectionFrame>
+      ))}
+    </div>
+  );
 }

@@ -178,4 +178,40 @@ describe('createAutosaver', () => {
     await vi.advanceTimersByTimeAsync(800);
     expect(saves[1].patch).toEqual({ body: 'small' });
   });
+
+  test('a section deleted elsewhere stops saving and keeps the text', async () => {
+    const { saver, saves, states } = setup();
+    saver.change({ body: 'one' });
+    vi.advanceTimersByTime(800);
+    await saves[0].finish('deleted');
+    saver.change({ body: 'two' });
+    saver.flush();
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(states.at(-1)).toBe('deleted');
+    expect(saves).toHaveLength(1);
+    expect(saver.unsaved()).toEqual({ body: 'two' });
+  });
+
+  test('after stop, a waiting change is never saved', async () => {
+    const { saver, saves } = setup();
+    saver.change({ body: 'one' });
+    saver.stop();
+    saver.change({ body: 'two' });
+    saver.flush();
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(saves).toHaveLength(0);
+    expect(saver.unsaved()).toBeNull();
+  });
+
+  test('after stop, a save in flight that fails is not retried', async () => {
+    const { saver, saves, states } = setup();
+    saver.change({ body: 'one' });
+    vi.advanceTimersByTime(800);
+    saver.stop();
+    await saves[0].finish('failed');
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(saves).toHaveLength(1);
+    expect(states).not.toContain('failed');
+    expect(saver.unsaved()).toBeNull();
+  });
 });

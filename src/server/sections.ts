@@ -1,10 +1,12 @@
-import { and, asc, eq, or, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, or, sql } from 'drizzle-orm';
 import { db } from '@/db/client';
-import { article, section } from '@/db/schema';
+import { article, image, section } from '@/db/schema';
 import { localDate } from '@/lib/dates';
 import { isUuid } from '@/lib/uuid';
 import { getEditableArticle, type Viewer } from './access';
+import { imageIdsIn } from './images';
 import type { Block } from './section-content';
+import type { Storage } from './storage';
 
 export const maxTitleLength = 200;
 
@@ -77,18 +79,76 @@ export async function addSection(
   });
 }
 
+/** The section's article, when the viewer may change it. */
+async function findEditableSection(viewer: Viewer, id: string) {
+  if (!isUuid(id)) return null;
+  const [found] = await db
+    .select({ articleId: section.articleId })
+    .from(section)
+    .where(eq(section.id, id));
+  return found && (await getEditableArticle(viewer, found.articleId))
+    ? found
+    : null;
+}
+
+export async function deleteSection(
+  viewer: Viewer,
+  id: string,
+  storage: Storage,
+): Promise<boolean> {
+  const found = await findEditableSection(viewer, id);
+  if (!found) return false;
+
+  const result = await db.transaction(async (tx) => {
+    const [deleted] = await tx
+      .delete(section)
+      .where(eq(section.id, id))
+      .returning({ content: sectionColumns.content });
+    if (!deleted) return null;
+    const others = await tx
+      .select({ content: sectionColumns.content })
+      .from(section)
+      .innerJoin(article, eq(article.id, section.articleId))
+      // Blocks can be copied between the owner's articles.
+      .where(eq(article.ownerId, viewer!.id));
+    const stillUsed = new Set(others.flatMap((s) => imageIdsIn(s.content)));
+    const unused = await tx
+      .delete(image)
+      .where(
+        and(
+          eq(image.articleId, found.articleId),
+          inArray(
+            image.id,
+            imageIdsIn(deleted.content).filter((i) => !stillUsed.has(i)),
+          ),
+        ),
+      )
+      .returning({ id: image.id });
+    await tx
+      .update(article)
+      .set({ updatedAt: new Date() })
+      .where(eq(article.id, found.articleId));
+    return { unused };
+  });
+  if (!result) return false;
+  // The section is gone either way; a file left behind only takes space.
+  await Promise.all(
+    result.unused.map((unused) =>
+      storage
+        .delete(unused.id)
+        .catch((error) => console.error('Image not removed', error)),
+    ),
+  );
+  return true;
+}
+
 export async function saveSection(
   viewer: Viewer,
   id: string,
   { title, content, version, writer }: SectionPatch,
 ): Promise<SaveResult> {
-  if (!isUuid(id)) return { status: 'not-found' };
-  const [found] = await db
-    .select({ articleId: section.articleId })
-    .from(section)
-    .where(eq(section.id, id));
-  if (!found || !(await getEditableArticle(viewer, found.articleId)))
-    return { status: 'not-found' };
+  const found = await findEditableSection(viewer, id);
+  if (!found) return { status: 'not-found' };
 
   const parsedTitle = title === undefined ? undefined : parseTitle(title);
   if (parsedTitle === null) return { status: 'invalid' };

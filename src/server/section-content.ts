@@ -1,3 +1,5 @@
+import { uploadedImageId } from '@/lib/own-image-url';
+
 const maxBytes = 1024 * 1024;
 const safeProtocols = [
   'http:',
@@ -37,6 +39,15 @@ function withoutUnsafeUrls(value: unknown): unknown {
     );
   }
   if (!isObject(value)) return value;
+  // Readers load images, so one from another site would tell it who reads.
+  if (value.type === 'image' && isObject(value.props)) {
+    const { props, ...rest } = value;
+    const url = uploadedImageId(props.url) ? props.url : '';
+    return {
+      ...(withoutUnsafeUrls(rest) as object),
+      props: { ...props, url },
+    };
+  }
   return Object.fromEntries(
     Object.entries(value).map(([key, entry]) => [
       key,
