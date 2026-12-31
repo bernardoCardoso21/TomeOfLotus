@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import { db } from '@/db/client';
-import { article, card, user } from '@/db/schema';
+import { article, card, decklist, user } from '@/db/schema';
 
 export async function resetDb() {
   await db.execute(sql`truncate "user", card cascade`);
@@ -15,7 +15,10 @@ export async function makeUser() {
   return { id };
 }
 
-export async function makeHero(name = 'Viserai, Rune Blood') {
+export async function makeHero(
+  name = 'Viserai, Rune Blood',
+  legality: { legalFormats?: string[]; livingLegendFormats?: string[] } = {},
+) {
   const row = {
     id: randomUUID(),
     name,
@@ -25,6 +28,7 @@ export async function makeHero(name = 'Viserai, Rune Blood') {
     legalFormats: ['Classic Constructed'],
     livingLegendFormats: [],
     imageUrl: 'https://cards.test/hero.png',
+    ...legality,
   };
   await db.insert(card).values(row);
   return row;
@@ -32,11 +36,13 @@ export async function makeHero(name = 'Viserai, Rune Blood') {
 
 export async function makeArticle({
   visibility,
+  hero: heroName,
 }: {
   visibility: 'public' | 'private' | 'friends';
+  hero?: string;
 }) {
   const owner = await makeUser();
-  const hero = await makeHero();
+  const hero = await makeHero(heroName);
   const [created] = await db
     .insert(article)
     .values({
@@ -48,6 +54,22 @@ export async function makeArticle({
     })
     .returning();
   return { owner, hero, article: created };
+}
+
+export async function makeList(articleId: string, heroCardId: string) {
+  const [created] = await db
+    .insert(decklist)
+    .values({
+      articleId,
+      heroCardId,
+      sourceUrl: 'https://fabrary.net/decks/A',
+      sourceDeckId: 'A',
+      name: 'Arcane Midrange',
+      format: 'Classic Constructed',
+      cards: [],
+    })
+    .returning();
+  return created;
 }
 
 export function memoryStorage() {

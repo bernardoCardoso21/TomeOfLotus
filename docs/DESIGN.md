@@ -83,8 +83,9 @@ Everything runs locally: `docker compose up` starts Postgres and Mailpit; `npm r
 ### Decklists and the record table (R-47, R-50 to R-53)
 
 - "Latest list" is the last decklist block in the section with the highest position that has one; if no section has one, the creation list (R-51).
-- The record table lists every hero legal in the article's format (from card data), with wins and losses for the selected list; heroes with no games show 0-0. Living Legend heroes are not legal, so they are listed only when the list has games against them (R-50). A selector picks an older list (R-52).
-- Results are stored per list and opponent hero, with the time they were fetched. They are fetched when a list is added and when the owner clicks "Refresh results", never on page views (R-53).
+- The record table lists every hero legal in the article's format (from card data), with wins and losses for the selected list; heroes with no games show 0-0. Living Legend heroes are not legal, so they are listed only when the list has games against them (R-50); so is any other hero not legal in the format. Heroes with games come first, most games first, then the rest by name. A selector picks an older list (R-52).
+- Results are stored per list and opponent hero; the list keeps the time they were fetched. They are fetched when a list is added and when the owner clicks "Refresh results", never on page views (R-53).
+- When results cannot be fetched, a new list is still added and the page says "Results have not been fetched yet."; a refresh keeps the old results and shows an error.
 
 ### DeckSource: the open question
 
@@ -131,10 +132,11 @@ section
 decklist
   id, article_id -> article, section_id -> section (null for the creation list),
   block_id (BlockNote block id, null for the creation list),
-  source_url, source_deck_id, name, hero_card_id, format, cards (jsonb), fetched_at
+  source_url, source_deck_id, name, hero_card_id, format, cards (jsonb), fetched_at,
+  results_fetched_at (null until the results are fetched for the first time)
 
 result
-  decklist_id -> decklist, opponent_hero_card_id, wins, losses, fetched_at
+  decklist_id -> decklist, opponent_hero_card_id, wins, losses
   primary key (decklist_id, opponent_hero_card_id)
 
 image

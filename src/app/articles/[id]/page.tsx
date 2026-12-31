@@ -1,8 +1,10 @@
 import { notFound } from 'next/navigation';
 import { EditableSections } from '@/components/ArticleSections';
 import { ReadOnlySections } from '@/components/ReadOnlySections';
+import { RecordTable } from '@/components/RecordTable';
 import { SiteHeader } from '@/components/SiteHeader';
 import { canEdit, getReadableArticle } from '@/server/access';
+import { getRecord } from '@/server/record';
 import { listSections } from '@/server/sections';
 import { getViewer } from '@/server/viewer';
 
@@ -12,7 +14,11 @@ export default async function ArticlePage({
   const viewer = await getViewer();
   const article = await getReadableArticle(viewer, (await params).id);
   if (!article) notFound();
-  const sections = await listSections(article.id);
+  const [record, sections] = await Promise.all([
+    getRecord(article),
+    listSections(article.id),
+  ]);
+  const isOwner = canEdit(viewer, article);
 
   return (
     <>
@@ -34,7 +40,8 @@ export default async function ArticlePage({
             </p>
           </div>
         </div>
-        {canEdit(viewer, article) ? (
+        <RecordTable record={record} canRefresh={isOwner} />
+        {isOwner ? (
           <EditableSections articleId={article.id} sections={sections} />
         ) : (
           <ReadOnlySections sections={sections} />

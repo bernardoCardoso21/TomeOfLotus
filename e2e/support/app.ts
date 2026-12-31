@@ -186,9 +186,13 @@ export async function registerDeck(
   expect(response.ok).toBe(true);
 }
 
+export async function failResults(deckId: string) {
+  await setResults(deckId, null);
+}
+
 export async function setResults(
   deckId: string,
-  results: { opponentHero: string; wins: number; losses: number }[],
+  results: { opponentHero: string; wins: number; losses: number }[] | null,
 ) {
   const response = await fetch(`${FAKE_DECK_SOURCE}/decks/${deckId}/results`, {
     method: 'PUT',

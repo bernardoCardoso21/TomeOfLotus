@@ -4,6 +4,7 @@ import { article, decklist } from '@/db/schema';
 import { makeHero, makeUser, resetDb } from '@/test/db';
 import { createArticle, listMyArticles } from './articles';
 import type { Deck, DeckSource } from './deck-source';
+import { getRecord } from './record';
 
 const deck: Deck = {
   deckId: 'A',
@@ -12,8 +13,15 @@ const deck: Deck = {
   format: 'Classic Constructed',
   cards: [{ name: 'Mauvrion Skies', color: 'Red', quantity: 3 }],
 };
-const working: DeckSource = { getDeck: async () => ({ ok: true, deck }) };
-const failing: DeckSource = { getDeck: async () => ({ ok: false }) };
+const results = [{ opponentHero: 'Viserai, Rune Blood', wins: 3, losses: 1 }];
+const working: DeckSource = {
+  getDeck: async () => ({ ok: true, deck }),
+  getResults: async () => ({ ok: true, results }),
+};
+const failing: DeckSource = {
+  getDeck: async () => ({ ok: false }),
+  getResults: async () => ({ ok: false }),
+};
 const input = {
   url: 'https://fabrary.net/decks/A',
   title: 'My journal',
@@ -62,6 +70,34 @@ describe('createArticle', () => {
         cards: deck.cards,
       },
     ]);
+  });
+
+  test('saves the results of the deck', async () => {
+    const owner = await makeUser();
+    await makeHero();
+    await createArticle(owner.id, input, working);
+
+    const [saved] = await db.select().from(article);
+    expect(await getRecord(saved)).toMatchObject({
+      isFetched: true,
+      rows: [{ hero: 'Viserai, Rune Blood', wins: 3, losses: 1 }],
+    });
+  });
+
+  test('results that cannot be read do not stop the article', async () => {
+    const owner = await makeUser();
+    await makeHero();
+    const result = await createArticle(owner.id, input, {
+      ...working,
+      getResults: failing.getResults,
+    });
+
+    expect(result).toMatchObject({ ok: true });
+    const [saved] = await db.select().from(article);
+    expect(await getRecord(saved)).toMatchObject({
+      isFetched: false,
+      rows: [{ wins: 0, losses: 0 }],
+    });
   });
 
   test('a deck that cannot be read saves nothing', async () => {

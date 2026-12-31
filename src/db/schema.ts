@@ -7,6 +7,7 @@ import {
   jsonb,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uuid,
@@ -109,8 +110,27 @@ export const decklist = pgTable(
     fetchedAt: timestamp('fetched_at', { withTimezone: true })
       .notNull()
       .defaultNow(),
+    /** Null until the results are fetched for the first time. */
+    resultsFetchedAt: timestamp('results_fetched_at', { withTimezone: true }),
   },
   (table) => [index('decklist_article_idx').on(table.articleId)],
+);
+
+export const result = pgTable(
+  'result',
+  {
+    decklistId: uuid('decklist_id')
+      .notNull()
+      .references(() => decklist.id, { onDelete: 'cascade' }),
+    opponentHeroCardId: text('opponent_hero_card_id')
+      .notNull()
+      .references(() => card.id),
+    wins: integer('wins').notNull(),
+    losses: integer('losses').notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.decklistId, table.opponentHeroCardId] }),
+  ],
 );
 
 export const image = pgTable(

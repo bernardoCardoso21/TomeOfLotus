@@ -425,9 +425,130 @@ Inline content `cardReference` with props `cardId` and `name`, and no content of
 
 ---
 
-# Slices 3 to 7: task outline
+# Slice 3: deck record (accepted 2026-12-31)
 
-**3. Deck record.** `result` table; `getResults` on `DeckSource`. Table assembly from legal heroes and results, 0-0 for the rest. Results fetched on create and on refresh only; a failed refresh keeps the old results and says so. Articles from slice 1 have no results until refreshed.
+Status: written on 2026-12-31 and built straight after, at the author's request. Build it as slices 1 and 2 were built: in the session, one fresh reviewer at the end, no commits until the author asks.
+
+**At the demo the author can:** see the deck's wins and losses against every legal hero, and refresh them.
+
+**Requirements:** R-10, R-50, R-53. All of it runs against the fake deck source; the real one is still undecided.
+
+## Findings
+
+Checked on 2026-12-31 in card data v8.2.0 and the local database.
+
+1. **Classic Constructed has 44 legal heroes**, so the full table would push the sections far down the page. No two heroes share a name, so results can be matched by name.
+2. **"No games" and "never fetched" look the same in the design's tables.** Articles from slice 1, and any article whose results fail to load, would show 0-0 everywhere as if that were the record. The list has to remember when its results were fetched.
+
+## Decisions
+
+- **`decklist.results_fetched_at` replaces `result.fetched_at`.** Empty means never fetched, and the page says "Results have not been fetched yet."
+- **A deck whose results fail to load still creates the article.** R-11 refuses only decks that cannot be read; the owner can refresh later.
+- **Heroes with games come first**, most games first, then the rest by name. The table scrolls inside its own box.
+- **Any hero with games is listed**, not only retired ones. A hero banned after the games were played would otherwise vanish with them.
+- **A refresh does not change the article's last-updated date.** Nothing was written, and R-14 sorts by that date.
+- **No list selector yet.** It belongs to R-52, in slice 4. Until then the current list is the creation list.
+
+## Review focus (slice 3)
+
+1. The source is down during a refresh: the old results stay and the page says so. (Tasks 15, 16)
+2. The source has the deck but not its results: the article is created, and the page says the results are missing. (Task 15)
+3. An opponent disappears from the source: the refresh removes the old row too. (Task 15)
+4. The same opponent comes twice in one answer: the games are added up. (Task 15)
+5. "Refresh results" is clicked in two tabs at once: both work, with no error. (Task 15)
+
+**Not covered:** games against a hero name that is not in the card data are left out of the table, with a warning in the server log only. How the real source spells names is not known yet; look at this again when it is chosen.
+
+## Files
+
+| Path                                                    | Responsibility                                |
+| ------------------------------------------------------- | --------------------------------------------- |
+| `src/db/schema.ts`, `drizzle/`                          | `result` table; `decklist.results_fetched_at` |
+| `src/server/deck-source.ts`                             | Gains `getResults`                            |
+| `src/server/record.ts`                                  | Save, refresh and read a list's record        |
+| `src/server/articles.ts`                                | Fetches results when an article is created    |
+| `src/app/actions/record.ts`                             | Refresh action                                |
+| `src/components/RecordTable.tsx`, `RefreshResults.tsx`  | Table for everyone; button for the owner      |
+| `e2e/fake-deck-source/server.mjs`, `e2e/support/app.ts` | A way to make the results fail                |
+
+### Task 14: Results from the deck source
+
+**Files:** modify `src/server/deck-source.ts`, `src/server/deck-source.test.ts`, `src/server/articles.test.ts`.
+
+**Produces:**
+
+```ts
+type HeroResult = { opponentHero: string; wins: number; losses: number };
+type ResultsResult = { ok: true; results: HeroResult[] } | { ok: false };
+// on DeckSource:
+getResults(deckId: string): Promise<ResultsResult>
+```
+
+- [x] **Step 1:** Write failing tests: `getResults('A')` gives `{ ok: true, results }` from `/decks/A/results`; an unknown deck and an unreachable source give `{ ok: false }`.
+- [x] **Step 2:** Run `npm test`. Expected: FAIL, `getResults` is not a function.
+- [x] **Step 3:** Implement, sharing the fetch with `getDeck`.
+- [x] **Step 4:** Run `npm test`. Expected: PASS.
+
+### Task 15: Store and read the record
+
+**Files:** create `src/server/record.ts`, `src/server/record.test.ts`, a migration; modify `src/db/schema.ts`, `src/server/articles.ts`, `src/server/articles.test.ts`, `docs/DESIGN.md`.
+
+**Consumes:** `DeckSource.getResults`, `getEditableArticle`.
+
+**Produces:**
+
+```ts
+type RecordRow = { heroId: string; hero: string; wins: number; losses: number };
+type RecordView = { listId: string; listName: string; isFetched: boolean; rows: RecordRow[] };
+saveResults(tx: Transaction, listId: string, results: HeroResult[]): Promise<void>
+getRecord(article: { id: string; format: string }): Promise<RecordView>
+refreshResults(viewer: Viewer, listId: string, source: DeckSource): Promise<boolean>
+```
+
+Table `result`: `decklist_id` (cascade), `opponent_hero_card_id`, `wins`, `losses`; primary key on the first two.
+
+- [x] **Step 1:** Write failing tests:
+  - `getRecord`: a legal hero with games shows them; one without shows 0-0; a retired hero and a hero of another format are absent without games and present with them; a card that is not a hero is absent. Heroes with games come first, most games first, then by name.
+  - `getRecord` on a list never fetched gives `isFetched: false`; after a fetch with no games, `true`.
+  - `refreshResults` by the owner replaces the results, and an opponent no longer in the answer goes back to 0-0. The same opponent twice is added up. An unknown hero name is skipped and the others are saved.
+  - A failing source gives `false` and keeps the old results. A stranger, a signed-out visitor, an unknown id and `not-a-uuid` give `false`, and the source is not asked.
+  - Two refreshes at once both give `true`. A refresh leaves `article.updated_at` as it was.
+  - `createArticle` saves the deck's results; with a source whose results fail it still creates the article, with `isFetched: false`.
+- [x] **Step 2:** Run `npm test`. Expected: FAIL.
+- [x] **Step 3:** Change the schema and run `npm run db:generate`.
+- [x] **Step 4:** Implement. `saveResults` updates the `decklist` row first, so two refreshes wait for each other, then deletes and inserts. `getRecord` is one query: heroes left-joined to the list's results. Fetch from the source before opening a transaction.
+- [x] **Step 5:** Update the data model and "Decklists and the record table" in DESIGN.md.
+- [x] **Step 6:** Run `npm test` and `npm run db:prepare`. Expected: PASS.
+
+### Task 16: Record table and refresh button (R-10, R-50, R-53)
+
+**Files:** create `src/app/actions/record.ts`, `RecordTable`, `RefreshResults`; modify the article page, `globals.css`, `e2e/fake-deck-source/server.mjs`, `e2e/support/app.ts`, `e2e/record.spec.ts`.
+
+**Consumes:** `getRecord`, `refreshResults`.
+
+**Produces:** `refreshResultsAction(listId: string): Promise<boolean>`; `RecordTable(props: { record: RecordView; canRefresh: boolean })`; `RefreshResults(props: { listId: string })`; `failResults(deckId: string): Promise<void>` in `e2e/support/app.ts`.
+
+- [x] **Step 1:** Add an e2e test, `R-53 a failed refresh keeps the old results`: register a deck with a 1-0, create a public article, make the results fail, refresh, and expect the alert and still `1-0`. A reader of the same article sees the table and no "Refresh results". The fake source answers 503 for results set to `null`.
+- [x] **Step 2:** Build the table between the article head and the sections: heading "Record", text `Current list: <deck name>`, and a table named "Record" with columns "Hero" and "W-L", the hero as the row header.
+- [x] **Step 3:** Build the button, for the owner only and disabled while it works. On failure an alert says `The results could not be refreshed. Try again later.`
+- [x] **Step 4:** Run `npx playwright test -g "R-(10|50|53) "`. Expected: PASS.
+
+### Task 17: Check and demo
+
+- [x] **Step 1:** Run `npm test`, `npm run typecheck`, `npm run lint` and `npm run build`, then `npm run test:e2e` alone. Expected: every test of slices 1 to 3 passes; only tests of slices 4 to 7 fail.
+- [x] **Step 2:** One fresh reviewer checks the slice against this plan. Fix what matters, each with a test that failed first.
+- [x] **Step 3:** Set the three requirements to `green` in REQUIREMENTS.md.
+- [x] **Step 4:** The author does this by hand:
+  1. Open the article from slice 1: the page says its results have not been fetched. Click "Refresh results".
+  2. Create an article from `https://fabrary.net/decks/TOL-VISERAI-A`: Dorinthea 3-1 and Bravo 1-2 come first, everyone else is 0-0.
+  3. Create one from `https://fabrary.net/decks/TOL-VISERAI-B`: Kano, a retired hero, is listed at 0-2.
+  4. Stop the deck source and refresh: an error shows and the results stay. Start it again and refresh.
+  5. Open the public article in a private window: the table is there, the button is not.
+- [x] **Step 5:** On acceptance, set the three to `accepted`. Commit when the author asks.
+
+---
+
+# Slices 4 to 7: task outline
 
 **4. Several decklists.** Custom decklist block with its form and error. Group cards by equipment and weapons, then pitch. Latest-list choice. Decklist rows follow blocks on save, including removal. List selector; the record updates without a reload.
 

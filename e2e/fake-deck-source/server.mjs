@@ -2,7 +2,7 @@
 // GET  /decks/:id          -> deck
 // GET  /decks/:id/results  -> results
 // PUT  /decks/:id          -> register a deck { deck, results } (test control)
-// PUT  /decks/:id/results  -> replace results (test control)
+// PUT  /decks/:id/results  -> replace results; null makes them fail (test control)
 import http from 'node:http';
 import { fixtures } from './fixtures.mjs';
 
@@ -31,6 +31,8 @@ http
     if (req.method === 'GET') {
       const entry = decks[id];
       if (!entry) return send(res, 404, { error: 'deck not found' });
+      if (results && !entry.results)
+        return send(res, 503, { error: 'results unavailable' });
       return send(res, 200, results ? entry.results : entry.deck);
     }
     if (req.method === 'PUT' && results) {

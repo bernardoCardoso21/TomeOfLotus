@@ -34,12 +34,17 @@ describe('the fake deck source', () => {
     format: 'Classic Constructed',
     cards: [],
   };
+  const results = [{ opponentHero: 'Dorinthea Ironsong', wins: 3, losses: 1 }];
+  const answers: Record<string, unknown> = {
+    '/decks/A': deck,
+    '/decks/A/results': results,
+  };
   let server: Server;
 
   beforeEach(async () => {
     server = createServer((req, res) => {
-      const found = req.url === '/decks/A';
-      res.writeHead(found ? 200 : 404).end(JSON.stringify(found ? deck : {}));
+      const answer = answers[req.url!];
+      res.writeHead(answer ? 200 : 404).end(JSON.stringify(answer ?? {}));
     });
     await new Promise<void>((resolve) => server.listen(0, resolve));
     const { port } = server.address() as AddressInfo;
@@ -64,11 +69,23 @@ describe('the fake deck source', () => {
     ).toEqual({ ok: false });
   });
 
+  test('returns the results of a deck', async () => {
+    expect(await getDeckSource().getResults('A')).toEqual({
+      ok: true,
+      results,
+    });
+  });
+
+  test('results of a deck that does not exist are not ok', async () => {
+    expect(await getDeckSource().getResults('B')).toEqual({ ok: false });
+  });
+
   test('an unreachable source is not ok', async () => {
     vi.stubEnv('FAKE_DECK_SOURCE_URL', 'http://localhost:1');
     expect(
       await getDeckSource().getDeck('https://fabrary.net/decks/A'),
     ).toEqual({ ok: false });
+    expect(await getDeckSource().getResults('A')).toEqual({ ok: false });
   });
 
   test('any other source is refused, as none exists yet', () => {

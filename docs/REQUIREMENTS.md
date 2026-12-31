@@ -256,7 +256,8 @@ R-50 Record against every legal hero
   When anyone allowed to see the article opens it
   Then the record table shows that list's wins and losses against every hero legal in the article's format
   And legal heroes never played against show 0-0
-  And a retired (Living Legend) hero is listed only if that list has games against it
+  And a retired (Living Legend) hero, or any other hero not legal in the format, is listed only if that list has games against it
+  And if the list's results were never fetched, the page says so
 
 R-51 Latest list
   Given an article whose 1st section has list A and whose 4th section has list B
@@ -275,6 +276,7 @@ R-53 Refresh results
   Then the results are fetched again from Fabrary and the table updates
   And readers see the updated record
   And results are not fetched on every page view
+  And if the results cannot be fetched, I see an error and the old results stay
 ```
 
 ## Traceability
@@ -286,7 +288,7 @@ R-53 Refresh results
 | R-03 | Usernames are unique                    | `e2e/accounts.spec.ts` › `R-03 usernames are unique`                      | accepted |
 | R-04 | Reset a forgotten password              | `e2e/accounts.spec.ts` › `R-04 reset a forgotten password`                | red      |
 | R-05 | Signed-out visitors                     | `e2e/accounts.spec.ts` › `R-05 signed-out visitors`                       | red      |
-| R-10 | Create an article from a Fabrary deck   | `e2e/main-page.spec.ts` › `R-10 create an article from a Fabrary deck`    | red      |
+| R-10 | Create an article from a Fabrary deck   | `e2e/main-page.spec.ts` › `R-10 create an article from a Fabrary deck`    | accepted |
 | R-11 | Reject a bad Fabrary URL                | `e2e/main-page.spec.ts` › `R-11 reject a bad Fabrary URL`                 | accepted |
 | R-12 | My articles                             | `e2e/main-page.spec.ts` › `R-12 my articles`                              | accepted |
 | R-13 | Delete an article                       | `e2e/main-page.spec.ts` › `R-13 delete an article`                        | red      |
@@ -311,7 +313,7 @@ R-53 Refresh results
 | R-47 | Decklist block                          | `e2e/sections.spec.ts` › `R-47 decklist block`                            | red      |
 | R-48 | Arrange blocks                          | `e2e/sections.spec.ts` › `R-48 arrange blocks`                            | accepted |
 | R-49 | Autosave                                | `e2e/sections.spec.ts` › `R-49 autosave`                                  | accepted |
-| R-50 | Record against every legal hero         | `e2e/record.spec.ts` › `R-50 record against every legal hero`             | red      |
+| R-50 | Record against every legal hero         | `e2e/record.spec.ts` › `R-50 record against every legal hero`             | accepted |
 | R-51 | Latest list                             | `e2e/record.spec.ts` › `R-51 latest list`                                 | red      |
 | R-52 | Toggle to an older list                 | `e2e/record.spec.ts` › `R-52 toggle to an older list`                     | red      |
-| R-53 | Refresh results                         | `e2e/record.spec.ts` › `R-53 refresh results`                             | red      |
+| R-53 | Refresh results                         | `e2e/record.spec.ts` › `R-53 refresh results`                             | accepted |

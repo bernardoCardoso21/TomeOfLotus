@@ -10,8 +10,17 @@ export type Deck = {
 
 export type DeckResult = { ok: true; deck: Deck } | { ok: false };
 
+export type HeroResult = {
+  opponentHero: string;
+  wins: number;
+  losses: number;
+};
+
+export type ResultsResult = { ok: true; results: HeroResult[] } | { ok: false };
+
 export interface DeckSource {
   getDeck(url: string): Promise<DeckResult>;
+  getResults(deckId: string): Promise<ResultsResult>;
 }
 
 export function parseDeckId(url: string): string | null {
@@ -24,17 +33,24 @@ export function parseDeckId(url: string): string | null {
 }
 
 function fakeDeckSource(baseUrl: string): DeckSource {
+  async function getJson(path: string) {
+    try {
+      const response = await fetch(`${baseUrl}${path}`);
+      return response.ok ? await response.json() : null;
+    } catch {
+      return null;
+    }
+  }
+
   return {
     async getDeck(url) {
       const deckId = parseDeckId(url);
-      if (!deckId) return { ok: false };
-      try {
-        const response = await fetch(`${baseUrl}/decks/${deckId}`);
-        if (!response.ok) return { ok: false };
-        return { ok: true, deck: await response.json() };
-      } catch {
-        return { ok: false };
-      }
+      const deck = deckId && (await getJson(`/decks/${deckId}`));
+      return deck ? { ok: true, deck } : { ok: false };
+    },
+    async getResults(deckId) {
+      const results = await getJson(`/decks/${deckId}/results`);
+      return results ? { ok: true, results } : { ok: false };
     },
   };
 }

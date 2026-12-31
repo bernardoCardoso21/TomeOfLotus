@@ -3,6 +3,7 @@ import { db } from '@/db/client';
 import { article, decklist, visibility } from '@/db/schema';
 import { findHero } from './cards';
 import type { DeckSource } from './deck-source';
+import { saveResults } from './record';
 
 export type Visibility = (typeof visibility.enumValues)[number];
 
@@ -31,6 +32,7 @@ export async function createArticle(
   }
 
   const { deck } = result;
+  const fetched = await source.getResults(deck.deckId);
   const id = await db.transaction(async (tx) => {
     const [created] = await tx
       .insert(article)
@@ -42,15 +44,20 @@ export async function createArticle(
         format: deck.format,
       })
       .returning({ id: article.id });
-    await tx.insert(decklist).values({
-      articleId: created.id,
-      sourceUrl: input.url.trim(),
-      sourceDeckId: deck.deckId,
-      name: deck.name,
-      heroCardId: hero.id,
-      format: deck.format,
-      cards: deck.cards,
-    });
+    const [list] = await tx
+      .insert(decklist)
+      .values({
+        articleId: created.id,
+        sourceUrl: input.url.trim(),
+        sourceDeckId: deck.deckId,
+        name: deck.name,
+        heroCardId: hero.id,
+        format: deck.format,
+        cards: deck.cards,
+      })
+      .returning({ id: decklist.id });
+    // Without them the article still opens, and its owner can refresh later.
+    if (fetched.ok) await saveResults(tx, list.id, fetched.results);
     return created.id;
   });
   return { ok: true, id };

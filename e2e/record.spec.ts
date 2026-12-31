@@ -4,6 +4,7 @@ import {
   addDecklistBlock,
   addSection,
   createArticle,
+  failResults,
   recordRow,
   recordTable,
   registerDeck,
@@ -110,4 +111,65 @@ test('R-53 refresh results', async ({ browser, page }) => {
   await expect(
     recordRow(reader.page, 'Rhinar, Reckless Rampage'),
   ).toContainText('2-1');
+});
+
+test('R-53 a failed refresh keeps the old results', async ({
+  browser,
+  page,
+}) => {
+  const deckId = `TOL-FAIL-${randomUUID().slice(0, 8)}`;
+  const rhinar = 'Rhinar, Reckless Rampage';
+  await registerDeck(
+    {
+      deckId,
+      name: 'Failing test',
+      hero: 'Viserai, Rune Blood',
+      format: 'Classic Constructed',
+    },
+    [{ opponentHero: rhinar, wins: 1, losses: 0 }],
+  );
+  await signUp(page);
+  const article = await createArticle(page, { deckId, visibility: 'Public' });
+  await failResults(deckId);
+  const refresh = page.getByRole('button', { name: 'Refresh results' });
+  await refresh.click();
+  const alert = page.getByRole('main').getByRole('alert');
+  await expect(alert).toContainText('could not be refreshed');
+  await expect(recordRow(page, rhinar)).toContainText('1-0');
+
+  await setResults(deckId, [{ opponentHero: rhinar, wins: 2, losses: 0 }]);
+  await refresh.click();
+  await expect(recordRow(page, rhinar)).toContainText('2-0');
+  await expect(alert).toHaveCount(0);
+
+  const reader = await userPage(browser);
+  await reader.page.goto(article.url);
+  await expect(recordRow(reader.page, rhinar)).toContainText('2-0');
+  await expect(
+    reader.page.getByRole('button', { name: 'Refresh results' }),
+  ).toHaveCount(0);
+});
+
+test('R-50 results that were never fetched are not shown as a record', async ({
+  page,
+}) => {
+  const deckId = `TOL-NONE-${randomUUID().slice(0, 8)}`;
+  await registerDeck(
+    {
+      deckId,
+      name: 'Unfetched test',
+      hero: 'Viserai, Rune Blood',
+      format: 'Classic Constructed',
+    },
+    [],
+  );
+  await failResults(deckId);
+  await signUp(page);
+  await createArticle(page, { deckId });
+  const note = page.getByText('Results have not been fetched yet.');
+  await expect(note).toBeVisible();
+
+  await setResults(deckId, []);
+  await page.getByRole('button', { name: 'Refresh results' }).click();
+  await expect(note).toHaveCount(0);
 });
