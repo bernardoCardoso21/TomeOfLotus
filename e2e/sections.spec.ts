@@ -503,6 +503,83 @@ test('R-47 decklist block', async ({ page }) => {
   await expect(page.getByText('Current list: Viserai Aggro v2')).toBeVisible();
 });
 
+test('R-47 a removed decklist comes back with undo', async ({ page }) => {
+  await signUp(page);
+  await createArticle(page, { deckId: 'TOL-VISERAI-A' });
+  const s = await addSection(page, 'Undone');
+  await addDecklistBlock(s, 'TOL-VISERAI-B');
+  await expect(page.getByText('Current list: Viserai Aggro v2')).toBeVisible();
+
+  const block = s.getByRole('group', { name: 'Decklist Viserai Aggro v2' });
+  await block.getByRole('heading', { name: 'Viserai Aggro v2' }).hover();
+  await page.getByRole('button', { name: 'Open block menu' }).click();
+  await page.getByRole('menuitem', { name: 'Delete' }).click();
+  await expect(block).toHaveCount(0);
+  await expect(
+    page.getByText('Current list: Viserai Arcane Midrange'),
+  ).toBeVisible();
+
+  await editor(s).press('Control+z');
+  await expect(block.getByRole('img', { name: 'Nebula Blade' })).toBeVisible();
+  await expect(page.getByText('Current list: Viserai Aggro v2')).toBeVisible();
+});
+
+test('R-47 a reader sees the decklist and no form', async ({
+  browser,
+  page,
+}) => {
+  await signUp(page);
+  const article = await createArticle(page, { visibility: 'Public' });
+  const s = await addSection(page, 'Lists');
+  await addDecklistBlock(s, 'TOL-VISERAI-B');
+  const empty = await addSection(page, 'Not filled');
+  await insertBlock(empty, 'decklist');
+  await expect(empty.getByLabel('Fabrary deck URL')).toBeFocused();
+  await waitForSaved(page);
+
+  const reader = await userPage(browser);
+  await reader.page.goto(article.url);
+  await expect(
+    section(reader.page, 'Lists').getByRole('group', {
+      name: 'Decklist Viserai Aggro v2',
+    }),
+  ).toBeVisible();
+  await expect(section(reader.page, 'Not filled')).toBeVisible();
+  await expect(reader.page.getByLabel('Fabrary deck URL')).toHaveCount(0);
+  await expect(reader.page.getByLabel('List', { exact: true })).toBeVisible();
+});
+
+test('R-47 a decklist copied to another article asks for the deck again', async ({
+  page,
+  request,
+}) => {
+  await signUp(page);
+  await createArticle(page);
+  const from = await addSection(page, 'From');
+  await addDecklistBlock(from, 'TOL-VISERAI-B');
+  await editor(from).press('Control+a');
+  await editor(from).press('Control+a');
+  await page.keyboard.press('Control+c');
+  await waitForSaved(page);
+
+  const copy = await createArticle(page, { visibility: 'Public' });
+  const to = await addSection(page, 'To');
+  await editor(to).click();
+  await page.keyboard.press('Control+v');
+  await expect(to.getByLabel('Fabrary deck URL')).toHaveValue(
+    'https://fabrary.net/decks/TOL-VISERAI-B',
+  );
+  await waitForSaved(page);
+  const seen = await (await request.get(copy.url)).text();
+  expect(seen).toContain(copy.title);
+  expect(seen).not.toContain('TOL-VISERAI-B');
+
+  await to.getByRole('button', { name: 'Add decklist' }).click();
+  await expect(
+    to.getByRole('group', { name: 'Decklist Viserai Aggro v2' }),
+  ).toBeVisible();
+});
+
 test('R-48 arrange blocks', async ({ page }) => {
   await signUp(page);
   await createArticle(page);

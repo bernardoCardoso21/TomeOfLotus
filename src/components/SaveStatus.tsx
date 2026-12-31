@@ -1,5 +1,6 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useEffect, useSyncExternalStore } from 'react';
 import type { SaveState } from '@/lib/autosave';
 import { browserStores } from '@/lib/browser-stores';
@@ -22,6 +23,13 @@ export function SaveStatus() {
     browserStores.subscribe,
     browserStores.state,
     () => 'idle' as const,
+  );
+
+  const router = useRouter();
+  // The record table comes with the page, so it is behind until this.
+  useEffect(
+    () => browserStores.subscribeToLists(() => router.refresh()),
+    [router],
   );
 
   useEffect(() => {

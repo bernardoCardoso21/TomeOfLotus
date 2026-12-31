@@ -1,21 +1,11 @@
-import {
-  and,
-  arrayContains,
-  asc,
-  desc,
-  eq,
-  inArray,
-  isNull,
-  or,
-  sql,
-} from 'drizzle-orm';
-import { db } from '@/db/client';
+import { and, arrayContains, asc, eq, inArray, or, sql } from 'drizzle-orm';
+import { db, type Transaction } from '@/db/client';
 import { card, decklist, result } from '@/db/schema';
+import { listIdsIn } from '@/lib/list-ids';
 import { isUuid } from '@/lib/uuid';
 import { getEditableArticle, type Viewer } from './access';
 import type { DeckSource, HeroResult } from './deck-source';
-
-type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+import type { SectionView } from './sections';
 
 export type RecordRow = {
   heroId: string;
@@ -24,9 +14,11 @@ export type RecordRow = {
   losses: number;
 };
 
-export type RecordView = {
+export type ListRecord = {
   listId: string;
-  listName: string;
+  name: string;
+  /** The name, with where the list is when another list has the same name. */
+  label: string;
   isFetched: boolean;
   rows: RecordRow[];
 };
@@ -70,48 +62,112 @@ export async function saveResults(
   );
 }
 
-export async function getRecord(article: {
-  id: string;
-  format: string;
-}): Promise<RecordView> {
-  const [list] = await db
+/** Newest first, so the first is the current list; the creation list is last. */
+async function findLists(
+  articleId: string,
+  sections: Pick<SectionView, 'title' | 'content'>[],
+) {
+  const places = new Map<string, string>();
+  for (const { title, content } of sections.toReversed()) {
+    for (const id of listIdsIn(content).toReversed()) {
+      if (!places.has(id)) places.set(id, title);
+    }
+  }
+  const found = await db
     .select({
       id: decklist.id,
       name: decklist.name,
+      isCreationList: decklist.isCreationList,
       resultsFetchedAt: decklist.resultsFetchedAt,
     })
     .from(decklist)
-    .where(and(eq(decklist.articleId, article.id), isNull(decklist.sectionId)));
-
-  const wins = sql<number>`coalesce(${result.wins}, 0)`;
-  const losses = sql<number>`coalesce(${result.losses}, 0)`;
-  const rows = await db
-    .select({ heroId: card.id, hero: card.name, wins, losses })
-    .from(card)
-    .leftJoin(
-      result,
+    .where(
       and(
-        eq(result.opponentHeroCardId, card.id),
-        eq(result.decklistId, list.id),
+        eq(decklist.articleId, articleId),
+        or(
+          eq(decklist.isCreationList, true),
+          inArray(decklist.id, [...places.keys()]),
+        ),
       ),
-    )
+    );
+  const added = [...places].flatMap(([id, place]) => {
+    const list = found.find((l) => l.id === id && !l.isCreationList);
+    return list ? [{ ...list, place }] : [];
+  });
+  const creationList = found.find((list) => list.isCreationList)!;
+  return [...added, { ...creationList, place: 'first list' }];
+}
+
+export async function getRecords(
+  article: { id: string; format: string },
+  sections: Pick<SectionView, 'title' | 'content'>[],
+): Promise<ListRecord[]> {
+  const lists = await findLists(article.id, sections);
+  const games = await db
+    .select({
+      listId: result.decklistId,
+      heroId: result.opponentHeroCardId,
+      wins: result.wins,
+      losses: result.losses,
+    })
+    .from(result)
+    .where(
+      inArray(
+        result.decklistId,
+        lists.map((list) => list.id),
+      ),
+    );
+  const heroes = await db
+    .select({
+      id: card.id,
+      name: card.name,
+      isLegal: sql<boolean>`${arrayContains(card.legalFormats, [article.format])}`,
+    })
+    .from(card)
     .where(
       and(
         eq(card.isHero, true),
         or(
           arrayContains(card.legalFormats, [article.format]),
-          sql`${wins} + ${losses} > 0`,
+          inArray(
+            card.id,
+            games.map((game) => game.heroId),
+          ),
         ),
       ),
     )
-    .orderBy(desc(sql`${wins} + ${losses}`), asc(card.name));
+    .orderBy(asc(card.name));
 
-  return {
-    listId: list.id,
-    listName: list.name,
-    isFetched: list.resultsFetchedAt !== null,
-    rows,
-  };
+  return lists.map((list) => {
+    const isNameShared = lists.some(
+      (other) => other !== list && other.name === list.name,
+    );
+    const played = new Map(
+      games
+        .filter((game) => game.listId === list.id)
+        .map((game) => [game.heroId, game]),
+    );
+    const rows = heroes
+      .map(({ id, name, isLegal }) => {
+        const { wins, losses } = played.get(id) ?? { wins: 0, losses: 0 };
+        return { heroId: id, hero: name, wins, losses, isLegal };
+      })
+      .filter((row) => row.isLegal || row.wins + row.losses > 0)
+      .sort((a, b) => b.wins + b.losses - (a.wins + a.losses))
+      .map(({ heroId, hero, wins, losses }) => ({
+        heroId,
+        hero,
+        wins,
+        losses,
+      }));
+    return {
+      listId: list.id,
+      name: list.name,
+      label: isNameShared ? `${list.name} · ${list.place}` : list.name,
+      isFetched: list.resultsFetchedAt !== null,
+      rows,
+    };
+  });
 }
 
 /** False when the results are as they were: not the owner's list, or not readable. */

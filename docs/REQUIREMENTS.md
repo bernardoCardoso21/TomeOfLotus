@@ -310,10 +310,10 @@ R-53 Refresh results
 | R-44 | Text block                              | `e2e/sections.spec.ts` › `R-44 text block`                                | accepted |
 | R-45 | Image block                             | `e2e/sections.spec.ts` › `R-45 image block`                               | accepted |
 | R-46 | Card reference                          | `e2e/sections.spec.ts` › `R-46 card reference`                            | accepted |
-| R-47 | Decklist block                          | `e2e/sections.spec.ts` › `R-47 decklist block`                            | red      |
+| R-47 | Decklist block                          | `e2e/sections.spec.ts` › `R-47 decklist block`                            | accepted |
 | R-48 | Arrange blocks                          | `e2e/sections.spec.ts` › `R-48 arrange blocks`                            | accepted |
 | R-49 | Autosave                                | `e2e/sections.spec.ts` › `R-49 autosave`                                  | accepted |
 | R-50 | Record against every legal hero         | `e2e/record.spec.ts` › `R-50 record against every legal hero`             | accepted |
-| R-51 | Latest list                             | `e2e/record.spec.ts` › `R-51 latest list`                                 | red      |
-| R-52 | Toggle to an older list                 | `e2e/record.spec.ts` › `R-52 toggle to an older list`                     | red      |
+| R-51 | Latest list                             | `e2e/record.spec.ts` › `R-51 latest list`                                 | accepted |
+| R-52 | Toggle to an older list                 | `e2e/record.spec.ts` › `R-52 toggle to an older list`                     | accepted |
 | R-53 | Refresh results                         | `e2e/record.spec.ts` › `R-53 refresh results`                             | accepted |

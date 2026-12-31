@@ -127,6 +127,10 @@ export async function addDecklistBlock(
   await insertBlock(sectionLocator, 'decklist');
   await sectionLocator.getByLabel('Fabrary deck URL').fill(deckUrl(deckId));
   await sectionLocator.getByRole('button', { name: 'Add decklist' }).click();
+  // The deck is still being read; leaving now would lose the block.
+  await expect(
+    sectionLocator.getByRole('group', { name: /^Decklist / }),
+  ).toBeVisible();
 }
 
 type Actor = { page: Page; user: User };

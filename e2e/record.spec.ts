@@ -67,7 +67,7 @@ test('R-52 toggle to an older list', async ({ page }) => {
   await addDecklistBlock(s, 'TOL-VISERAI-B');
   await expect(recordRow(page, 'Dorinthea Ironsong')).toContainText('5-0');
 
-  const list = page.getByLabel('List');
+  const list = page.getByLabel('List', { exact: true });
   await list.selectOption({ label: 'Viserai Arcane Midrange' });
   await expect(recordRow(page, 'Dorinthea Ironsong')).toContainText('3-1');
   await expect(recordRow(page, 'Bravo, Showstopper')).toContainText('1-2');

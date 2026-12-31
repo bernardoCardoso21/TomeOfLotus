@@ -5,7 +5,13 @@ import { db } from '@/db/client';
 import { article, card } from '@/db/schema';
 import { makeArticle, makeHero, makeList, makeUser, resetDb } from '@/test/db';
 import type { DeckSource, HeroResult } from './deck-source';
-import { getRecord, refreshResults } from './record';
+import { getRecords, refreshResults } from './record';
+
+type Article = Parameters<typeof getRecords>[0];
+
+async function getRecord(article: Article) {
+  return (await getRecords(article, []))[0];
+}
 
 beforeEach(resetDb);
 
@@ -37,7 +43,7 @@ const viserai = 'Viserai, Rune Blood';
 const bravo = 'Bravo, Showstopper';
 const dorinthea = 'Dorinthea Ironsong';
 
-describe('getRecord', () => {
+describe('getRecords', () => {
   test('lists legal heroes, those with the most games first', async () => {
     const { refresh, rows } = await setup();
     for (const name of [dorinthea, bravo, 'Azalea', 'Katsu, the Wanderer'])
@@ -97,7 +103,7 @@ describe('getRecord', () => {
     const { article, list, refresh } = await setup();
     expect(await getRecord(article)).toMatchObject({
       listId: list.id,
-      listName: list.name,
+      name: list.name,
       isFetched: false,
     });
     await refresh([]);
@@ -114,6 +120,104 @@ describe('getRecord', () => {
       sourceWith([{ opponentHero: viserai, wins: 4, losses: 0 }]),
     );
     expect(await rows()).toEqual(['Azalea 0-0', `${viserai} 0-0`]);
+  });
+
+  describe('with decklist blocks', () => {
+    async function setupLists() {
+      const made = await makeArticle({ visibility: 'public' });
+      const add = (name: string, isCreationList = false) =>
+        makeList(made.article.id, made.hero.id, { name, isCreationList });
+      return {
+        ...made,
+        first: await add('First', true),
+        a: await add('A'),
+        b: await add('B'),
+      };
+    }
+    const block = ({ id }: { id: string }) => ({
+      type: 'decklist',
+      props: { listId: id },
+    });
+    const section = (title: string, ...lists: { id: string }[]) => ({
+      title,
+      content: lists.map(block),
+    });
+    const names = async (
+      article: Article,
+      ...sections: ReturnType<typeof section>[]
+    ) => (await getRecords(article, sections)).map((record) => record.name);
+
+    test('gives the lowest block first and the creation list last', async () => {
+      const { article, a, b } = await setupLists();
+      expect(await names(article)).toEqual(['First']);
+      expect(
+        await names(article, section('1'), section('2'), section('4', b)),
+      ).toEqual(['B', 'First']);
+      expect(
+        await names(article, section('1', b), section('2'), section('3', a)),
+      ).toEqual(['A', 'B', 'First']);
+      expect(await names(article, section('1', a, b))).toEqual([
+        'B',
+        'A',
+        'First',
+      ]);
+    });
+
+    test('counts a list in two places once, at its last place', async () => {
+      const { article, a, b } = await setupLists();
+      expect(await names(article, section('1', a, b), section('2', a))).toEqual(
+        ['A', 'B', 'First'],
+      );
+    });
+
+    test('leaves out a list of another article', async () => {
+      const { article, a } = await setupLists();
+      const other = await makeArticle({ visibility: 'public', hero: 'Azalea' });
+      const theirs = await makeList(other.article.id, other.hero.id);
+      expect(await names(article, section('1', a, theirs))).toEqual([
+        'A',
+        'First',
+      ]);
+    });
+
+    test('each list has its own rows', async () => {
+      const { article, owner, a, first } = await setupLists();
+      const kano = 'Kano, Dracai of Aether';
+      await makeHero(kano, { legalFormats: [] });
+      await refreshResults(
+        owner,
+        first.id,
+        sourceWith([{ opponentHero: viserai, wins: 3, losses: 1 }]),
+      );
+      await refreshResults(
+        owner,
+        a.id,
+        sourceWith([{ opponentHero: kano, wins: 0, losses: 2 }]),
+      );
+      const records = await getRecords(article, [section('1', a)]);
+      expect(
+        records.map(({ rows }) =>
+          rows.map((row) => `${row.hero} ${row.wins}-${row.losses}`),
+        ),
+      ).toEqual([[`${kano} 0-2`, `${viserai} 0-0`], [`${viserai} 3-1`]]);
+    });
+
+    test('names the section only when two lists share a name', async () => {
+      const { article, hero, a } = await setupLists();
+      const again = await makeList(article.id, hero.id, {
+        name: 'First',
+        isCreationList: false,
+      });
+      const records = await getRecords(article, [
+        section('Week 1', a),
+        section('Week 2', again),
+      ]);
+      expect(records.map((record) => record.label)).toEqual([
+        'First · Week 2',
+        'A',
+        'First · first list',
+      ]);
+    });
   });
 });
 

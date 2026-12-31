@@ -95,10 +95,8 @@ export const decklist = pgTable(
     articleId: uuid('article_id')
       .notNull()
       .references(() => article.id, { onDelete: 'cascade' }),
-    sectionId: uuid('section_id').references(() => section.id, {
-      onDelete: 'cascade',
-    }),
-    blockId: text('block_id'),
+    /** The deck the article was created from; other lists are named by blocks. */
+    isCreationList: boolean('is_creation_list').notNull(),
     sourceUrl: text('source_url').notNull(),
     sourceDeckId: text('source_deck_id').notNull(),
     name: text('name').notNull(),

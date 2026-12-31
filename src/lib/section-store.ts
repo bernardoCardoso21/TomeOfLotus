@@ -1,5 +1,6 @@
 import type { SectionView } from '@/server/sections';
 import { createAutosaver, type SaveOutcome, type SaveState } from './autosave';
+import { listIdsIn } from './list-ids';
 
 // Browsers refuse keepalive requests over 64 KB.
 const maxKeepaliveBytes = 60 * 1024;
@@ -40,9 +41,11 @@ function createSectionStore(
   writer: string,
   request: typeof fetch,
   onState: () => void,
+  onListsSaved: () => void,
   unsent?: Partial<Content>,
 ) {
   let section = { ...initial, ...unsent };
+  let savedLists = listIdsIn(initial.content).join();
   let state: SaveState = unsent ? 'saving' : 'idle';
 
   const saver = createAutosaver<Content>({
@@ -63,6 +66,11 @@ function createSectionStore(
         if (!response.ok) return outcomes[response.status] ?? 'failed';
         const { version } = await response.json();
         section = { ...section, version };
+        const lists = patch.content && listIdsIn(patch.content).join();
+        if (lists !== undefined && lists !== savedLists) {
+          savedLists = lists;
+          onListsSaved();
+        }
         return 'saved';
       } catch {
         return 'failed';
@@ -109,6 +117,7 @@ export function createSectionStores(
 ) {
   const stores = new Map<string, SectionStore>();
   const listeners = new Set<() => void>();
+  const listsListeners = new Set<() => void>();
   let tracked = 0;
   const tabWriter = crypto.randomUUID();
   const all = () => [...stores.values()];
@@ -135,6 +144,7 @@ export function createSectionStores(
         unsent?.writer ?? tabWriter,
         request,
         notify,
+        () => listsListeners.forEach((listener) => listener()),
         unsent?.patch,
       );
       stores.set(fromServer.id, store);
@@ -146,6 +156,13 @@ export function createSectionStores(
       listeners.add(listener);
       return () => {
         listeners.delete(listener);
+      };
+    },
+    /** Calls back after a save that changed which lists a section has, or their order. */
+    subscribeToLists(listener: () => void) {
+      listsListeners.add(listener);
+      return () => {
+        listsListeners.delete(listener);
       };
     },
     state(): SaveState {

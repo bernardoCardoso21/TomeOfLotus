@@ -1,10 +1,12 @@
 import { notFound } from 'next/navigation';
 import { EditableSections } from '@/components/ArticleSections';
+import { DecklistsProvider } from '@/components/Decklists';
 import { ReadOnlySections } from '@/components/ReadOnlySections';
 import { RecordTable } from '@/components/RecordTable';
 import { SiteHeader } from '@/components/SiteHeader';
 import { canEdit, getReadableArticle } from '@/server/access';
-import { getRecord } from '@/server/record';
+import { forReader, listDecklists } from '@/server/decklists';
+import { getRecords } from '@/server/record';
 import { listSections } from '@/server/sections';
 import { getViewer } from '@/server/viewer';
 
@@ -14,11 +16,13 @@ export default async function ArticlePage({
   const viewer = await getViewer();
   const article = await getReadableArticle(viewer, (await params).id);
   if (!article) notFound();
-  const [record, sections] = await Promise.all([
-    getRecord(article),
-    listSections(article.id),
-  ]);
   const isOwner = canEdit(viewer, article);
+  const sections = await listSections(article.id);
+  const [records, allLists] = await Promise.all([
+    getRecords(article, sections),
+    listDecklists(article.id),
+  ]);
+  const readable = forReader(sections, allLists);
 
   return (
     <>
@@ -40,11 +44,20 @@ export default async function ArticlePage({
             </p>
           </div>
         </div>
-        <RecordTable record={record} canRefresh={isOwner} />
+        <RecordTable
+          key={records[0].listId}
+          records={records}
+          canRefresh={isOwner}
+        />
         {isOwner ? (
-          <EditableSections articleId={article.id} sections={sections} />
+          // All of them, so that undoing a removal finds the list again.
+          <DecklistsProvider lists={allLists} articleId={article.id}>
+            <EditableSections articleId={article.id} sections={sections} />
+          </DecklistsProvider>
         ) : (
-          <ReadOnlySections sections={sections} />
+          <DecklistsProvider lists={readable.lists}>
+            <ReadOnlySections sections={readable.sections} />
+          </DecklistsProvider>
         )}
       </main>
     </>

@@ -296,3 +296,69 @@ describe('section stores', () => {
     expect(settled).toHaveBeenCalledWith(false);
   });
 });
+
+describe('lists in the content', () => {
+  const a = '0b0e3c9e-5f0a-4a52-9a54-0d6a3f3c1a11';
+  const b = '1b0e3c9e-5f0a-4a52-9a54-0d6a3f3c1a11';
+  const list = (listId: string) => ({ type: 'decklist', props: { listId } });
+
+  function setupLists() {
+    const made = setup();
+    const listener = vi.fn();
+    made.stores.subscribeToLists(listener);
+    return { ...made, listener };
+  }
+
+  test.each([
+    ['added', [list(a)], [list(a), list(b)]],
+    ['removed', [list(a)], []],
+    ['moved', [list(a), list(b)], [list(b), list(a)]],
+  ])(
+    'tells once when a list was %s, after it is saved',
+    async (_, before, after) => {
+      const { storeFor, listener } = setupLists();
+      const store = storeFor({ ...fromServer, content: before });
+      store.change({ content: after });
+      expect(listener).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(800);
+      expect(listener).toHaveBeenCalledTimes(1);
+      store.change({ content: [...after, block('more')] });
+      await vi.advanceTimersByTimeAsync(800);
+      expect(listener).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  test('says nothing about a change of text or title', async () => {
+    const { storeFor, listener } = setupLists();
+    const store = storeFor({ ...fromServer, content: [list(a)] });
+    store.change({ title: 'A' });
+    await vi.advanceTimersByTimeAsync(800);
+    store.change({ content: [block('x'), list(a)] });
+    await vi.advanceTimersByTimeAsync(800);
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  test('waits for a failed save to succeed', async () => {
+    const { storeFor, listener, respondWith } = setupLists();
+    respondWith(500);
+    storeFor(fromServer).change({ content: [list(a)] });
+    await vi.advanceTimersByTimeAsync(800);
+    expect(listener).not.toHaveBeenCalled();
+    respondWith(200);
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  test('tells about a list that was still unsaved at a reload', async () => {
+    const before = setup();
+    before.storeFor(fromServer).change({ content: [list(a)] });
+    before.stores.persist();
+
+    const { stores } = setup(before.storage);
+    const listener = vi.fn();
+    stores.subscribeToLists(listener);
+    stores.storeFor(fromServer);
+    await vi.advanceTimersByTimeAsync(800);
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+});

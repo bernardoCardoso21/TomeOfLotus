@@ -63,7 +63,7 @@ Everything runs locally: `docker compose up` starts Postgres and Mailpit; `npm r
 ### Articles and the main page (R-10 to R-15)
 
 - Create form: Fabrary URL, title, visibility. The server asks `DeckSource` for the deck; hero, format and hero image come from it. On failure nothing is saved and the form shows the error (R-11).
-- The creation deck is the article's first list (stored with no section).
+- The creation deck is the article's first list (`is_creation_list`).
 - Main page has three sections: My articles, Public articles (newest first by last update, filters for hero and format), Friends' articles.
 - Delete is a hard delete with a confirmation dialog; sections, lists, results and images go with it (R-13).
 
@@ -76,13 +76,16 @@ Everything runs locally: `docker compose up` starts Postgres and Mailpit; `npm r
   - text: BlockNote's built-in paragraph, heading, list and link support, with bold and italic (R-44).
   - image: BlockNote's image block with an upload handler that stores the file through the image storage interface; caption included (R-45).
   - card reference: a custom inline content type. Typing `[[` opens a suggestion menu searching card names; the inline node stores the card id and shows the card image on hover (R-46).
-  - decklist: a custom block holding a Fabrary URL. On insert the server resolves it through `DeckSource`, stores the list, and the block renders name, Fabrary link, equipment and weapons, then cards grouped by pitch with images and counts (R-47).
+  - decklist: a custom block holding a list id and its Fabrary URL. When the author adds the URL, the server resolves it through `DeckSource`, stores the list, and the block renders name, Fabrary link, equipment and weapons, then cards grouped by pitch with images and counts (R-47). Cards with a colour go under their pitch even when they are equipment; cards that fit nowhere go under "Other". A block whose list does not belong to the article (one copied from another article) shows the form again with the URL filled in; readers see nothing there.
   - Moving and deleting blocks uses BlockNote's block side menu (R-48).
 - Autosave: edits are sent about 800 ms after the last change, and on blur or page hide, as one save per section. The server checks `canEdit` and the section's article. Each save carries the section's `version`; a save based on an older version is refused unless the same tab made the last save (`last_writer`), so a stale tab cannot overwrite newer text and a retry is never mistaken for one. Text not yet saved is kept in `sessionStorage` across a reload. The page shows a small saved/saving state (R-49).
 
 ### Decklists and the record table (R-47, R-50 to R-53)
 
-- "Latest list" is the last decklist block in the section with the highest position that has one; if no section has one, the creation list (R-51).
+- "Latest list" is the last decklist block in the section with the highest position that has one; if no section has one, the creation list (R-51). The section content is the only record of which lists an article has and in what order; the `decklist` rows do not repeat it.
+- A list whose block was removed keeps its row until the article is deleted, so undo and cut-and-paste bring it back. Only the owner's page receives such lists; readers never do.
+- The page carries the record of every list, so switching needs no request. After a save that changed the lists, the browser refreshes the page's data. "Refresh results" refreshes the list being shown.
+- When lists share a name, the selector adds the section title ("first list" for the creation list).
 - The record table lists every hero legal in the article's format (from card data), with wins and losses for the selected list; heroes with no games show 0-0. Living Legend heroes are not legal, so they are listed only when the list has games against them (R-50); so is any other hero not legal in the format. Heroes with games come first, most games first, then the rest by name. A selector picks an older list (R-52).
 - Results are stored per list and opponent hero; the list keeps the time they were fetched. They are fetched when a list is added and when the owner clicks "Refresh results", never on page views (R-53).
 - When results cannot be fetched, a new list is still added and the page says "Results have not been fetched yet."; a refresh keeps the old results and shows an error.
@@ -130,8 +133,8 @@ section
   id, article_id -> article, position, title, created_on (date), content (jsonb), version, last_writer, updated_at
 
 decklist
-  id, article_id -> article, section_id -> section (null for the creation list),
-  block_id (BlockNote block id, null for the creation list),
+  id, article_id -> article,
+  is_creation_list (the others are named by decklist blocks in section.content),
   source_url, source_deck_id, name, hero_card_id, format, cards (jsonb), fetched_at,
   results_fetched_at (null until the results are fetched for the first time)
 
@@ -147,7 +150,7 @@ card
   image_url (null when the card data has no image)
 ```
 
-Deleting an article cascades to its sections, decklists, results and images (files removed through `Storage`). Removing a decklist block from a section deletes its decklist row on the next save.
+Deleting an article cascades to its sections, decklists, results and images (files removed through `Storage`). Removing a decklist block or its section keeps the decklist row (see "Decklists and the record table").
 
 ## Testing
 

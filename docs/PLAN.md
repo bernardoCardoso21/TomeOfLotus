@@ -548,9 +548,164 @@ Table `result`: `decklist_id` (cascade), `opponent_hero_card_id`, `wins`, `losse
 
 ---
 
-# Slices 4 to 7: task outline
+# Slice 4: several decklists (accepted 2026-12-31)
 
-**4. Several decklists.** Custom decklist block with its form and error. Group cards by equipment and weapons, then pitch. Latest-list choice. Decklist rows follow blocks on save, including removal. List selector; the record updates without a reload.
+Status: written on 2026-12-31 and built straight after, at the author's request. Build it as slices 1 to 3 were built: in the session, one fresh reviewer at the end, no commits until the author asks.
+
+**At the demo the author can:** add a decklist block to a section, see its cards, and switch the record between lists.
+
+**Requirements:** R-47, R-51, R-52. All of it runs against the fake deck source; the real one is still undecided.
+
+## Findings
+
+Checked on 2026-12-31 against the code of slice 3 and BlockNote 0.59.
+
+1. **Deleting a list's row when its block goes would break undo.** Autosave runs 800 ms after a deletion, so Ctrl+Z would bring back a block whose cards are gone. Cutting a block and pasting it into another section has the same problem.
+2. **A stored `section_id` and `block_id` cannot describe a copied block**, which is in two places. The section content already says where each list is.
+3. **R-52's `getByLabel('List')` also matches the group "Decklist …"**, because Playwright matches part of a label. The locator becomes exact; what it checks does not change.
+4. **R-51's test reloads right after clicking "Add decklist"**, before the deck can have been read. The helper `addDecklistBlock` has to wait for the deck or an error.
+
+## Decisions
+
+- **The content decides which lists an article has.** A decklist block holds a list id. The article's lists are its creation list plus every list named in its sections. `decklist.section_id` and `block_id` go; `is_creation_list` marks the first one. This changes DESIGN.md.
+- **A removed list keeps its row** until the article is deleted, so undo and cut-and-paste work. Readers are never sent it.
+- **Every list's record is sent with the page**, so switching needs no request. A record is about 45 short rows.
+- **The browser refreshes the page's data after a save that changed the lists**, so the record follows adding, moving, removing and undoing.
+- **"Refresh results" refreshes the list being shown.** A new current list switches the table back to the current one.
+- **Cards with a colour go under their pitch**, even when they are equipment. The rest go under "Equipment and weapons", or "Other" when they are neither.
+- **A deck of another hero or format is accepted.** The requirements do not forbid it; the table keeps the heroes of the article's format.
+
+## Review focus (slice 4)
+
+1. A decklist block is removed and the removal undone: its cards and record come back. (Task 21)
+2. The same deck is added again after changes, under the same name: the selector tells the two apart by section title. (Task 19)
+3. A block is copied into another article: its owner gets the form with the URL filled in; readers see nothing. (Task 21)
+4. A removed list is not sent to readers, in the cards or in the record. (Tasks 18, 19)
+5. The deck is readable but its results are not: the list is added and the page says the results are missing. (Task 18)
+
+**Not covered:** two lists with the same name in the same section, or in sections with the same title, look the same in the selector. After a section is renamed, the selector shows its old title until the page is loaded again.
+
+## Files
+
+| Path                                                | Responsibility                                         |
+| --------------------------------------------------- | ------------------------------------------------------ |
+| `src/lib/list-ids.ts`                               | Which lists the content names, in order                |
+| `src/lib/deck-groups.ts`                            | Group a deck's cards for display                       |
+| `src/server/decklists.ts`                           | Read a deck from the source, store it, list it         |
+| `src/server/record.ts`                              | Records of all lists, newest first                     |
+| `src/app/actions/decklists.ts`                      | Add action                                             |
+| `src/components/DecklistBlock.tsx`, `Decklists.tsx` | The block with its form; the lists the blocks can show |
+| `src/components/RecordTable.tsx`                    | Gains the selector                                     |
+| `src/lib/section-store.ts`, `SaveStatus`            | Say when a save changed the lists; refresh the page    |
+
+### Task 18: Lists on the server
+
+**Files:** create `src/lib/list-ids.ts`, `src/lib/deck-groups.ts`, `src/server/decklists.ts`, a test beside each, `src/app/actions/decklists.ts`, a migration; modify `src/db/schema.ts`, `src/server/articles.ts`, `src/test/db.ts`, `docs/DESIGN.md`.
+
+**Consumes:** `DeckSource`, `findHero`, `saveResults`, `getEditableArticle`.
+
+**Produces:**
+
+```ts
+// src/lib/list-ids.ts: document order, nested blocks included, invalid ids left out
+listIdsIn(content: Block[]): string[]
+// src/lib/deck-groups.ts
+type DeckGroup = { title: string; cards: { name: string; quantity: number; cardId: string | null }[] };
+groupCards(cards: DeckCard[], known: { id: string; name: string; pitch: number | null; types: string[] }[]): DeckGroup[]
+// src/server/decklists.ts
+type DecklistView = { id: string; name: string; url: string; groups: DeckGroup[] };
+type ReadDeck = { url: string; deck: Deck; heroId: string; results: ResultsResult };
+const unreadableDeck = 'That deck could not be read. Check the Fabrary URL.';
+readDeck(url: string, source: DeckSource): Promise<ReadDeck | null>
+insertList(tx: Transaction, articleId: string, read: ReadDeck, isCreationList: boolean): Promise<string>
+type AddDecklistResult = { ok: true; list: DecklistView } | { ok: false; reason: 'unreadable' | 'not-allowed' };
+addDecklist(viewer: Viewer, articleId: string, url: string, source: DeckSource): Promise<AddDecklistResult>
+listDecklists(articleId: string): Promise<DecklistView[]>
+// src/app/actions/decklists.ts
+addDecklistAction(articleId: string, url: string): Promise<AddDecklistResult>
+```
+
+- [x] **Step 1:** Write failing tests:
+  - `listIdsIn`: two blocks give their ids in order; a nested block counts; an empty id, `not-a-uuid`, and a `listId` on another block type do not.
+  - `groupCards`: titles in the order `Equipment and weapons`, `Red`, `Yellow`, `Blue`, `Other`, empty groups left out; each colour gets the card of its own pitch; equipment with a colour goes under the colour; an unknown card keeps its name with `cardId: null`.
+  - `addDecklist` by the owner stores the list with `isCreationList: false` and its results. A failing `getResults` still adds it. An unreadable deck, an unknown hero, a stranger and a signed-out visitor give `ok: false` and store nothing; the last two never reach the source.
+  - `listDecklists` gives only the lists of that article.
+- [x] **Step 2:** Run `npm test`. Expected: FAIL.
+- [x] **Step 3:** Change the schema and run `npm run db:generate`. Edit the migration so existing rows get `is_creation_list = true`: before this slice every row is a creation list.
+- [x] **Step 4:** Implement; `createArticle` uses `readDeck` and `insertList`. Update DESIGN.md.
+- [x] **Step 5:** Run `npm test`. Expected: PASS.
+
+### Task 19: Records of all lists (R-51, R-52)
+
+**Files:** modify `src/server/record.ts`, `src/server/record.test.ts`, `src/server/articles.test.ts`.
+
+**Consumes:** `listIdsIn`, `SectionView`.
+
+**Produces:**
+
+```ts
+type ListRecord = { listId: string; name: string; label: string; isFetched: boolean; rows: RecordRow[] };
+// newest first: [0] is the current list, the creation list is last
+getRecords(article: { id: string; format: string }, sections: Pick<SectionView, 'title' | 'content'>[]): Promise<ListRecord[]>
+```
+
+It replaces `getRecord` and `RecordView`.
+
+- [x] **Step 1:** Move the `getRecord` tests to `getRecords(...)[0]`, and write failing ones:
+  - no blocks: only the creation list; list B in section 4 of 4: B first; blocks in sections 1 and 3: section 3's first; two in one section: the lower one first.
+  - a list in two places counts once, at its last place. A list no block names, and a list of another article, are absent.
+  - each list has its own rows: a retired hero shows only on the list with games against that hero.
+  - `label` is the name; when two lists share a name it is `<name> · <section title>`, and `<name> · first list` for the creation list.
+- [x] **Step 2:** Run `npm test`. Expected: FAIL.
+- [x] **Step 3:** Implement with three queries: the lists, the heroes that are legal or have results on them, and the results.
+- [x] **Step 4:** Run `npm test`. Expected: PASS.
+
+### Task 20: Selector (R-52)
+
+**Files:** modify `RecordTable`, `RefreshResults`, the article page, `globals.css`, `e2e/record.spec.ts`.
+
+**Produces:** `RecordTable(props: { records: ListRecord[]; canRefresh: boolean })`, a client component.
+
+- [x] **Step 1:** Build the "List" selector, shown when there is more than one list; the first option ends in ` (current)`. `Current list: <deck name>` always names the current list. The page gives the table `key={records[0].listId}`, so a new current list resets the choice.
+- [x] **Step 2:** Make R-52's locator `getByLabel('List', { exact: true })`.
+
+### Task 21: Decklist block (R-47)
+
+**Files:** create `DecklistBlock`, `Decklists`; modify `SectionEditor`, `EditableSections`, `ReadOnlySections`, the article page, `src/lib/section-store.ts`, `src/lib/section-store.test.ts`, `SaveStatus`, `globals.css`, `e2e/support/app.ts`, `e2e/sections.spec.ts`.
+
+**Consumes:** `addDecklistAction`, `listDecklists`, `listIdsIn`.
+
+**Produces:** `subscribeToLists(listener: () => void): () => void` on the stores registry; `DecklistsProvider(props: { lists: DecklistView[]; articleId?: string; children: ReactNode })`, where `articleId` allows adding.
+
+Block type `decklist`, no content, props `listId` and `url`, both `''` by default.
+
+- [x] **Step 1:** Write failing store tests: a save that adds, removes or reorders list ids calls the listener once, after the save lands; a save of text or title does not; a failed save does not until it succeeds; an unsent draft with a new list does after a reload.
+- [x] **Step 2:** Implement it; `SaveStatus` calls `router.refresh()`. Run `npm test`. Expected: PASS.
+- [x] **Step 3:** Write e2e tests:
+  - `R-47 a removed decklist comes back with undo`: remove the block, expect the creation list as current, undo, expect the cards and the list back, without a reload.
+  - `R-47 a reader sees the decklist and no form`: with one filled block and one left empty, a reader sees the group and no "Fabrary deck URL".
+  - `R-47 a decklist copied to another article asks for the deck again`: the form shows with the URL filled in.
+  - `addDecklistBlock` waits until the group or an alert shows.
+- [x] **Step 4:** Build the block. Filled: a group named `Decklist <deck name>`, a link "Open on Fabrary", and one heading and list per group with images and counts. Not filled, for the owner: the form with "Fabrary deck URL" and "Add decklist", disabled while it works; on failure an alert with the `unreadableDeck` text. Not filled, for a reader: nothing. Adding goes through `browserStores.track`. The slash menu gains "Decklist" and puts the cursor in the URL field.
+- [x] **Step 5:** `forReader` in `src/server/decklists.ts` gives readers only the lists the sections name, and empties blocks that name any other; the owner gets all of them, for undo.
+- [x] **Step 6:** Run `npx playwright test -g "R-(47|50|51|52|53) "`. Expected: PASS.
+
+### Task 22: Check and demo
+
+- [x] **Step 1:** Run `npm test`, `npm run typecheck`, `npm run lint` and `npm run build`, one after the other, then `npm run test:e2e` alone. Expected: every test of slices 1 to 4 passes; only tests of slices 5 to 7 fail.
+- [x] **Step 2:** One fresh reviewer checks the slice against this plan. Fix what matters, each with a test that failed first.
+- [x] **Step 3:** Set the three requirements to `green` in REQUIREMENTS.md. Run `npm run db:prepare` for the local database.
+- [x] **Step 4:** The author does this by hand:
+  1. Open an article made from `https://fabrary.net/decks/TOL-VISERAI-A`. In a section type `/decklist`, press Enter, paste `https://fabrary.net/decks/TOL-VISERAI-B` and click "Add decklist". The cards show by pitch, and the record switches to Viserai Aggro v2.
+  2. Pick "Viserai Arcane Midrange" under "List": Dorinthea goes from 5-0 to 3-1. Switch back.
+  3. Delete the block with its side menu: the record goes back to the first list. Press Ctrl+Z: both return.
+  4. Add a decklist with `https://fabrary.net/decks/NOPE`: an error shows and the current list stays.
+  5. Reload, then open the public article in a private window: cards and selector are there, the form and the refresh button are not.
+- [x] **Step 5:** On acceptance, set the three to `accepted`. Commit when the author asks.
+
+---
+
+# Slices 5 to 7: task outline
 
 **5. Google and password reset.** Google provider from the discovery URL, username step before anything else, and what happens when the Google email already has a password account. SMTP mail and reset pages; the same answer whether or not the email exists.
 

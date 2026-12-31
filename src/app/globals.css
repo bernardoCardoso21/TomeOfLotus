@@ -234,6 +234,21 @@ button:disabled {
   flex-basis: 100%;
 }
 
+.record-list {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.record-list select {
+  max-width: 100%;
+  padding: 4px 8px;
+  border: 1px solid #c9c5d3;
+  border-radius: 6px;
+  background: #fff;
+}
+
 /* A format has over 40 heroes; the sections must stay within reach. */
 .record-rows {
   max-height: 340px;
@@ -413,4 +428,65 @@ button:disabled {
 /* An image block left empty: only its author can fill it. */
 .read-only .bn-add-file-button {
   display: none;
+}
+
+.decklist,
+.decklist-form {
+  width: 100%;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.decklist-form {
+  gap: 6px;
+}
+
+.decklist-form input {
+  flex: 1;
+  min-width: 0;
+}
+
+.decklist-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+/* '.section' outweighs BlockNote's reset of everything inside the editor. */
+.section .decklist h3,
+.section .decklist h4 {
+  margin: 0;
+}
+
+.section .decklist h3 {
+  font-size: 1.1rem;
+}
+
+.section .decklist h4 {
+  margin: 16px 0 8px;
+  font-size: 0.875rem;
+}
+
+.section .decklist ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 110px);
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.section .decklist li {
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
+.section .decklist img,
+.section .decklist .no-image {
+  display: block;
+  margin-bottom: 4px;
+  border-radius: 6px;
+  background: var(--wash);
 }

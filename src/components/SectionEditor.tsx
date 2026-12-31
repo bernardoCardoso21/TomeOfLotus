@@ -7,7 +7,11 @@ import {
   defaultInlineContentSpecs,
   type PartialBlock,
 } from '@blocknote/core';
-import { FilePanelExtension } from '@blocknote/core/extensions';
+import {
+  FilePanelExtension,
+  filterSuggestionItems,
+  insertOrUpdateBlockForSlashMenu,
+} from '@blocknote/core/extensions';
 import { en } from '@blocknote/core/locales';
 import { BlockNoteView } from '@blocknote/mantine';
 import '@blocknote/mantine/style.css';
@@ -15,6 +19,7 @@ import {
   FilePanelController,
   FormattingToolbar,
   FormattingToolbarController,
+  getDefaultReactSlashMenuItems,
   getFormattingToolbarItems,
   SuggestionMenuController,
   UploadTab,
@@ -27,6 +32,7 @@ import type { CardName } from '@/lib/card-search';
 import { ownImageUrl } from '@/lib/own-image-url';
 import type { SectionView } from '@/server/sections';
 import { cardReference } from './CardReference';
+import { decklistBlock, focusDecklistField } from './DecklistBlock';
 
 const { paragraph, bulletListItem, numberedListItem, image } =
   defaultBlockSpecs;
@@ -56,6 +62,7 @@ const schema = BlockNoteSchema.create({
     bulletListItem,
     numberedListItem,
     image: uploadedImage,
+    decklist: decklistBlock(),
   },
   inlineContentSpecs: { ...defaultInlineContentSpecs, cardReference },
 });
@@ -156,6 +163,25 @@ export default function SectionEditor({
     }));
   }
 
+  async function findBlocks(query: string) {
+    return filterSuggestionItems(
+      [
+        ...getDefaultReactSlashMenuItems(editor),
+        {
+          title: 'Decklist',
+          subtext: 'Cards of a Fabrary deck, and its record',
+          aliases: ['deck', 'fabrary', 'list'],
+          group: 'Flesh and Blood',
+          onItemClick: () =>
+            focusDecklistField(
+              insertOrUpdateBlockForSlashMenu(editor, { type: 'decklist' }).id,
+            ),
+        },
+      ],
+      query,
+    );
+  }
+
   if (!onChange) {
     return <BlockNoteView editor={editor} editable={false} theme="light" />;
   }
@@ -193,10 +219,12 @@ export default function SectionEditor({
         theme="light"
         filePanel={false}
         formattingToolbar={false}
+        slashMenu={false}
         onChange={() => onChange(editor.document as Content)}
       >
         <FilePanelController filePanel={UploadPanel} />
         <FormattingToolbarController formattingToolbar={Toolbar} />
+        <SuggestionMenuController triggerCharacter="/" getItems={findBlocks} />
         <SuggestionMenuController triggerCharacter="[[" getItems={findCards} />
       </BlockNoteView>
       {dropFailed && (

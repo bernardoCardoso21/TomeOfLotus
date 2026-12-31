@@ -1,9 +1,9 @@
 import { desc, eq } from 'drizzle-orm';
 import { db } from '@/db/client';
-import { article, decklist, visibility } from '@/db/schema';
-import { findHero } from './cards';
+import { article, visibility } from '@/db/schema';
+import { unreadableDeck } from '@/lib/unreadable-deck';
+import { insertList, readDeck } from './decklists';
 import type { DeckSource } from './deck-source';
-import { saveResults } from './record';
 
 export type Visibility = (typeof visibility.enumValues)[number];
 
@@ -22,17 +22,14 @@ export async function createArticle(
   const title = input.title.trim();
   if (!title) return { ok: false, error: 'Enter a title' };
 
-  const result = await source.getDeck(input.url);
-  const hero = result.ok ? await findHero(result.deck.hero) : null;
-  if (!result.ok || !hero) {
+  const read = await readDeck(input.url, source);
+  if (!read) {
     return {
       ok: false,
-      error: 'That deck could not be read. Check the Fabrary URL.',
+      error: unreadableDeck,
     };
   }
 
-  const { deck } = result;
-  const fetched = await source.getResults(deck.deckId);
   const id = await db.transaction(async (tx) => {
     const [created] = await tx
       .insert(article)
@@ -40,24 +37,11 @@ export async function createArticle(
         ownerId,
         title,
         visibility: input.visibility,
-        heroCardId: hero.id,
-        format: deck.format,
+        heroCardId: read.heroId,
+        format: read.deck.format,
       })
       .returning({ id: article.id });
-    const [list] = await tx
-      .insert(decklist)
-      .values({
-        articleId: created.id,
-        sourceUrl: input.url.trim(),
-        sourceDeckId: deck.deckId,
-        name: deck.name,
-        heroCardId: hero.id,
-        format: deck.format,
-        cards: deck.cards,
-      })
-      .returning({ id: decklist.id });
-    // Without them the article still opens, and its owner can refresh later.
-    if (fetched.ok) await saveResults(tx, list.id, fetched.results);
+    await insertList(tx, created.id, read, true);
     return created.id;
   });
   return { ok: true, id };

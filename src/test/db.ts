@@ -56,7 +56,11 @@ export async function makeArticle({
   return { owner, hero, article: created };
 }
 
-export async function makeList(articleId: string, heroCardId: string) {
+export async function makeList(
+  articleId: string,
+  heroCardId: string,
+  values: Partial<typeof decklist.$inferInsert> = {},
+) {
   const [created] = await db
     .insert(decklist)
     .values({
@@ -67,6 +71,8 @@ export async function makeList(articleId: string, heroCardId: string) {
       name: 'Arcane Midrange',
       format: 'Classic Constructed',
       cards: [],
+      isCreationList: true,
+      ...values,
     })
     .returning();
   return created;

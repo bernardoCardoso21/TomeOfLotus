@@ -4,7 +4,7 @@ import { article, decklist } from '@/db/schema';
 import { makeHero, makeUser, resetDb } from '@/test/db';
 import { createArticle, listMyArticles } from './articles';
 import type { Deck, DeckSource } from './deck-source';
-import { getRecord } from './record';
+import { getRecords } from './record';
 
 const deck: Deck = {
   deckId: 'A',
@@ -56,14 +56,14 @@ describe('createArticle', () => {
     });
   });
 
-  test('saves the deck as the first list, outside any section', async () => {
+  test('saves the deck as the first list', async () => {
     const owner = await makeUser();
     await makeHero();
     await createArticle(owner.id, input, working);
 
     expect(await db.select().from(decklist)).toMatchObject([
       {
-        sectionId: null,
+        isCreationList: true,
         sourceUrl: input.url,
         sourceDeckId: 'A',
         name: 'Arcane Midrange',
@@ -78,7 +78,7 @@ describe('createArticle', () => {
     await createArticle(owner.id, input, working);
 
     const [saved] = await db.select().from(article);
-    expect(await getRecord(saved)).toMatchObject({
+    expect((await getRecords(saved, []))[0]).toMatchObject({
       isFetched: true,
       rows: [{ hero: 'Viserai, Rune Blood', wins: 3, losses: 1 }],
     });
@@ -94,7 +94,7 @@ describe('createArticle', () => {
 
     expect(result).toMatchObject({ ok: true });
     const [saved] = await db.select().from(article);
-    expect(await getRecord(saved)).toMatchObject({
+    expect((await getRecords(saved, []))[0]).toMatchObject({
       isFetched: false,
       rows: [{ wins: 0, losses: 0 }],
     });
