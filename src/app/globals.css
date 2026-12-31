@@ -178,10 +178,64 @@ button:disabled {
 
 .article-list li {
   display: flex;
-  justify-content: space-between;
+  align-items: baseline;
   gap: 16px;
   padding: 10px 0;
   border-bottom: 1px solid var(--line);
+}
+
+.article-list a {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.page > section + section {
+  margin-top: 48px;
+}
+
+.filters {
+  display: flex;
+  gap: 20px;
+  margin-bottom: 8px;
+}
+
+.filters label,
+.article-visibility {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.filters select,
+.article-visibility select {
+  padding: 4px 8px;
+  border: 1px solid #c9c5d3;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.article-card {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.article-card img {
+  width: 84px;
+  border-radius: 6px;
+}
+
+.article-card h3 {
+  margin: 0 0 4px;
+  font-size: 1.1rem;
+  overflow-wrap: anywhere;
+}
+
+.article-card p {
+  margin: 0;
 }
 
 .article-head {
@@ -198,6 +252,26 @@ button:disabled {
 
 .article-head p {
   margin: 6px 0 0;
+}
+
+.article-facts {
+  flex: 1;
+  min-width: 0;
+}
+
+.article-title {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 2.2rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.article-visibility {
+  margin-top: 8px;
+  color: var(--muted);
 }
 
 .hero {

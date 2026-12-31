@@ -1,3 +1,4 @@
+import type { ArticleSettings } from '@/server/articles';
 import type { SectionView } from '@/server/sections';
 import { createAutosaver, type SaveOutcome, type SaveState } from './autosave';
 import { listIdsIn } from './list-ids';
@@ -35,6 +36,78 @@ function fitsKeepalive(body: string): boolean {
 function draftKey(sectionId: string): string {
   return `unsaved-section:${sectionId}`;
 }
+
+function settingsKey(articleId: string): string {
+  return `unsaved-article:${articleId}`;
+}
+
+type ArticleFromServer = ArticleSettings & {
+  id: string;
+  settingsUpdatedAt: Date;
+};
+type UnsentSettings = { patch: Partial<ArticleSettings>; knownAt: number };
+
+/** Two tabs do not conflict: the last to save a title or visibility wins. */
+function createArticleStore(
+  { id, settingsUpdatedAt }: ArticleFromServer,
+  request: typeof fetch,
+  onState: () => void,
+  onSaved: () => void,
+  unsent?: Partial<ArticleSettings>,
+) {
+  let state: SaveState = unsent ? 'saving' : 'idle';
+  let saved: Partial<ArticleSettings> = {};
+  let knownAt = settingsUpdatedAt.getTime();
+  const saver = createAutosaver<ArticleSettings>({
+    unsent,
+    async save(patch) {
+      try {
+        const response = await request(`/api/articles/${id}`, {
+          method: 'PUT',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(patch),
+          keepalive: true,
+        });
+        if (!response.ok) return outcomes[response.status] ?? 'failed';
+        const { settingsUpdatedAt } = await response.json();
+        saved = { ...saved, ...patch };
+        knownAt = new Date(settingsUpdatedAt).getTime();
+        onSaved();
+        return 'saved';
+      } catch {
+        return 'failed';
+      }
+    },
+    onState(next) {
+      state = next;
+      onState();
+    },
+  });
+  return {
+    state: () => state,
+    /** What to show; the page can have been read before the last save landed. */
+    settings(fromServer: ArticleFromServer): ArticleSettings {
+      const isBehind = fromServer.settingsUpdatedAt.getTime() < knownAt;
+      const { title, visibility } = fromServer;
+      return {
+        title,
+        visibility,
+        ...(isBehind && saved),
+        ...saver.unsaved(),
+      };
+    },
+    change: saver.change,
+    flush: saver.flush,
+    unsent: saver.unsaved,
+    draft(): UnsentSettings | null {
+      const patch = saver.unsaved();
+      return patch && { patch, knownAt };
+    },
+    isSafeToLeave: () => !saver.unsaved() || saver.canFlushNow(),
+  };
+}
+
+export type ArticleStore = ReturnType<typeof createArticleStore>;
 
 function createSectionStore(
   initial: SectionView,
@@ -116,17 +189,24 @@ export function createSectionStores(
   storage: DraftStorage,
 ) {
   const stores = new Map<string, SectionStore>();
+  const articleStores = new Map<string, ArticleStore>();
   const listeners = new Set<() => void>();
-  const listsListeners = new Set<() => void>();
+  const pageListeners = new Set<() => void>();
   let tracked = 0;
   const tabWriter = crypto.randomUUID();
-  const all = () => [...stores.values()];
+  const all = () => [...stores.values(), ...articleStores.values()];
   const notify = () => listeners.forEach((listener) => listener());
+  const notifyPage = () => pageListeners.forEach((listener) => listener());
 
-  function takeUnsent(sectionId: string): Unsent | null {
-    const saved = storage.getItem(draftKey(sectionId));
-    storage.removeItem(draftKey(sectionId));
+  function takeUnsent<T>(key: string): T | null {
+    const saved = storage.getItem(key);
+    storage.removeItem(key);
     return saved ? JSON.parse(saved) : null;
+  }
+
+  function keepUnsent(key: string, unsent: object | null) {
+    if (unsent) storage.setItem(key, JSON.stringify(unsent));
+    else storage.removeItem(key);
   }
 
   const registry = {
@@ -138,18 +218,36 @@ export function createSectionStores(
       ) {
         return existing;
       }
-      const unsent = takeUnsent(fromServer.id);
+      const unsent = takeUnsent<Unsent>(draftKey(fromServer.id));
       const store = createSectionStore(
         unsent ? { ...fromServer, version: unsent.version } : fromServer,
         unsent?.writer ?? tabWriter,
         request,
         notify,
-        () => listsListeners.forEach((listener) => listener()),
+        notifyPage,
         unsent?.patch,
       );
       stores.set(fromServer.id, store);
       // Later, because this runs while React renders and sending notifies listeners.
       if (unsent) setTimeout(store.flush, 0);
+      return store;
+    },
+    articleStoreFor(fromServer: ArticleFromServer): ArticleStore {
+      const existing = articleStores.get(fromServer.id);
+      if (existing) return existing;
+      const draft = takeUnsent<UnsentSettings>(settingsKey(fromServer.id));
+      // A later save, here or elsewhere, must not be undone by an old draft.
+      const isCurrent =
+        draft && draft.knownAt >= fromServer.settingsUpdatedAt.getTime();
+      const store = createArticleStore(
+        fromServer,
+        request,
+        notify,
+        notifyPage,
+        isCurrent ? draft.patch : undefined,
+      );
+      articleStores.set(fromServer.id, store);
+      if (isCurrent) setTimeout(store.flush, 0);
       return store;
     },
     subscribe(listener: () => void) {
@@ -158,11 +256,14 @@ export function createSectionStores(
         listeners.delete(listener);
       };
     },
-    /** Calls back after a save that changed which lists a section has, or their order. */
-    subscribeToLists(listener: () => void) {
-      listsListeners.add(listener);
+    /**
+     * Calls back after a save that leaves the page's data behind: of the
+     * article's settings, or of which lists a section has, or their order.
+     */
+    subscribeToPageChanges(listener: () => void) {
+      pageListeners.add(listener);
       return () => {
-        listsListeners.delete(listener);
+        pageListeners.delete(listener);
       };
     },
     state(): SaveState {
@@ -194,11 +295,10 @@ export function createSectionStores(
     },
     /** Keeps unsaved text for a reload, which can read the section before the last save lands. */
     persist() {
-      for (const [id, store] of stores) {
-        const unsent = store.unsent();
-        if (unsent) storage.setItem(draftKey(id), JSON.stringify(unsent));
-        else storage.removeItem(draftKey(id));
-      }
+      for (const [id, store] of stores)
+        keepUnsent(draftKey(id), store.unsent());
+      for (const [id, store] of articleStores)
+        keepUnsent(settingsKey(id), store.draft());
     },
     /** Saves everything now; resolves to whether nothing is left unsaved. */
     settle(): Promise<boolean> {
@@ -227,7 +327,10 @@ export function createSectionStores(
     },
     clear() {
       for (const id of stores.keys()) storage.removeItem(draftKey(id));
+      for (const id of articleStores.keys())
+        storage.removeItem(settingsKey(id));
       stores.clear();
+      articleStores.clear();
     },
   };
   return registry;

@@ -46,7 +46,8 @@ function EditableSection({
 
   function changeTitle(next: string) {
     setTitle(next);
-    if (next.trim()) store.change({ title: next });
+    // Also when it is empty, or the last letter deleted would still be saved.
+    store.change({ title: next.trim() ? next : titleBefore });
   }
 
   function leaveTitle() {

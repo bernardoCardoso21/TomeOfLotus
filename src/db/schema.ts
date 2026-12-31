@@ -62,6 +62,10 @@ export const article = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true })
       .notNull()
       .defaultNow(),
+    /** When the title or visibility last changed; sections move only updated_at. */
+    settingsUpdatedAt: timestamp('settings_updated_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
   },
   (table) => [index('article_owner_idx').on(table.ownerId)],
 );

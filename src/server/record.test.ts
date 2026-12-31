@@ -2,10 +2,10 @@ import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { db } from '@/db/client';
-import { article, card } from '@/db/schema';
+import { article, card, section } from '@/db/schema';
 import { makeArticle, makeHero, makeList, makeUser, resetDb } from '@/test/db';
 import type { DeckSource, HeroResult } from './deck-source';
-import { getRecords, refreshResults } from './record';
+import { getCurrentTotals, getRecords, refreshResults } from './record';
 
 type Article = Parameters<typeof getRecords>[0];
 
@@ -290,5 +290,83 @@ describe('refreshResults', () => {
       .from(article)
       .where(eq(article.id, before.id));
     expect(after.updatedAt).toEqual(before.updatedAt);
+  });
+});
+
+describe('getCurrentTotals', () => {
+  async function setupTotals() {
+    const made = await setup();
+    if (!(await db.$count(card, eq(card.name, bravo)))) await makeHero(bravo);
+    const add = async (wins: number | null) => {
+      const list = await makeList(made.article.id, made.hero.id, {
+        isCreationList: false,
+      });
+      const results =
+        wins === null ? null : [{ opponentHero: bravo, wins, losses: 0 }];
+      await refreshResults(made.owner, list.id, sourceWith(results));
+      return list.id;
+    };
+    const block = (listId: string, children: object[] = []) => ({
+      type: 'decklist',
+      props: { listId, url: '' },
+      children,
+    });
+    const write = (position: number, content: object[]) =>
+      db.insert(section).values({
+        articleId: made.article.id,
+        position,
+        title: 'Week',
+        createdOn: '2026-12-31',
+        content,
+      });
+    const total = async () =>
+      (await getCurrentTotals([made.article.id])).get(made.article.id);
+    return { ...made, add, block, write, total };
+  }
+
+  test('adds up the games of the creation list', async () => {
+    const { refresh, total } = await setupTotals();
+    expect(await total()).toBeNull();
+    await refresh([]);
+    expect(await total()).toEqual({ wins: 0, losses: 0 });
+    await refresh([
+      { opponentHero: bravo, wins: 1, losses: 2 },
+      { opponentHero: viserai, wins: 3, losses: 1 },
+    ]);
+    expect(await total()).toEqual({ wins: 4, losses: 3 });
+  });
+
+  test('follows the last decklist block, also a nested one', async () => {
+    const { refresh, add, block, write, total } = await setupTotals();
+    await refresh([{ opponentHero: bravo, wins: 1, losses: 0 }]);
+    const [two, three, four] = [await add(2), await add(3), await add(4)];
+    await write(2, [{ type: 'paragraph', children: [block(three)] }]);
+    await write(1, [block(two), block(four)]);
+    await write(3, [{ type: 'paragraph', content: 'decklist' }]);
+    expect(await total()).toEqual({ wins: 3, losses: 0 });
+  });
+
+  test('is null when the current list was never fetched', async () => {
+    const { refresh, add, block, write, total } = await setupTotals();
+    await refresh([{ opponentHero: bravo, wins: 1, losses: 0 }]);
+    await write(1, [block(await add(null))]);
+    expect(await total()).toBeNull();
+  });
+
+  test('keeps articles apart, also when a block was copied', async () => {
+    const mine = await setupTotals();
+    await mine.refresh([{ opponentHero: bravo, wins: 1, losses: 0 }]);
+    const theirs = await setupTotals();
+    const theirList = await theirs.add(5);
+    await theirs.write(1, [theirs.block(theirList)]);
+    await mine.write(1, [mine.block(theirList)]);
+
+    const totals = await getCurrentTotals([mine.article.id, theirs.article.id]);
+    expect(totals.get(mine.article.id)).toEqual({ wins: 1, losses: 0 });
+    expect(totals.get(theirs.article.id)).toEqual({ wins: 5, losses: 0 });
+  });
+
+  test('gives nothing for no articles', async () => {
+    expect((await getCurrentTotals([])).size).toBe(0);
   });
 });

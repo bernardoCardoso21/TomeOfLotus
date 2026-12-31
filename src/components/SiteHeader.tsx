@@ -13,7 +13,7 @@ export function SiteHeader({
       </Link>
       {viewer ? (
         <div className="account">
-          <span>{viewer.username}</span>
+          <Link href={`/u/${viewer.username}`}>{viewer.username}</Link>
           <SignOutButton />
         </div>
       ) : (

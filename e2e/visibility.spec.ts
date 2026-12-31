@@ -5,6 +5,7 @@ import {
   createArticle,
   editor,
   expectNotFound,
+  signUp,
   userPage,
   waitForSaved,
 } from './support/app';
@@ -29,6 +30,58 @@ test("R-20 change an article's visibility or title", async ({ browser }) => {
   await expect(owner.page.getByLabel('Visibility')).toHaveValue('private');
 
   await expectNotFound(reader.page, article.url);
+});
+
+test('R-20 a new title is there after leaving or reloading at once', async ({
+  page,
+}) => {
+  await signUp(page);
+  const { title } = await createArticle(page);
+  const field = page.getByLabel('Article title');
+  await field.fill(`${title} v2`);
+  await page.reload();
+  await expect(field).toHaveValue(`${title} v2`);
+
+  await field.fill(`${title} v3`);
+  await page.getByRole('link', { name: 'Tome of Lotus' }).click();
+  await expect(
+    page
+      .getByRole('region', { name: 'My articles' })
+      .getByRole('link', { name: `${title} v3` }),
+  ).toBeVisible();
+});
+
+test('R-20 an emptied title comes back, and the visibility is still saved', async ({
+  page,
+}) => {
+  await signUp(page);
+  const { title } = await createArticle(page, { visibility: 'Public' });
+  await page.getByLabel('Article title').fill('');
+  await page.getByLabel('Article title').blur();
+  await page.getByLabel('Visibility').selectOption('Private');
+  await expect(page.getByLabel('Article title')).toHaveValue(title);
+  await waitForSaved(page);
+
+  await page.reload();
+  await expect(page.getByLabel('Article title')).toHaveValue(title);
+  await expect(page.getByLabel('Visibility')).toHaveValue('private');
+});
+
+test('R-20 a title deleted letter by letter leaves nothing half saved', async ({
+  page,
+}) => {
+  await signUp(page);
+  await createArticle(page, { title: 'Old' });
+  await addSection(page, 'Day');
+  for (const label of ['Article title', 'Section title']) {
+    const field = page.getByLabel(label, { exact: true });
+    await field.press('End');
+    for (let i = 0; i < 3; i++) await field.press('Backspace');
+    await expect(field).toHaveValue('');
+    await waitForSaved(page);
+    await page.reload();
+    await expect(field).toHaveValue(label === 'Article title' ? 'Old' : 'Day');
+  }
 });
 
 test('R-21 public article', async ({ browser }) => {

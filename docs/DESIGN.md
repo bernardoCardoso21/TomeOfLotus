@@ -64,7 +64,10 @@ Everything runs locally: `docker compose up` starts Postgres and Mailpit; `npm r
 - Create form: Fabrary URL, title, visibility. The server asks `DeckSource` for the deck; hero, format and hero image come from it. On failure nothing is saved and the form shows the error (R-11).
 - The creation deck is the article's first list (`is_creation_list`).
 - Main page has three sections: My articles, Public articles (newest first by last update, filters for hero and format), Friends' articles.
-- Delete is a hard delete with a confirmation dialog; sections, lists, results and images go with it (R-13).
+- Public articles are all sent with the page and filtered in the browser; the filters offer the heroes and formats that occur. A card shows the total of the article's latest list, or "No results yet" when its results were never fetched.
+- Delete is a hard delete with a confirmation dialog; sections, lists, results and images go with it (R-13). An image that another article of the owner also shows moves to that article instead, to a public one when there is one.
+- The title and visibility are saved like sections (see Autosave) but two tabs do not conflict: the last save wins. `settings_updated_at` tells a draft kept across a reload whether something was saved after it, and then it is dropped. After such a save the browser refreshes the page's data, so lists show the new title.
+- A profile shows its owner all their articles, with the visibility on those that are not public.
 
 ### Sections and the editor (R-40 to R-49)
 
@@ -126,7 +129,8 @@ friendship
 
 article
   id, owner_id -> user, title, visibility: public | private | friends,
-  hero_card_id, format, created_at, updated_at
+  hero_card_id, format, created_at, updated_at,
+  settings_updated_at (last change of title or visibility)
 
 section
   id, article_id -> article, position, title, created_on (date), content (jsonb), version, last_writer, updated_at
@@ -149,7 +153,7 @@ card
   image_url (null when the card data has no image)
 ```
 
-Deleting an article cascades to its sections, decklists, results and images (files removed through `Storage`). Removing a decklist block or its section keeps the decklist row (see "Decklists and the record table").
+Deleting an article cascades to its sections, decklists, results and images (files removed through `Storage`), except images moved to another article that shows them. Removing a decklist block or its section keeps the decklist row (see "Decklists and the record table").
 
 ## Testing
 

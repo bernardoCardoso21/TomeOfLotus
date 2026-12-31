@@ -777,8 +777,125 @@ SingleFieldForm(props: { label: string; type: 'text' | 'email' | 'password'; aut
 
 ---
 
-# Slices 6 and 7: task outline
+# Slice 6: share and manage (accepted 2026-12-31)
 
-**6. Share and manage.** Title and visibility autosave. Delete with files. Public list query, newest first, with hero and format filters and the record. Profile page with public articles. Unit tests run `canRead` and the list queries against the same cases.
+Status: written on 2026-12-31 and built straight after, at the author's request, in the session with one fresh reviewer at the end. No commits until the author asks.
 
-**7. Friends.** `friendship` table and its transitions, including two people requesting each other. `isFriend` passed into `canRead`. Friends' list and profile queries. Settings page.
+**At the demo the author can:** rename an article and change who sees it, delete it, browse and filter public articles, and open a profile without signing in.
+
+**Requirements:** R-05, R-13, R-14, R-20, R-21.
+
+## Findings
+
+1. **An image block can be copied into another article** of the same owner, but the image belongs to the first. Deleting the first with everything it owns would take a picture out of the second.
+2. **Which list is current is decided from section content** (slice 4), in `findLists`. A second version of that rule in SQL for the public cards would drift from it.
+3. **R-43's mouse test failed now and then** because `page.mouse` does not scroll: with the section below the window the press missed the title. The test scrolls first; the app was right.
+
+## Decisions
+
+- **Title and visibility save like sections do**, through the same registry: same status, retries, flush on leaving, and draft across a reload. Two tabs do not conflict: the last save wins, because a title is not text one can lose much of. `article.settings_updated_at` keeps a draft from an earlier visit from undoing a later save.
+- **A visibility change is sent at once**; a title after the usual pause. An empty title is not saved, and the old one returns on leaving the field.
+- **After such a save the page's data is refreshed**, so lists and cached pages do not show the old title.
+- **Deleting an article moves images that the owner's other articles still show** to one of those articles, and removes the rest with their files. This changes DESIGN.md.
+- **All public articles are sent with the main page and filtered in the browser.** The filters offer the heroes and formats that occur. Paging is not in the requirements.
+- **A card shows the current list's total**, or "No results yet" when they were never fetched.
+- **A profile shows its owner everything they own**, with the visibility on whatever is not public. The username in the header links to it.
+- **Titles have at most 200 characters** at creation too, as section titles do.
+
+## Review focus (slice 6)
+
+1. The title is cleared and left: the old title returns, and a visibility change still saves. (Task 28)
+2. A title is typed and the page reloaded, or left for the main page, at once: the new title shows. (Task 28)
+3. A deleted article's image is also used in another article: it still shows there. (Task 26)
+4. The current list comes from a decklist block, or was never fetched: the card follows it. (Task 27)
+5. A profile URL is typed in capitals, or for nobody: it opens, or is a 404. (Tasks 27, 29)
+
+**Not covered:** with a save still failing or in conflict, deleting that article from the main page leaves the save warning up until the page is reloaded. An image copied from another article still follows that article's visibility, so making the first private hides it from readers of the second.
+
+## Files
+
+| Path                                                                | Responsibility                                       |
+| ------------------------------------------------------------------- | ---------------------------------------------------- |
+| `src/lib/title.ts`                                                  | The rule for titles, shared by articles and sections |
+| `src/server/access.ts`                                              | Gains the read rule as SQL                           |
+| `src/server/articles.ts`                                            | Gains update and delete                              |
+| `src/server/article-lists.ts`                                       | Public and profile lists, with records               |
+| `src/server/record.ts`                                              | Gains the totals of current lists                    |
+| `src/server/users.ts`                                               | Find a user by username                              |
+| `src/app/api/articles/[id]/route.ts`, `src/app/actions/articles.ts` | Save settings; delete                                |
+| `src/lib/section-store.ts`                                          | Gains a store for an article's settings              |
+| `ArticleSettings`, `DeleteArticle`, `ArticleCard`, `PublicArticles` | The controls and the lists                           |
+| `src/app/u/[username]/page.tsx`                                     | Profile page                                         |
+
+### Task 26: Change and delete on the server (R-13, R-20)
+
+**Produces:**
+
+```ts
+// src/lib/title.ts
+maxTitleLength = 200
+parseTitle(title: string): string | null            // trimmed; null when blank or too long
+// src/server/articles.ts
+type ArticleSettings = { title: string; visibility: Visibility }
+updateArticle(viewer: Viewer, id: string, patch: Partial<ArticleSettings>): Promise<{ status: 'saved'; settingsUpdatedAt: Date } | { status: 'not-found' | 'invalid' }>
+deleteArticle(viewer: Viewer, id: string, storage: Storage): Promise<boolean>
+// src/app/actions/articles.ts
+deleteArticleAction(id: string): Promise<boolean>
+```
+
+`PUT /api/articles/<id>` takes `{ title?, visibility? }`: 200, or 400, 401, 404.
+
+- [x] **Step 1:** Write failing tests: a patch changes only what it names and moves `updatedAt`; blank and over-long titles are `invalid`; anyone but the owner gets `not-found` and changes nothing; delete removes the article, its sections, lists, images and files; delete by anyone else removes nothing; an image used in another article of the owner moves there and keeps its file; a file that cannot be removed does not fail the delete.
+- [x] **Step 2:** Implement, with the route and the action. Run `npm test`. Expected: PASS.
+
+### Task 27: Lists and records on the server (R-14, R-21)
+
+**Produces:**
+
+```ts
+// src/server/access.ts
+readableBy(viewer: Viewer): SQL
+// src/server/record.ts: null when the current list's results were never fetched
+getCurrentTotals(articleIds: string[]): Promise<Map<string, { wins: number; losses: number } | null>>
+// src/server/article-lists.ts, both newest update first
+type ArticleSummary = { id: string; title: string; visibility: Visibility; format: string; hero: { name: string; imageUrl: string | null }; author: string; updatedOn: string; record: { wins: number; losses: number } | null }
+listPublicArticles(): Promise<ArticleSummary[]>
+listArticlesOf(viewer: Viewer, ownerId: string): Promise<ArticleSummary[]>
+// src/server/users.ts
+findUser(username: string): Promise<{ id: string; username: string } | null>
+```
+
+- [x] **Step 1:** Write failing tests: `listArticlesOf` gives each viewer exactly what `canRead` allows, for the owner, a stranger and a visitor and all three visibilities; the public list holds only public articles of all users, newest update first; totals add up the current list only, follow a decklist block (also a nested one), ignore a block naming another article's list, and are null when never fetched; `findUser` ignores case and gives null for nobody.
+- [x] **Step 2:** Implement. `findLists` and `getCurrentTotals` share one function that orders lists. Run `npm test`. Expected: PASS.
+
+### Task 28: Title and visibility on the page (R-20)
+
+**Produces:** on the registry, `articleStoreFor(fromServer)` with `change(patch)`, `flush()`, `unsent()` and `settings(fromServer)`, which shows a saved change over a page read before it; `subscribeToLists` becomes `subscribeToPageChanges`.
+
+- [x] **Step 1:** Write failing store tests: a change is sent to `/api/articles/<id>` and counts in the registry's state; page listeners are called after it is saved; an unsent change survives `persist` and is sent by the next page; `clear` drops it.
+- [x] **Step 2:** Write failing e2e tests for review focus 1 and 2.
+- [x] **Step 3:** Implement the store and `ArticleSettings`: a hidden level-1 heading, "Article title" and "Visibility".
+
+### Task 29: Main page and profile (R-05, R-13, R-14, R-21)
+
+- [x] **Step 1:** Write a failing e2e test `R-05 an unknown profile is not found`.
+- [x] **Step 2:** Build `DeleteArticle`, `PublicArticles`, `ArticleCard` and the profile page with the labels of the UI contract.
+
+### Task 30: Check and demo
+
+- [x] **Step 1:** Run the unit tests, type check, lint, build and the full e2e suite. Expected: only tests of slice 7 fail.
+- [x] **Step 2:** One fresh reviewer checks the slice. Fix what matters, each with a test that failed first.
+- [x] **Step 3:** Update DESIGN.md, and set the five requirements to `green` in REQUIREMENTS.md.
+- [x] **Step 4:** The author does this by hand:
+  1. Open an article, change its title, and go to the main page: the new title is there.
+  2. Set it to Private and reload: it still is. In a private window its URL says "Not found". Set it back to Public: it opens there.
+  3. In that window open `/u/<your username>`: the profile lists the public article.
+  4. On the main page, filter "Public articles" by hero and by format.
+  5. Click "Delete" beside an article, cancel, then confirm: it is gone, and so is its URL.
+- [x] **Step 5:** On acceptance, set the five to `accepted`. Commit when the author asks.
+
+---
+
+# Slice 7: task outline
+
+**7. Friends.** `friendship` table and its transitions, including two people requesting each other. `isFriend` passed into `canRead` and `readableBy`. Friends' list and profile queries. Settings page.

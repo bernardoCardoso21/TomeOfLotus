@@ -2,13 +2,12 @@ import { and, asc, eq, inArray, or, sql } from 'drizzle-orm';
 import { db } from '@/db/client';
 import { article, image, section } from '@/db/schema';
 import { localDate } from '@/lib/dates';
+import { parseTitle } from '@/lib/title';
 import { isUuid } from '@/lib/uuid';
 import { getEditableArticle, type Viewer } from './access';
-import { imageIdsIn } from './images';
+import { imageIdsIn, removeFiles } from './images';
 import type { Block } from './section-content';
 import type { Storage } from './storage';
-
-export const maxTitleLength = 200;
 
 const sectionColumns = {
   id: section.id,
@@ -37,11 +36,6 @@ export type SectionPatch = {
 export type SaveResult =
   | { status: 'saved'; version: number }
   | { status: 'conflict' | 'not-found' | 'invalid' };
-
-function parseTitle(title: string): string | null {
-  const trimmed = title.trim();
-  return trimmed && trimmed.length <= maxTitleLength ? trimmed : null;
-}
 
 export async function listSections(articleId: string): Promise<SectionView[]> {
   return db
@@ -131,13 +125,9 @@ export async function deleteSection(
     return { unused };
   });
   if (!result) return false;
-  // The section is gone either way; a file left behind only takes space.
-  await Promise.all(
-    result.unused.map((unused) =>
-      storage
-        .delete(unused.id)
-        .catch((error) => console.error('Image not removed', error)),
-    ),
+  await removeFiles(
+    result.unused.map((unused) => unused.id),
+    storage,
   );
   return true;
 }

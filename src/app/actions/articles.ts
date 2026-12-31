@@ -1,8 +1,10 @@
 'use server';
 
+import { refresh } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { createArticle, isVisibility } from '@/server/articles';
+import { createArticle, deleteArticle, isVisibility } from '@/server/articles';
 import { getDeckSource } from '@/server/deck-source';
+import { getStorage } from '@/server/storage';
 import { getViewer } from '@/server/viewer';
 
 export type CreateArticleState = {
@@ -34,4 +36,13 @@ export async function createArticleAction(
   );
   if (!result.ok) return { ...values, error: result.error };
   redirect(`/articles/${result.id}`);
+}
+
+export async function deleteArticleAction(id: string) {
+  const viewer = await getViewer();
+  if (!viewer) return false;
+  // False means there is no such article any more, which is what was asked for.
+  await deleteArticle(viewer, id, getStorage());
+  refresh();
+  return true;
 }

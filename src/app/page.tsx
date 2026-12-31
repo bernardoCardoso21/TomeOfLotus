@@ -1,15 +1,13 @@
 import Link from 'next/link';
 import { AuthForm } from '@/components/AuthForm';
 import { CreateArticle } from '@/components/CreateArticle';
+import { DeleteArticle } from '@/components/DeleteArticle';
+import { PublicArticles } from '@/components/PublicArticles';
 import { SiteHeader } from '@/components/SiteHeader';
+import { visibilityLabels } from '@/lib/visibility-labels';
+import { listPublicArticles } from '@/server/article-lists';
 import { listMyArticles } from '@/server/articles';
 import { getViewer } from '@/server/viewer';
-
-const visibilityLabels = {
-  public: 'Public',
-  private: 'Private',
-  friends: 'Friends',
-};
 
 export default async function Home() {
   const viewer = await getViewer();
@@ -28,7 +26,10 @@ export default async function Home() {
       </main>
     );
   }
-  const articles = await listMyArticles(viewer.id);
+  const [articles, publicArticles] = await Promise.all([
+    listMyArticles(viewer.id),
+    listPublicArticles(),
+  ]);
   return (
     <>
       <SiteHeader viewer={viewer} />
@@ -48,10 +49,15 @@ export default async function Home() {
                   <span className="muted">
                     {visibilityLabels[article.visibility]}
                   </span>
+                  <DeleteArticle id={article.id} title={article.title} />
                 </li>
               ))}
             </ul>
           )}
+        </section>
+        <section aria-labelledby="public-articles">
+          <h2 id="public-articles">Public articles</h2>
+          <PublicArticles articles={publicArticles} />
         </section>
       </main>
     </>

@@ -1,10 +1,11 @@
 import { and, arrayContains, asc, eq, inArray, or, sql } from 'drizzle-orm';
 import { db, type Transaction } from '@/db/client';
-import { card, decklist, result } from '@/db/schema';
+import { card, decklist, result, section } from '@/db/schema';
 import { listIdsIn } from '@/lib/list-ids';
 import { isUuid } from '@/lib/uuid';
 import { getEditableArticle, type Viewer } from './access';
 import type { DeckSource, HeroResult } from './deck-source';
+import type { Block } from './section-content';
 import type { SectionView } from './sections';
 
 export type RecordRow = {
@@ -62,17 +63,34 @@ export async function saveResults(
   );
 }
 
-/** Newest first, so the first is the current list; the creation list is last. */
-async function findLists(
-  articleId: string,
-  sections: Pick<SectionView, 'title' | 'content'>[],
-) {
+type SectionContent = Pick<SectionView, 'title' | 'content'>;
+
+/** Where each list is, newest first. */
+function placesOf(sections: SectionContent[]): Map<string, string> {
   const places = new Map<string, string>();
   for (const { title, content } of sections.toReversed()) {
     for (const id of listIdsIn(content).toReversed()) {
       if (!places.has(id)) places.set(id, title);
     }
   }
+  return places;
+}
+
+/** Newest first, so the first is the current list; the creation list is last. */
+function orderLists<L extends { id: string; isCreationList: boolean }>(
+  lists: L[],
+  places: Map<string, string>,
+): (L & { place: string })[] {
+  const added = [...places].flatMap(([id, place]) => {
+    const list = lists.find((l) => l.id === id && !l.isCreationList);
+    return list ? [{ ...list, place }] : [];
+  });
+  const creationList = lists.find((list) => list.isCreationList)!;
+  return [...added, { ...creationList, place: 'first list' }];
+}
+
+async function findLists(articleId: string, sections: SectionContent[]) {
+  const places = placesOf(sections);
   const found = await db
     .select({
       id: decklist.id,
@@ -90,17 +108,56 @@ async function findLists(
         ),
       ),
     );
-  const added = [...places].flatMap(([id, place]) => {
-    const list = found.find((l) => l.id === id && !l.isCreationList);
-    return list ? [{ ...list, place }] : [];
-  });
-  const creationList = found.find((list) => list.isCreationList)!;
-  return [...added, { ...creationList, place: 'first list' }];
+  return orderLists(found, places);
+}
+
+/** Per article; null when the results of its current list were never fetched. */
+export async function getCurrentTotals(
+  articleIds: string[],
+): Promise<Map<string, { wins: number; losses: number } | null>> {
+  const lists = await db
+    .select({
+      id: decklist.id,
+      articleId: decklist.articleId,
+      isCreationList: decklist.isCreationList,
+      resultsFetchedAt: decklist.resultsFetchedAt,
+      wins: sql<number>`coalesce(sum(${result.wins}), 0)::int`,
+      losses: sql<number>`coalesce(sum(${result.losses}), 0)::int`,
+    })
+    .from(decklist)
+    .leftJoin(result, eq(result.decklistId, decklist.id))
+    .where(inArray(decklist.articleId, articleIds))
+    .groupBy(decklist.id);
+  const sections = await db
+    .select({
+      articleId: section.articleId,
+      title: section.title,
+      content: sql<Block[]>`${section.content}`,
+    })
+    .from(section)
+    .where(
+      and(
+        inArray(section.articleId, articleIds),
+        // Most sections have no list, and their text need not be loaded.
+        sql`jsonb_path_exists(${section.content}, '$.** ? (@.type == "decklist")')`,
+      ),
+    )
+    .orderBy(asc(section.position), asc(section.id));
+
+  const listsOf = Map.groupBy(lists, (list) => list.articleId);
+  const sectionsOf = Map.groupBy(sections, (s) => s.articleId);
+  return new Map(
+    [...listsOf].map(([articleId, own]) => {
+      const places = placesOf(sectionsOf.get(articleId) ?? []);
+      const [{ resultsFetchedAt, wins, losses }] = orderLists(own, places);
+      return [articleId, resultsFetchedAt && { wins, losses }];
+    }),
+  );
 }
 
 export async function getRecords(
   article: { id: string; format: string },
-  sections: Pick<SectionView, 'title' | 'content'>[],
+  sections: SectionContent[],
 ): Promise<ListRecord[]> {
   const lists = await findLists(article.id, sections);
   const games = await db

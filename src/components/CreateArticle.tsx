@@ -2,6 +2,8 @@
 
 import { useActionState, useState } from 'react';
 import { createArticleAction } from '@/app/actions/articles';
+import { maxTitleLength } from '@/lib/title';
+import { VisibilityOptions } from './VisibilityOptions';
 
 export function CreateArticle() {
   const [open, setOpen] = useState(false);
@@ -35,7 +37,12 @@ function CreateArticleForm({ onCancel }: { onCancel: () => void }) {
       </label>
       <label>
         Title
-        <input name="title" required defaultValue={state.title} />
+        <input
+          name="title"
+          required
+          maxLength={maxTitleLength}
+          defaultValue={state.title}
+        />
       </label>
       <label>
         Visibility
@@ -45,9 +52,7 @@ function CreateArticleForm({ onCancel }: { onCancel: () => void }) {
           name="visibility"
           defaultValue={state.visibility}
         >
-          <option value="public">Public</option>
-          <option value="private">Private</option>
-          <option value="friends">Friends</option>
+          <VisibilityOptions />
         </select>
       </label>
       {state.error && (

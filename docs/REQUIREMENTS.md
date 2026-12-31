@@ -287,15 +287,15 @@ R-53 Refresh results
 | R-02 | Sign in with Google                     | none                                                                      | postponed |
 | R-03 | Usernames are unique                    | `e2e/accounts.spec.ts` › `R-03 usernames are unique`                      | accepted  |
 | R-04 | Reset a forgotten password              | `e2e/accounts.spec.ts` › `R-04 reset a forgotten password`                | accepted  |
-| R-05 | Signed-out visitors                     | `e2e/accounts.spec.ts` › `R-05 signed-out visitors`                       | red       |
+| R-05 | Signed-out visitors                     | `e2e/accounts.spec.ts` › `R-05 signed-out visitors`                       | accepted  |
 | R-10 | Create an article from a Fabrary deck   | `e2e/main-page.spec.ts` › `R-10 create an article from a Fabrary deck`    | accepted  |
 | R-11 | Reject a bad Fabrary URL                | `e2e/main-page.spec.ts` › `R-11 reject a bad Fabrary URL`                 | accepted  |
 | R-12 | My articles                             | `e2e/main-page.spec.ts` › `R-12 my articles`                              | accepted  |
-| R-13 | Delete an article                       | `e2e/main-page.spec.ts` › `R-13 delete an article`                        | red       |
-| R-14 | Public articles                         | `e2e/main-page.spec.ts` › `R-14 public articles`                          | red       |
+| R-13 | Delete an article                       | `e2e/main-page.spec.ts` › `R-13 delete an article`                        | accepted  |
+| R-14 | Public articles                         | `e2e/main-page.spec.ts` › `R-14 public articles`                          | accepted  |
 | R-15 | Friends' articles                       | `e2e/main-page.spec.ts` › `R-15 friends' articles`                        | red       |
-| R-20 | Change an article's visibility or title | `e2e/visibility.spec.ts` › `R-20 change an article's visibility or title` | red       |
-| R-21 | Public article                          | `e2e/visibility.spec.ts` › `R-21 public article`                          | red       |
+| R-20 | Change an article's visibility or title | `e2e/visibility.spec.ts` › `R-20 change an article's visibility or title` | accepted  |
+| R-21 | Public article                          | `e2e/visibility.spec.ts` › `R-21 public article`                          | accepted  |
 | R-22 | Private article                         | `e2e/visibility.spec.ts` › `R-22 private article`                         | red       |
 | R-23 | Friends article                         | `e2e/visibility.spec.ts` › `R-23 friends article`                         | red       |
 | R-24 | Readers cannot edit                     | `e2e/visibility.spec.ts` › `R-24 readers cannot edit`                     | accepted  |

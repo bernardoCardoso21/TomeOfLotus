@@ -1,10 +1,26 @@
-import { beforeEach, describe, expect, test } from 'vitest';
+import { randomUUID } from 'node:crypto';
+import { eq } from 'drizzle-orm';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { db } from '@/db/client';
-import { article, decklist } from '@/db/schema';
-import { makeHero, makeUser, resetDb } from '@/test/db';
-import { createArticle, listMyArticles } from './articles';
+import { article, decklist, image, result, section } from '@/db/schema';
+import {
+  makeArticle,
+  makeHero,
+  makeList,
+  makeUser,
+  memoryStorage,
+  resetDb,
+} from '@/test/db';
+import {
+  createArticle,
+  deleteArticle,
+  listMyArticles,
+  updateArticle,
+} from './articles';
 import type { Deck, DeckSource } from './deck-source';
+import { readImage, saveImage } from './images';
 import { getRecords } from './record';
+import { addSection, saveSection } from './sections';
 
 const deck: Deck = {
   deckId: 'A',
@@ -132,6 +148,21 @@ describe('createArticle', () => {
     expect(result).toEqual({ ok: false, error: 'Enter a title' });
     await expectNothingSaved();
   });
+
+  test('a title that could not be saved again later saves nothing', async () => {
+    const owner = await makeUser();
+    await makeHero();
+    const result = await createArticle(
+      owner.id,
+      { ...input, title: 'x'.repeat(201) },
+      working,
+    );
+    expect(result).toEqual({
+      ok: false,
+      error: 'Enter a title of at most 200 characters',
+    });
+    await expectNothingSaved();
+  });
 });
 
 test('listMyArticles lists every visibility, and only my own', async () => {
@@ -149,4 +180,184 @@ test('listMyArticles lists every visibility, and only my own', async () => {
 
   const titles = (await listMyArticles(me.id)).map((a) => a.title);
   expect(titles.sort()).toEqual(['friends', 'private', 'public']);
+});
+
+describe('updateArticle', () => {
+  async function saved(id: string) {
+    const [found] = await db.select().from(article).where(eq(article.id, id));
+    return found;
+  }
+
+  test('changes only what it is given, and marks the article as updated', async () => {
+    const { owner, article: before } = await makeArticle({
+      visibility: 'public',
+    });
+    await db.update(article).set({ updatedAt: new Date(0) });
+
+    expect(
+      await updateArticle(owner, before.id, { visibility: 'private' }),
+    ).toMatchObject({ status: 'saved' });
+    const hidden = await saved(before.id);
+    expect(hidden).toMatchObject({
+      title: before.title,
+      visibility: 'private',
+    });
+    expect(hidden.updatedAt.getTime()).toBeGreaterThan(0);
+
+    expect(
+      await updateArticle(owner, before.id, { title: ' New ' }),
+    ).toMatchObject({ status: 'saved' });
+    expect(await saved(before.id)).toMatchObject({
+      title: 'New',
+      visibility: 'private',
+    });
+  });
+
+  test.each(['  ', 'x'.repeat(201)])(
+    'refuses a blank or too long title',
+    async (title) => {
+      const { owner, article: before } = await makeArticle({
+        visibility: 'public',
+      });
+      expect(
+        await updateArticle(owner, before.id, { title, visibility: 'private' }),
+      ).toEqual({ status: 'invalid' });
+      expect(await saved(before.id)).toEqual(before);
+    },
+  );
+
+  test('refuses anyone but the owner, without saying why', async () => {
+    const { owner, article: before } = await makeArticle({
+      visibility: 'public',
+    });
+    const patch = { title: 'Hacked' };
+    for (const viewer of [await makeUser(), null])
+      expect(await updateArticle(viewer, before.id, patch)).toEqual({
+        status: 'not-found',
+      });
+    for (const id of [randomUUID(), 'not-a-uuid'])
+      expect(await updateArticle(owner, id, patch)).toEqual({
+        status: 'not-found',
+      });
+    expect(await saved(before.id)).toEqual(before);
+  });
+});
+
+describe('deleteArticle', () => {
+  const now = new Date(2026, 11, 31, 12);
+  const png = Buffer.from('\x89PNG\r\n\x1a\n', 'latin1');
+
+  async function setup() {
+    const made = await makeArticle({ visibility: 'public' });
+    const storage = memoryStorage();
+    const upload = async () => {
+      const uploaded = await saveImage(
+        made.owner,
+        made.article.id,
+        png,
+        storage,
+      );
+      if (!uploaded.ok) throw new Error(uploaded.reason);
+      return uploaded.id;
+    };
+    const show = async (articleId: string, imageId: string) => {
+      const added = await addSection(made.owner, articleId, 'Week 1', now);
+      await saveSection(made.owner, added!.id, {
+        content: [{ type: 'image', props: { url: `/images/${imageId}` } }],
+        version: 1,
+        writer: 'tab-1',
+      });
+    };
+    return { ...made, storage, upload, show };
+  }
+
+  test('removes the article with everything in it, and no other', async () => {
+    const {
+      owner,
+      hero,
+      article: doomed,
+      storage,
+      upload,
+      show,
+    } = await setup();
+    const other = await makeArticle({ visibility: 'public' });
+    await show(doomed.id, await upload());
+    const list = await makeList(doomed.id, hero.id);
+    await db.insert(result).values({
+      decklistId: list.id,
+      opponentHeroCardId: hero.id,
+      wins: 1,
+      losses: 0,
+    });
+
+    expect(await deleteArticle(owner, doomed.id, storage)).toBe(true);
+    expect(await db.select().from(article)).toEqual([other.article]);
+    for (const table of [section, decklist, result, image])
+      expect(await db.$count(table)).toBe(0);
+    expect(storage.files.size).toBe(0);
+  });
+
+  test('refuses anyone but the owner, and an unknown article', async () => {
+    const { owner, article: kept, storage, upload } = await setup();
+    await upload();
+    for (const viewer of [await makeUser(), null])
+      expect(await deleteArticle(viewer, kept.id, storage)).toBe(false);
+    for (const id of [randomUUID(), 'not-a-uuid'])
+      expect(await deleteArticle(owner, id, storage)).toBe(false);
+    expect(await db.$count(article)).toBe(1);
+    expect(storage.files.size).toBe(1);
+  });
+
+  test('an image that another article shows moves there', async () => {
+    const { owner, article: doomed, storage, upload, show } = await setup();
+    const [other] = await db
+      .insert(article)
+      .values({ ...doomed, id: undefined })
+      .returning();
+    const shared = await upload();
+    await show(doomed.id, shared);
+    await show(other.id, shared);
+    const own = await upload();
+    await show(doomed.id, own);
+
+    await deleteArticle(owner, doomed.id, storage);
+    expect([...storage.files.keys()]).toEqual([shared]);
+    expect(await readImage(null, shared, storage)).not.toBeNull();
+  });
+
+  test.each([
+    ['public', 'private'],
+    ['private', 'public'],
+  ] as const)(
+    'an image that a %s and a %s article show stays readable for everyone',
+    async (...visibilities) => {
+      const { owner, article: doomed, storage, upload, show } = await setup();
+      const shared = await upload();
+      for (const visibility of visibilities) {
+        const [other] = await db
+          .insert(article)
+          .values({ ...doomed, id: undefined, visibility })
+          .returning();
+        await show(other.id, shared);
+      }
+      await deleteArticle(owner, doomed.id, storage);
+      expect(await readImage(null, shared, storage)).not.toBeNull();
+    },
+  );
+
+  test('a file that cannot be removed does not fail the deletion', async () => {
+    const { owner, article: doomed, storage, upload } = await setup();
+    await upload();
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const broken = {
+      ...storage,
+      delete: async () => {
+        throw new Error('disk');
+      },
+    };
+    expect(await deleteArticle(owner, doomed.id, broken)).toBe(true);
+    expect(await db.$count(article)).toBe(0);
+    expect(logged).toHaveBeenCalled();
+    logged.mockRestore();
+  });
 });

@@ -451,6 +451,9 @@ test('R-43 selecting the title with the mouse does not collapse', async ({
   await signUp(page);
   await createArticle(page);
   const s = await addSection(page, 'Week 1');
+  await expect(editor(s)).toBeVisible();
+  // page.mouse does not scroll, and a press below the window misses the title.
+  await s.getByLabel('Section title').scrollIntoViewIfNeeded();
   const title = (await s.getByLabel('Section title').boundingBox())!;
   const date = (await s.locator('time').boundingBox())!;
   await page.mouse.move(title.x + 20, title.y + title.height / 2);

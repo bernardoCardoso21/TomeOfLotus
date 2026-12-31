@@ -43,6 +43,13 @@
       "when": 1798745784950,
       "tag": "0005_lists_from_content",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798755887424,
+      "tag": "0006_gray_puck",
+      "breakpoints": true
     }
   ]
 }

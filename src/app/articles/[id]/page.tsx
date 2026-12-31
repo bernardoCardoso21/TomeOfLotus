@@ -1,5 +1,8 @@
 import { notFound } from 'next/navigation';
-import { EditableSections } from '@/components/ArticleSections';
+import {
+  ArticleSettings,
+  EditableSections,
+} from '@/components/ArticleSections';
 import { DecklistsProvider } from '@/components/Decklists';
 import { ReadOnlySections } from '@/components/ReadOnlySections';
 import { RecordTable } from '@/components/RecordTable';
@@ -37,8 +40,12 @@ export default async function ArticlePage({
               alt={article.hero.name}
             />
           )}
-          <div>
-            <h1>{article.title}</h1>
+          <div className="article-facts">
+            {isOwner ? (
+              <ArticleSettings article={article} />
+            ) : (
+              <h1>{article.title}</h1>
+            )}
             <p className="muted">
               {article.hero.name} · <span>{article.format}</span>
             </p>

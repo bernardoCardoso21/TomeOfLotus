@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { eq, or, type SQL } from 'drizzle-orm';
 import { db } from '@/db/client';
 import { article, card } from '@/db/schema';
 import { isUuid } from '@/lib/uuid';
@@ -13,6 +13,7 @@ export type ArticleView = ArticleAccess & {
   title: string;
   format: string;
   hero: { name: string; imageUrl: string | null };
+  settingsUpdatedAt: Date;
 };
 
 export function canEdit(viewer: Viewer, article: ArticleAccess): boolean {
@@ -29,6 +30,12 @@ export function canRead(
   return article.visibility === 'friends' && isFriend;
 }
 
+/** `canRead` for lists. Friendships arrive in slice 7. */
+export function readableBy(viewer: Viewer): SQL {
+  const isPublic = eq(article.visibility, 'public');
+  return viewer ? or(eq(article.ownerId, viewer.id), isPublic)! : isPublic;
+}
+
 async function findArticle(id: string): Promise<ArticleView | null> {
   if (!isUuid(id)) return null;
   const [found] = await db
@@ -39,6 +46,7 @@ async function findArticle(id: string): Promise<ArticleView | null> {
       title: article.title,
       format: article.format,
       hero: { name: card.name, imageUrl: card.imageUrl },
+      settingsUpdatedAt: article.settingsUpdatedAt,
     })
     .from(article)
     .innerJoin(card, eq(card.id, article.heroCardId))

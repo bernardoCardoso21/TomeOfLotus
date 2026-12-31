@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
   createArticle,
+  expectNotFound,
   MAILPIT,
   latestLinkInEmailTo,
   newUser,
@@ -150,6 +151,10 @@ test('R-05 signed-out visitors', async ({ browser, page }) => {
   await expect(
     visitor.getByRole('heading', { level: 1, name: author.username }),
   ).toBeVisible();
+});
+
+test('R-05 an unknown profile is not found', async ({ page }) => {
+  await expectNotFound(page, '/u/nobody-here');
 });
 
 test('R-01 signing in without a connection keeps what was typed', async ({

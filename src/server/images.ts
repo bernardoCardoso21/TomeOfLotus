@@ -54,6 +54,20 @@ export async function readImage(
   return bytes && { mime: found.mime, bytes };
 }
 
+/** Never fails: what used the files is gone, and one left behind only takes space. */
+export async function removeFiles(
+  ids: string[],
+  storage: Storage,
+): Promise<void> {
+  await Promise.all(
+    ids.map((id) =>
+      storage
+        .delete(id)
+        .catch((error) => console.error('Image not removed', error)),
+    ),
+  );
+}
+
 export function imageIdsIn(content: Block[]): string[] {
   return content.flatMap((block) => {
     const { url } = (block.props ?? {}) as { url?: unknown };

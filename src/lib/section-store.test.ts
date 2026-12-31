@@ -37,7 +37,10 @@ function setup(storage = memoryStorage()) {
     if (status === 0) throw new TypeError('network');
     if (status !== 200) return Response.json({}, { status });
     version += 1;
-    return Response.json({ version });
+    return Response.json({
+      version,
+      settingsUpdatedAt: new Date(version * 1000),
+    });
   }, storage);
   return {
     stores,
@@ -305,7 +308,7 @@ describe('lists in the content', () => {
   function setupLists() {
     const made = setup();
     const listener = vi.fn();
-    made.stores.subscribeToLists(listener);
+    made.stores.subscribeToPageChanges(listener);
     return { ...made, listener };
   }
 
@@ -356,9 +359,132 @@ describe('lists in the content', () => {
 
     const { stores } = setup(before.storage);
     const listener = vi.fn();
-    stores.subscribeToLists(listener);
+    stores.subscribeToPageChanges(listener);
     stores.storeFor(fromServer);
     await vi.advanceTimersByTimeAsync(800);
     expect(listener).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('article settings', () => {
+  const page = {
+    id: 'a1',
+    title: 'Old',
+    visibility: 'private' as const,
+    settingsUpdatedAt: new Date(1000),
+  };
+
+  test('are saved to the article, and show in the state', async () => {
+    const { stores, requests } = setup();
+    const store = stores.articleStoreFor(page);
+    store.change({ title: 'Renamed' });
+    expect(stores.state()).toBe('saving');
+    expect(stores.isSafeToLeave()).toBe(true);
+    store.change({ visibility: 'private' });
+    store.flush();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(requests).toEqual([
+      {
+        url: '/api/articles/a1',
+        body: { title: 'Renamed', visibility: 'private' },
+        keepalive: true,
+      },
+    ]);
+    expect(stores.state()).toBe('saved');
+    expect(store.unsent()).toBeNull();
+  });
+
+  test('tell that the page changed, once they are saved', async () => {
+    const { stores, respondWith } = setup();
+    const listener = vi.fn();
+    stores.subscribeToPageChanges(listener);
+    respondWith(500);
+    stores.articleStoreFor(page).change({ title: 'Renamed' });
+    await vi.advanceTimersByTimeAsync(800);
+    expect(stores.state()).toBe('failed');
+    expect(listener).not.toHaveBeenCalled();
+    respondWith(200);
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  test('not yet sent are kept for the page after a reload', async () => {
+    const before = setup();
+    before.stores.articleStoreFor(page).change({ title: 'Renamed' });
+    before.stores.persist();
+
+    const { stores, requests } = setup(before.storage);
+    const store = stores.articleStoreFor(page);
+    expect(store.unsent()).toEqual({ title: 'Renamed' });
+    expect(stores.articleStoreFor(page)).toBe(store);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(requests).toMatchObject([{ body: { title: 'Renamed' } }]);
+    expect(setup(before.storage).stores.articleStoreFor(page).unsent()).toBe(
+      null,
+    );
+  });
+
+  test('show over a page read before they were saved, not over a newer one', async () => {
+    const { stores } = setup();
+    const store = stores.articleStoreFor(page);
+    store.change({ title: 'Renamed' });
+    expect(store.settings(page)).toMatchObject({ title: 'Renamed' });
+    await vi.advanceTimersByTimeAsync(800);
+    expect(store.unsent()).toBeNull();
+    expect(store.settings(page)).toEqual({
+      title: 'Renamed',
+      visibility: 'private',
+    });
+
+    const newer = {
+      ...page,
+      title: 'Other tab',
+      settingsUpdatedAt: new Date(3000),
+    };
+    expect(store.settings(newer)).toMatchObject({ title: 'Other tab' });
+    store.change({ visibility: 'public' });
+    expect(store.settings(newer)).toEqual({
+      title: 'Other tab',
+      visibility: 'public',
+    });
+  });
+
+  test('kept from before a later save elsewhere are not sent', async () => {
+    const before = setup();
+    before.stores.articleStoreFor(page).change({ visibility: 'public' });
+    before.stores.persist();
+
+    // Saved as public by the closing page, then made private again elsewhere.
+    const later = { ...page, settingsUpdatedAt: new Date(5000) };
+    const { stores, requests } = setup(before.storage);
+    const store = stores.articleStoreFor(later);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(requests).toEqual([]);
+    expect(store.settings(later).visibility).toBe('private');
+  });
+
+  test('changed after a save are kept, although the page was older', async () => {
+    const before = setup();
+    const first = before.stores.articleStoreFor(page);
+    first.change({ title: 'One' });
+    await vi.advanceTimersByTimeAsync(800);
+    first.change({ title: 'Two' });
+    before.stores.persist();
+
+    const { stores } = setup(before.storage);
+    const reloaded = { ...page, settingsUpdatedAt: new Date(2000) };
+    expect(stores.articleStoreFor(reloaded).unsent()).toEqual({ title: 'Two' });
+  });
+
+  test('are waited for by settle, and dropped by clear', async () => {
+    const { stores, storage } = setup();
+    stores.articleStoreFor(page).change({ title: 'Renamed' });
+    stores.persist();
+    const settled = stores.settle();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(await settled).toBe(true);
+
+    stores.clear();
+    expect(setup(storage).stores.articleStoreFor(page).unsent()).toBeNull();
   });
 });
