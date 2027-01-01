@@ -15,6 +15,7 @@
     "db:generate": "drizzle-kit generate",
     "db:prepare": "tsx --env-file-if-exists=.env.local scripts/prepare-db.ts",
     "cards:import": "npm run db:prepare -- --cards",
+    "heroes:colours": "tsx --env-file-if-exists=.env.local scripts/hero-colours.ts",
     "dev:deck-source": "node e2e/fake-deck-source/server.mjs"
   },
   "dependencies": {
@@ -29,7 +30,8 @@
     "nodemailer": "^11.4.1",
     "pg": "^8.23.1",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "sharp": "0.35.6"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",

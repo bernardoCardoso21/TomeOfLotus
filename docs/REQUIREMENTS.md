@@ -314,6 +314,20 @@ R-70 Card images come from Card Vault
   And if Card Vault cannot be reached, the page still opens and shows the names
 ```
 
+### Hero pages
+
+```
+R-71 An article looks like its hero
+  Given an article for a hero
+  When anyone allowed to see it opens it
+  Then the page uses that hero's own colours and background
+  And if there is full art named after the hero's card, the whole picture shows, without fading and with nothing over it but the credit; if not, the hero's card shows
+  And art of another version of the hero is not used
+  And if the artist of the full art is known, "Illustration by" and their name show at the bottom of the picture, beside a small Flesh and Blood logo
+  And if the back is chosen, the picture and colours are those of the back
+  And all text stays readable
+```
+
 ## Traceability
 
 | ID   | Requirement                             | E2E test                                                                  | Status    |
@@ -356,3 +370,4 @@ R-70 Card images come from Card Vault
 | R-52 | Toggle to an older list                 | `e2e/record.spec.ts` › `R-52 toggle to an older list`                     | accepted  |
 | R-53 | Refresh results                         | `e2e/record.spec.ts` › `R-53 refresh results`                             | accepted  |
 | R-70 | Card images come from Card Vault        | `e2e/card-images.spec.ts` › `R-70 card images come from Card Vault`       | accepted  |
+| R-71 | An article looks like its hero          | `e2e/hero-pages.spec.ts` › `R-71 an article looks like its hero`          | green     |

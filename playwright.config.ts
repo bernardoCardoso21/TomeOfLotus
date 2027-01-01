@@ -50,6 +50,7 @@ export default defineConfig({
         DECK_SOURCE: 'fake',
         FAKE_DECK_SOURCE_URL: 'http://localhost:4010',
         CARD_VAULT_URL: 'http://localhost:4010/card-vault',
+        HERO_ART_DIR: 'e2e/fixtures/hero-art',
         UPLOAD_DIR: 'test-results/uploads',
         SMTP_HOST: 'localhost',
         SMTP_PORT: '1025',

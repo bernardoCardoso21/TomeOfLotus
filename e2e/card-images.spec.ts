@@ -112,11 +112,14 @@ test('R-70 a card reference without an image is asked for once', async ({
   });
   await page.goto(url);
   // The hero pictures have failed and gone before the count starts.
-  await expect(page.locator('.hero-picture img')).toHaveCount(0);
+  await expect(page.locator('.hero-side img')).toHaveCount(0);
   await page.waitForLoadState('networkidle');
+  const ref = section(page, 'Tech').getByText('Command and Conquer');
+  // A scroll closes the card, so the hovers below must not cause one.
+  await ref.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(200);
   countFrom = true;
 
-  const ref = section(page, 'Tech').getByText('Command and Conquer');
   for (let i = 0; i < 3; i++) {
     await ref.hover();
     await page.waitForTimeout(500);
@@ -141,5 +144,5 @@ test('R-70 a picture that failed before the page was ready is left out', async (
 
   await page.goto(url);
 
-  await expect(page.locator('.hero-picture img')).toHaveCount(0);
+  await expect(page.locator('.hero-side img')).toHaveCount(0);
 });

@@ -1,0 +1,603 @@
+{
+  "Arakni": { "ground": "#250e0e", "accent": "#eb8484", "link": "#ebd184" },
+  "Arakni, 5L!p3d 7hRu 7h3 cR4X": {
+    "ground": "#250e14",
+    "accent": "#eb849e",
+    "link": "#84b8eb"
+  },
+  "Arakni, Huntsman": {
+    "ground": "#25140e",
+    "accent": "#eb9e84",
+    "link": "#ebeb84"
+  },
+  "Arakni, Marionette": {
+    "ground": "#250e14",
+    "accent": "#849eeb",
+    "link": "#eb849e"
+  },
+  "Arakni, Solitary Confinement": {
+    "ground": "#0e1425",
+    "accent": "#eb849e",
+    "link": "#849eeb"
+  },
+  "Arakni, Web of Deceit": {
+    "ground": "#250e14",
+    "accent": "#eb849e",
+    "link": "#ebb884"
+  },
+  "Aurora": { "ground": "#0e1425", "accent": "#84ebeb", "link": "#b884eb" },
+  "Aurora, Emissary of Lightning": {
+    "ground": "#0e0e25",
+    "accent": "#8d8dec",
+    "link": "#d184eb"
+  },
+  "Aurora, Legacy of Tempest": {
+    "ground": "#140e25",
+    "accent": "#eb84eb",
+    "link": "#9e84eb"
+  },
+  "Aurora, Shooting Star": {
+    "ground": "#0e1a25",
+    "accent": "#84b8eb",
+    "link": "#a58dec"
+  },
+  "Azalea": { "ground": "#25140e", "accent": "#eb9e84", "link": "#ebeb84" },
+  "Azalea, Ace in the Hole": {
+    "ground": "#0e1f25",
+    "accent": "#84d1eb",
+    "link": "#eb8484"
+  },
+  "Azalea, Ace of Spades": {
+    "ground": "#260d10",
+    "accent": "#f48d86",
+    "link": "#a9bfe0",
+    "fixed": true
+  },
+  "Azalea, Lone Vigilante": {
+    "ground": "#0e1a25",
+    "accent": "#84b8eb",
+    "link": "#a58dec"
+  },
+  "Baalghor, Omen of the End": {
+    "ground": "#1a0e25",
+    "accent": "#b884eb",
+    "link": "#eb84d1"
+  },
+  "Babaza": { "ground": "#251a0e", "accent": "#ebb884", "link": "#d1eb84" },
+  "Babaza, Bloodbeat Heartfather": {
+    "ground": "#25140e",
+    "accent": "#eb9e84",
+    "link": "#ebeb84"
+  },
+  "Benji, the Piercing Wind": {
+    "ground": "#0e1425",
+    "accent": "#849eeb",
+    "link": "#b884eb"
+  },
+  "Betsy": { "ground": "#25140e", "accent": "#eb9e84", "link": "#ebeb84" },
+  "Betsy, Skin in the Game": {
+    "ground": "#251a0e",
+    "accent": "#ebb884",
+    "link": "#d1eb84"
+  },
+  "Blaze, Firemind": {
+    "ground": "#25140e",
+    "accent": "#eb9e84",
+    "link": "#ebeb84"
+  },
+  "Boltyn": { "ground": "#251a0e", "accent": "#ebb884", "link": "#d1eb84" },
+  "Bravo": { "ground": "#25140e", "accent": "#eb9e84", "link": "#84b8eb" },
+  "Bravo, Flattering Showman": {
+    "ground": "#25140e",
+    "accent": "#eb9e84",
+    "link": "#ebeb84"
+  },
+  "Bravo, Showstopper": {
+    "ground": "#251a0e",
+    "accent": "#d1eb84",
+    "link": "#ebb884"
+  },
+  "Bravo, Star of the Show": {
+    "ground": "#251a0e",
+    "accent": "#ebb884",
+    "link": "#d1eb84"
+  },
+  "Brevant, Civic Protector": {
+    "ground": "#25140e",
+    "accent": "#eb9e84",
+    "link": "#ebeb84"
+  },
+  "Briar": { "ground": "#1f250e", "accent": "#d1eb84", "link": "#84eb84" },
+  "Briar, Warden of Thorns": {
+    "ground": "#25250e",
+    "accent": "#ebeb84",
+    "link": "#9eeb84"
+  },
+  "Brutus, Summa Rudis": {
+    "ground": "#251a0e",
+    "accent": "#ebb884",
+    "link": "#d1eb84"
+  },
+  "Chane": { "ground": "#251a0e", "accent": "#ebb884", "link": "#d1eb84" },
+  "Chane, Bound by Shadow": {
+    "ground": "#0e1a25",
+    "accent": "#84b8eb",
+    "link": "#d184eb"
+  },
+  "Cindra": { "ground": "#250e0e", "accent": "#eb8484", "link": "#ebd184" },
+  "Cindra, Dracai of Retribution": {
+    "ground": "#25140e",
+    "accent": "#eb9e84",
+    "link": "#ebeb84"
+  },
+  "Dash": { "ground": "#25140e", "accent": "#eb9e84", "link": "#ebeb84" },
+  "Dash I/O": { "ground": "#25140e", "accent": "#eb9e84", "link": "#84b8eb" },
+  "Dash, Database": {
+    "ground": "#0e0e25",
+    "accent": "#84d1eb",
+    "link": "#8d8dec"
+  },
+  "Dash, Inventor Extraordinaire": {
+    "ground": "#25140e",
+    "accent": "#eb9e84",
+    "link": "#ebeb84"
+  },
+  "Data Doll MKII": {
+    "ground": "#0e1f25",
+    "accent": "#9f9fef",
+    "link": "#84ebb8"
+  },
+  "Dorinthea": { "ground": "#251f0e", "accent": "#ebd184", "link": "#b8eb84" },
+  "Dorinthea Ironsong": {
+    "ground": "#251a0e",
+    "accent": "#ebb884",
+    "link": "#eb849e"
+  },
+  "Dorinthea, Quicksilver Prodigy": {
+    "ground": "#251a0e",
+    "accent": "#ebb884",
+    "link": "#d1eb84"
+  },
+  "Dr. Mortimer": {
+    "ground": "#251a0e",
+    "accent": "#ebb884",
+    "link": "#d1eb84"
+  },
+  "Dr. Mortimer, Blight of the Pits": {
+    "ground": "#251a0e",
+    "accent": "#d1eb84",
+    "link": "#84d1eb"
+  },
+  "Dromai": { "ground": "#25140e", "accent": "#eb9e84", "link": "#ebeb84" },
+  "Dromai, Ash Artist": {
+    "ground": "#25140e",
+    "accent": "#eb9e84",
+    "link": "#ebeb84"
+  },
+  "Emperor, Dracai of Aesir": {
+    "ground": "#25140e",
+    "accent": "#eb9e84",
+    "link": "#ebeb84"
+  },
+  "Enigma": { "ground": "#0e1f25", "accent": "#84d1eb", "link": "#9f9fef" },
+  "Enigma, Ledger of Ancestry": {
+    "ground": "#0e1a25",
+    "accent": "#84b8eb",
+    "link": "#a58dec"
+  },
+  "Enigma, New Moon": {
+    "ground": "#0e2525",
+    "accent": "#ec8d8d",
+    "link": "#84ebeb"
+  },
+  "Fai": { "ground": "#250e0e", "accent": "#eb8484", "link": "#ebd184" },
+  "Fai, Rising Rebellion": {
+    "ground": "#25140e",
+    "accent": "#eb9e84",
+    "link": "#ebeb84"
+  },
+  "Fang": { "ground": "#250e0e", "accent": "#eb8484", "link": "#84b8eb" },
+  "Fang, Dracai of Blades": {
+    "ground": "#25140e",
+    "accent": "#eb9e84",
+    "link": "#ebeb84"
+  },
+  "Florian": { "ground": "#251a0e", "accent": "#ebb884", "link": "#d1eb84" },
+  "Florian, Rotwood Harbinger": {
+    "ground": "#251f0e",
+    "accent": "#b8eb84",
+    "link": "#ebd184"
+  },
+  "Genis Wotchuneed": {
+    "ground": "#251a0e",
+    "accent": "#ebb884",
+    "link": "#d1eb84"
+  },
+  "Gravy Bones": {
+    "ground": "#25140e",
+    "accent": "#eb9e84",
+    "link": "#84d1eb"
+  },
+  "Gravy Bones, Shipwrecked Looter": {
+    "ground": "#0e2525",
+    "accent": "#84ebeb",
+    "link": "#8da5ec"
+  },
+  "Hala": { "ground": "#25250e", "accent": "#84b8eb", "link": "#ebeb84" },
+  "Hala, Bladesaint of the Vow": {
+    "ground": "#251a0e",
+    "accent": "#ebb884",
+    "link": "#d1eb84"
+  },
+  "Huxley": { "ground": "#25140e", "accent": "#eb9e84", "link": "#ebeb84" },
+  "Huxley, Racketeer": {
+    "ground": "#251a0e",
+    "accent": "#ebb884",
+    "link": "#d1eb84"
+  },
+  "Ira, Crimson Haze": {
+    "ground": "#0e0e25",
+    "accent": "#ebb884",
+    "link": "#8d8dec"
+  },
+  "Ira, Scarlet Revenger": {
+    "ground": "#25140e",
+    "accent": "#eb9e84",
+    "link": "#ebeb84"
+  },
+  "Iyslander": { "ground": "#0e1425", "accent": "#849eeb", "link": "#b884eb" },
+  "Iyslander, Stormbind": {
+    "ground": "#0e1a25",
+    "accent": "#84b8eb",
+    "link": "#a58dec"
+  },
+  "Jarl Vetreiði": {
+    "ground": "#0e1a25",
+    "accent": "#84b8eb",
+    "link": "#a58dec"
+  },
+  "Kano": { "ground": "#25140e", "accent": "#eb9e84", "link": "#ebeb84" },
+  "Kano, Dracai of Aether": {
+    "ground": "#25140e",
+    "accent": "#eb9e84",
+    "link": "#ebeb84"
+  },
+  "Kassai": { "ground": "#251a0e", "accent": "#ebb884", "link": "#d1eb84" },
+  "Kassai of the Golden Sand": {
+    "ground": "#251a0e",
+    "accent": "#ebb884",
+    "link": "#d1eb84"
+  },
+  "Kassai, Cintari Sellsword": {
+    "ground": "#25140e",
+    "accent": "#eb9e84",
+    "link": "#ebeb84"
+  },
+  "Katsu": { "ground": "#0e1f25", "accent": "#84d1eb", "link": "#eb9e84" },
+  "Katsu, the Wanderer": {
+    "ground": "#25140e",
+    "accent": "#eb9e84",
+    "link": "#84b8eb"
+  },
+  "Kavdaen, Trader of Skins": {
+    "ground": "#0e1f25",
+    "accent": "#ebb884",
+    "link": "#84d1eb"
+  },
+  "Kayo": { "ground": "#25140e", "accent": "#eb9e84", "link": "#ebeb84" },
+  "Kayo, Armed and Dangerous": {
+    "ground": "#25140e",
+    "accent": "#849eeb",
+    "link": "#eb9e84"
+  },
+  "Kayo, Berserker Runt": {
+    "ground": "#0e1f25",
+    "accent": "#84d1eb",
+    "link": "#eb9e84"
+  },
+  "Kayo, Strong-arm": {
+    "ground": "#250e0e",
+    "accent": "#eb8484",
+    "link": "#ebd184"
+  },
+  "Kayo, Underhanded Cheat": {
+    "ground": "#250e0e",
+    "accent": "#849eeb",
+    "link": "#eb8484"
+  },
+  "Killjoy, the Crooked Blade": {
+    "ground": "#25140e",
+    "accent": "#ebeb84",
+    "link": "#eb9e84"
+  },
+  "Levia": { "ground": "#250e0e", "accent": "#eb8484", "link": "#84b8eb" },
+  "Levia, Shadowborn Abomination": {
+    "ground": "#0e1425",
+    "accent": "#849eeb",
+    "link": "#eb8484"
+  },
+  "Lexi": { "ground": "#0e1a25", "accent": "#84b8eb", "link": "#a58dec" },
+  "Lexi, Livewire": {
+    "ground": "#0e2525",
+    "accent": "#b8eb84",
+    "link": "#84eb9e"
+  },
+  "Lyath Goldmane": {
+    "ground": "#250e0e",
+    "accent": "#ebd184",
+    "link": "#eb8484"
+  },
+  "Lyath Goldmane, Vile Savant": {
+    "ground": "#250e14",
+    "accent": "#eb849e",
+    "link": "#ebb884"
+  },
+  "Malice": { "ground": "#0e2514", "accent": "#b8eb84", "link": "#84eb9e" },
+  "Malice, Domina of the Dead": {
+    "ground": "#0e251f",
+    "accent": "#84eb84",
+    "link": "#84ebd1"
+  },
+  "Marlynn": { "ground": "#0e1a25", "accent": "#84b8eb", "link": "#eb8484" },
+  "Marlynn, Treasure Hunter": {
+    "ground": "#250e0e",
+    "accent": "#84b8eb",
+    "link": "#eb8484"
+  },
+  "Maxx 'The Hype' Nitro": {
+    "ground": "#0e1a25",
+    "accent": "#84b8eb",
+    "link": "#84ebd1"
+  },
+  "Maxx Nitro": { "ground": "#250e1a", "accent": "#eb84b8", "link": "#84b8eb" },
+  "Melody, Sing-along": {
+    "ground": "#25140e",
+    "accent": "#eb9e84",
+    "link": "#ebeb84"
+  },
+  "Min, Genius": {
+    "ground": "#251a0e",
+    "accent": "#ebb884",
+    "link": "#d1eb84"
+  },
+  "Min, Half-Genius": {
+    "ground": "#251a0e",
+    "accent": "#ebb884",
+    "link": "#d1eb84"
+  },
+  "Min, Half-Mad": {
+    "ground": "#250e0e",
+    "accent": "#eb8484",
+    "link": "#eb84d1"
+  },
+  "Min, Mad": { "ground": "#250e14", "accent": "#ebb884", "link": "#eb849e" },
+  "Mortimer, Living Virus": {
+    "ground": "#251a0e",
+    "accent": "#ebb884",
+    "link": "#eb849e"
+  },
+  "Nuu": { "ground": "#25140e", "accent": "#eb9e84", "link": "#ebeb84" },
+  "Nuu, Alluring Desire": {
+    "ground": "#25140e",
+    "accent": "#eb9e84",
+    "link": "#ebeb84"
+  },
+  "Oldhim": { "ground": "#0e1a25", "accent": "#84b8eb", "link": "#a58dec" },
+  "Oldhim, Grandfather of Eternity": {
+    "ground": "#0e1f25",
+    "accent": "#84d1eb",
+    "link": "#9f9fef"
+  },
+  "Olympia": { "ground": "#251a0e", "accent": "#ebb884", "link": "#d1eb84" },
+  "Olympia, Prized Fighter": {
+    "ground": "#251a0e",
+    "accent": "#ebb884",
+    "link": "#d1eb84"
+  },
+  "Oscilio": { "ground": "#25140e", "accent": "#eb9e84", "link": "#ebeb84" },
+  "Oscilio, Constella Intelligence": {
+    "ground": "#0e1a25",
+    "accent": "#84b8eb",
+    "link": "#a58dec"
+  },
+  "Oscilio, Forked Continuum": {
+    "ground": "#0e1a25",
+    "accent": "#84b8eb",
+    "link": "#a58dec"
+  },
+  "Oscilio, Scion of the Third Age": {
+    "ground": "#0e1425",
+    "accent": "#84ebeb",
+    "link": "#849eeb"
+  },
+  "Pleiades": { "ground": "#250e0e", "accent": "#ebd184", "link": "#eb8484" },
+  "Pleiades, Superstar": {
+    "ground": "#251a0e",
+    "accent": "#ebb884",
+    "link": "#eb849e"
+  },
+  "Prism": { "ground": "#251a0e", "accent": "#ebb884", "link": "#d1eb84" },
+  "Prism, Advent of Thrones": {
+    "ground": "#251a0e",
+    "accent": "#ebb884",
+    "link": "#d1eb84"
+  },
+  "Prism, Awakener of Sol": {
+    "ground": "#251a0e",
+    "accent": "#ebb884",
+    "link": "#d1eb84"
+  },
+  "Prism, Sculptor of Arc Light": {
+    "ground": "#251a0e",
+    "accent": "#ebb884",
+    "link": "#d1eb84"
+  },
+  "Professor Teklovossen": {
+    "ground": "#25140e",
+    "accent": "#eb9e84",
+    "link": "#ebeb84"
+  },
+  "Puffin": { "ground": "#251a0e", "accent": "#84b8eb", "link": "#ebb884" },
+  "Puffin, Hightail": {
+    "ground": "#251a0e",
+    "accent": "#84d1eb",
+    "link": "#ebb884"
+  },
+  "Rhinar": { "ground": "#251a0e", "accent": "#ebb884", "link": "#84b8eb" },
+  "Rhinar, Reckless Rampage": {
+    "ground": "#25140e",
+    "accent": "#eb9e84",
+    "link": "#ebeb84"
+  },
+  "Riptide": { "ground": "#0e1f25", "accent": "#84d1eb", "link": "#9f9fef" },
+  "Riptide, Lurker of the Deep": {
+    "ground": "#0e251f",
+    "accent": "#b8eb84",
+    "link": "#84ebd1"
+  },
+  "Ruu'di, Gem Keeper": {
+    "ground": "#25140e",
+    "accent": "#eb9e84",
+    "link": "#ebeb84"
+  },
+  "Scurv, Stowaway": {
+    "ground": "#25140e",
+    "accent": "#eb9e84",
+    "link": "#ebeb84"
+  },
+  "Ser Boltyn, Breaker of Dawn": {
+    "ground": "#25140e",
+    "accent": "#eb9e84",
+    "link": "#ebeb84"
+  },
+  "Shiyana, Diamond Gemini": {
+    "ground": "#251a0e",
+    "accent": "#ebb884",
+    "link": "#d1eb84"
+  },
+  "Taipanis, Dracai of Judgement": {
+    "ground": "#251a0e",
+    "accent": "#ebb884",
+    "link": "#d1eb84"
+  },
+  "Teklovossen": {
+    "ground": "#25140e",
+    "accent": "#eb9e84",
+    "link": "#ebeb84"
+  },
+  "Teklovossen, Esteemed Magnate": {
+    "ground": "#25140e",
+    "accent": "#eb9e84",
+    "link": "#eb84b8"
+  },
+  "Terra": { "ground": "#0e1f25", "accent": "#84d1eb", "link": "#ebb884" },
+  "The Librarian, Magister of History": {
+    "ground": "#251a0e",
+    "accent": "#ebb884",
+    "link": "#d1eb84"
+  },
+  "Theryon, Magister of Justice": {
+    "ground": "#251a0e",
+    "accent": "#ebb884",
+    "link": "#d1eb84"
+  },
+  "Tuffnut": { "ground": "#251a0e", "accent": "#84d1eb", "link": "#ebb884" },
+  "Tuffnut, Bumbling Hulkster": {
+    "ground": "#251a0e",
+    "accent": "#84b8eb",
+    "link": "#ebb884"
+  },
+  "Uzuri": { "ground": "#251a0e", "accent": "#849eeb", "link": "#ebb884" },
+  "Uzuri, Switchblade": {
+    "ground": "#0e251f",
+    "accent": "#84ebd1",
+    "link": "#eb9e84"
+  },
+  "Valda Brightaxe": {
+    "ground": "#25140e",
+    "accent": "#eb9e84",
+    "link": "#ebeb84"
+  },
+  "Valda, Seismic Impact": {
+    "ground": "#25140e",
+    "accent": "#eb9e84",
+    "link": "#ebeb84"
+  },
+  "Verdance": { "ground": "#25140e", "accent": "#84d1eb", "link": "#eb9e84" },
+  "Verdance, Thorn of the Rose": {
+    "ground": "#251f0e",
+    "accent": "#ebd184",
+    "link": "#b8eb84"
+  },
+  "Victor Goldmane": {
+    "ground": "#251a0e",
+    "accent": "#84b8eb",
+    "link": "#ebb884"
+  },
+  "Victor Goldmane, High and Mighty": {
+    "ground": "#25140e",
+    "accent": "#eb9e84",
+    "link": "#ebeb84"
+  },
+  "Viserai": { "ground": "#1a0e25", "accent": "#eb84d1", "link": "#b884eb" },
+  "Viserai, Between Worlds": {
+    "ground": "#1f0e25",
+    "accent": "#eb84b8",
+    "link": "#d184eb"
+  },
+  "Viserai, Rune Blood": {
+    "ground": "#250e25",
+    "accent": "#eb84eb",
+    "link": "#eb849e"
+  },
+  "Viserai, Usurper": {
+    "ground": "#140e25",
+    "accent": "#9e84eb",
+    "link": "#84b8eb"
+  },
+  "Viserai, the Forsaken": {
+    "ground": "#1f0e25",
+    "accent": "#eb84b8",
+    "link": "#d184eb"
+  },
+  "Vyle": { "ground": "#0e251a", "accent": "#9eeb84", "link": "#84ebb8" },
+  "Vyle, Catalyst of Collapse": {
+    "ground": "#0e1a25",
+    "accent": "#84ebd1",
+    "link": "#a58dec"
+  },
+  "Vynnset": { "ground": "#25140e", "accent": "#eb9e84", "link": "#ebeb84" },
+  "Vynnset, Iron Maiden": {
+    "ground": "#0e1a25",
+    "accent": "#eb849e",
+    "link": "#ebb884"
+  },
+  "Yoji, Royal Protector": {
+    "ground": "#25140e",
+    "accent": "#ebeb84",
+    "link": "#eb9e84"
+  },
+  "Zane, Broadly Beloved": {
+    "ground": "#251a0e",
+    "accent": "#ebb884",
+    "link": "#d1eb84"
+  },
+  "Zen": { "ground": "#0e1a25", "accent": "#84b8eb", "link": "#eb9e84" },
+  "Zen, Tamer of Purpose": {
+    "ground": "#251a0e",
+    "accent": "#84d1eb",
+    "link": "#ebb884"
+  },
+  "Zuul": { "ground": "#251f0e", "accent": "#b8eb84", "link": "#ebd184" },
+  "Zuul, Clubcaste": {
+    "ground": "#251a0e",
+    "accent": "#ebb884",
+    "link": "#d1eb84"
+  },
+  "Zyggy": { "ground": "#140e25", "accent": "#84b8eb", "link": "#9e84eb" },
+  "Zyggy Starlight": {
+    "ground": "#0e1a25",
+    "accent": "#a58dec",
+    "link": "#84b8eb"
+  }
+}

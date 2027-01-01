@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: use superpowers:subagent-driven-development or superpowers:executing-plans to implement the current part task by task. Steps use checkbox (`- [ ]`) syntax.
 
-Date: 2027-01-01. Status: **parts 1 and 2 accepted; part 3 tasks not written.**
+Date: 2027-01-01. Status: **parts 1 and 2 accepted; part 3 in progress: waiting for the author's trial (Task 14, step 2).**
 
 **Goal:** every hero's article page has its own art and colours, articles start from a hero picker, the dashboard shows articles as hero art, and card images come only from Card Vault.
 
@@ -28,7 +28,7 @@ Paste this: `Read docs/PLAN-heroes.md and continue from the first unticked step.
 | ---- | -------------------------------------------------------------------- | ----------------- |
 | 1    | See every card and hero image come from Card Vault                   | accepted          |
 | 2    | Choose a format, then a hero from images; create without a deck      | accepted          |
-| 3    | Open an article and see its hero's full art and colours              | tasks not written |
+| 3    | Open an article and see its hero's full art and colours              | in progress       |
 | 4    | See a One Lotus dashboard with their own articles as large art tiles | tasks not written |
 
 ## Decisions
@@ -38,10 +38,13 @@ Made by the author on 2027-01-01:
 - **Order:** one part at a time. Rejected: the look first with placeholder images (tiles and hero grid would be redone), and everything together (hard to check).
 - **Card images:** Card Vault only. Look a card up once and save the link. All other image hosts are removed.
 - **New article:** format first, then the heroes legal in it as images with a name search, then title and visibility. The Fabrary deck is optional and can be added later.
-- **Hero pages:** the same layout for every hero, with the hero's own art, colours and background mood. All 83 characters.
+- **Hero pages:** the same layout for every hero, with the hero's own art, colours and background mood. All 94 characters.
 - **Full art:** searched for on the internet, from the artist or any other source, and saved in one folder.
 - **Colours:** taken from the art, then corrected by hand where they look wrong.
 - **Two-sided heroes:** the article's owner chooses which side of the hero shows.
+- **Style of the hero pages:** B, the hero's picture blurred behind the writing. Viserai uses the picture of "the Forsaken".
+- **Which picture:** the full art of exactly the hero chosen, matched by the full card name. Each version of a hero has its own picture. (Decided by the author after the trial; it replaces one picture per character.)
+- **Artist's name:** shown with all full art, as on the official prints ("Illustration by ...").
 - **Dashboard:** the author's own articles come first, as large hero art tiles. Public and friends' articles are smaller below. Show 2 or 3 pictures before changing the app.
 
 Proposed by Claude and not objected to; the author can still change them:
@@ -49,7 +52,7 @@ Proposed by Claude and not objected to; the author can still change them:
 - One picture per character, shared by all versions of that hero.
 - Art goes in `public/art/heroes/`, which git ignores because the repository is public.
 - A card that Card Vault does not have shows its name without a picture.
-- A hero without full art shows their card, as now.
+- A hero without full art shows their card, as now, with colours taken from the card (part 3).
 
 ## Global constraints
 
@@ -413,17 +416,141 @@ R-18 Choose the side of a two-sided hero
 
 # Part 3: full art and hero colours
 
-Outline; write the tasks when part 2 is accepted.
+## Design
 
-- **Trial first:** Viserai and four others. Ask the author which four. The author judges the style before the other 78.
-- Search by character and artist; Card Vault gives the artist in `printed_artist`. Save as `public/art/heroes/<character>.jpg`, the name `findHeroArt` already looks for.
-- A hero with two sides needs art for each side; part 2 shows the card for the back until then.
-- Keep `public/art/heroes/sources.json` beside the art: character, artist, page address, size in pixels.
-- Download only what a site serves openly. Do not get around sign-ins, blocks or watermarks; list those pages for the author to save by hand.
-- A script takes the main colours from each picture into a committed file with room for corrections by hand. Text must stay readable: contrast of at least 4.5 to 1.
-- `HeroSide` and the page background use the colours through CSS variables. Heroes without art keep the present look.
-- R-18's e2e check (`expectPicture`) reads the hero image's address, so it fails once the git-ignored art file for Viserai exists. That test must not depend on local art.
-- Before the app goes live: ask Legend Story Studios and the artists, or replace the art.
+**Trial heroes**, chosen by the author on 2027-01-01: Viserai, Dromai, Dorinthea, Gravy Bones and Azalea. The author judges these five before the other 89 characters are done.
+
+**Two stops before the trial is finished.** Nobody knows yet how much art can be found, and the style is the author's to choose. So the art search and three style pictures come first, and the app is changed only after the author has seen them.
+
+**Art may be missing.** Web searches on 2027-01-01 found no open full art for these heroes, only shops and the artists' profiles. Where no art is found, the page shows the card, as now, but with the hero's colours and background taken from the card. So every hero gets their own look, with or without art. This replaces the outline's "heroes without art keep the present look".
+
+**Colours.** Each character has three, in a committed file:
+
+- `ground`: very dark, replaces the night blue behind the text;
+- `accent`: section headings, main button, the line between the two sides;
+- `link`: links and focus outlines.
+
+Text, and the blue and orange of wins and losses, stay the same for every hero. A script fills the file from the art, or from the card. An entry with `"fixed": true` was corrected by hand, and the script leaves it alone. A hero not in the file keeps the present colours.
+
+**Readable text.** The background is the hero's picture, blurred, under `ground` at 88 %. In the worst case the picture is white there, so the contrast rule is checked against `ground` with 12 % white over it: at least 4.5 to 1 for text, muted text, `accent` and `link`.
+
+**One route for art.** `/hero-art/<file>` serves the art folder, `HERO_ART_DIR`, default `public/art/heroes`. Tests point it at pictures of their own, so they never depend on local art. It also lets art added after a build appear.
+
+**Scope:** only the article page changes. Menus that open over it keep the night blue. The dashboard is part 4.
+
+**Approaches:** writing all colours by hand was rejected (94 characters); working them out on every page view was rejected (slow, and cannot be corrected by hand).
+
+## Files
+
+| Path                                                                                   | Responsibility                                      |
+| -------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| `public/art/heroes/` (git-ignored)                                                     | The art, and `sources.json`                         |
+| `src/lib/hero-slug.ts` (new)                                                           | File and colour name of a hero and side             |
+| `src/lib/colour.ts` (new)                                                              | Contrast, and three colours from a picture's pixels |
+| `src/lib/hero-colours.json` (new, committed), `src/server/hero-theme.ts` (new)         | The colours, and reading them                       |
+| `scripts/hero-colours.ts` (new)                                                        | Fill the file; `npm run heroes:colours`             |
+| `src/server/hero-art.ts`, `src/app/hero-art/[file]/route.ts` (new)                     | Find and serve art                                  |
+| `HeroSide.tsx`, `src/app/articles/[id]/page.tsx`, `globals.css`                        | Show them                                           |
+| `e2e/hero-pages.spec.ts` (new), `e2e/fixtures/hero-art/` (new), `playwright.config.ts` | Tests with pictures of our own                      |
+
+## Review focus
+
+1. A hero has no art and no colours: the page looks as it does now. (Task 13)
+2. Very light, grey or one-coloured art, such as Dorinthea's white and gold: all text is still readable. (Task 12)
+3. `/hero-art/../../.env.local`, also encoded, and a file that is not a picture: 404. (Task 13)
+4. The back is chosen and only the front has art: the back's card shows, with the back's colours. (Task 13)
+5. The colour script runs again after a correction by hand: the correction stays. (Task 12)
+
+### Task 10: Find the art for the five heroes
+
+**Files:** `public/art/heroes/` only. No code.
+
+The heroes and artists, from Card Vault: Viserai, the Forsaken and its back Viserai, Usurper (Nathaniel Himawan); Dromai, Ash Artist (Kate Fox); Dorinthea Ironsong (Lius Lasahido); Gravy Bones, Shipwrecked Looter (Nathaniel Himawan); Azalea, Ace of Spades (Jessada Sutthi).
+
+- [x] **Step 1: Search** the artist's own pages first, then publisher, press and fan pages. Spend at most about ten searches or pages per hero.
+- [x] **Step 2: Save what is openly served**, without a sign-in, a block or a watermark, and never by getting around one. Upright or able to be cropped upright, at least 800 pixels high, 1,200 preferred. No card frame or text. Names: `viserai.jpg`, `viserai-back.jpg`, `dorinthea.jpg`, `gravy-bones.jpg`, `azalea.jpg`. `dromai.jpg` is there already (620 x 800); replace it only with a larger one of the same picture, and keep the old file as `dromai-old.jpg`.
+- [x] **Step 3: Write `sources.json`**: for each file the hero, artist, page address, width and height. Look at every picture: it must be that hero.
+- [x] **Step 4: List what was not found**, with the best page for the author to save it from by hand. Check that `git status` shows none of these files.
+
+### Task 11: Three style pictures
+
+**Files:** none in the repository; a page in the scratchpad.
+
+- [x] **Step 1: Build a still copy of the article page** (1400 x 900) with the real layout, font and sample text, for three styles:
+  - **A, quiet:** the background is `ground` alone; colour only in headings, buttons and the line.
+  - **B, blurred art:** the design above.
+  - **C, art across:** the art fades from the hero side into the writing side.
+- [x] **Step 2: Take pictures** of each style with Viserai and Dorinthea, the darkest and the lightest. Where no art was found, use the card.
+- [x] **Step 3: Stop.** The author sees the art found, saves missing art by hand if they want to, and chooses a style. Write the choice under "Decisions", and change this design if it is not B.
+
+### Task 12: Colours from a picture
+
+**Files:** modify `docs/REQUIREMENTS.md`, `docs/DESIGN.md`, `package.json`; create `src/lib/hero-slug.ts`, `src/lib/colour.ts`, `src/lib/hero-colours.json`, `src/server/hero-theme.ts`, `scripts/hero-colours.ts` and tests.
+
+**Produces:**
+
+- `type Side = 'front' | 'back'`; `heroSlug(hero: string, side?: Side): string`: `heroSlug('Gravy Bones, Shipwrecked Looter')` is `gravy-bones`, with `'back'` it is `gravy-bones-back`. `findHeroArt` has this rule today; move it.
+- `type HeroColours = { ground: string; accent: string; link: string }`, as `#rrggbb`.
+- `contrast(a: string, b: string): number` (WCAG); `coloursFrom(rgb: Uint8Array): HeroColours`.
+- `heroTheme(hero: string, side: Side): HeroColours | null`; a back without an entry uses the front's.
+
+- [x] **Step 1: Add R-71 to `REQUIREMENTS.md`** under a new heading "Hero pages", with its traceability row (`e2e/hero-pages.spec.ts`):
+
+```
+R-71 An article looks like its hero
+  Given an article for a hero
+  When anyone allowed to see it opens it
+  Then the page uses that hero's own colours and background
+  And if there is full art of the hero, it fills the hero side; if not, the hero's card shows
+  And if the back is chosen, the picture and colours are those of the back
+  And all text stays readable
+```
+
+- [x] **Step 2: Write the failing tests.** With worst = `ground` with 12 % white over it:
+  - `contrast('#000000', '#ffffff')` is 21;
+  - for pictures that are all white, all black, all grey, all yellow, half red and half blue, and random: `#ece9f4`, `#bcbdd6`, `accent` and `link` each have at least 4.5 against worst, and `ground` has at least 4.5 against `accent`, for the button's text;
+  - a mostly purple picture with some pink gives a purple `ground` (hue within 30 degrees), and `accent` and `link` differ;
+  - a grey picture gives the present colours `#14162f`, `#e3b678` and `#8fd0f2`;
+  - `heroTheme` gives null for an unknown hero, and the front's colours for a back without an entry;
+  - the script's merge keeps an entry with `fixed: true` and replaces one without.
+- [x] **Step 3: Run** `npx vitest run src/lib/colour.test.ts src/lib/hero-slug.test.ts src/server/hero-theme.test.ts scripts/hero-colours.test.ts`. Expected: FAIL.
+- [x] **Step 4: Implement.** Group pixels by hue, weighted by how strong the colour is. `ground` is the strongest group made very dark. `accent` is the brightest strong group and `link` the next, each made lighter until the contrast holds. The script shrinks pictures to 64 x 64 with `sharp`, which Next.js already installs; add that same version to `devDependencies`. For a card, use only its picture area, not the frame and text.
+- [x] **Step 5: Script options.** `npm run heroes:colours -- viserai dromai` does only those characters; without names it does all. Without art it takes the card's picture through `cardImageUrl`, of the version that is legal in the most formats. It reads the author's database but changes only saved image links.
+- [x] **Step 6: Run the tests again**, then the script for the five heroes. Expected: PASS, and five entries plus `viserai-back`.
+- [x] **Step 7: Update `DESIGN.md`**, "Look".
+
+### Task 13: The article page
+
+**Files:** modify `src/server/hero-art.ts`, `HeroSide.tsx`, `src/app/articles/[id]/page.tsx`, `src/app/globals.css`, `playwright.config.ts`, `e2e/main-page.spec.ts`, `docs/DESIGN.md`, `CLAUDE.md`; create `src/app/hero-art/[file]/route.ts`, `e2e/hero-pages.spec.ts`, `e2e/fixtures/hero-art/`.
+
+**Consumes:** `heroSlug`, `heroTheme`.
+
+**Produces:** `findHeroArt(hero: string, side: Side, folder?: string): Promise<string | null>`, giving `/hero-art/<file>`. Changed on 2027-01-01: it gives `{ src, artist }`, with the artist from `sources.json` beside the art. The title covers the name printed on the picture, so the page shows it as text.
+
+- [x] **Step 1: Write the failing tests.**
+  - `findHeroArt`: front and back; no back art gives null.
+  - The route: a picture with its type; 404 for review focus 3. It serves only names found by listing the folder.
+  - `R-71 an article looks like its hero`, with a plain test picture `dorinthea.png` in `e2e/fixtures/hero-art/` and `HERO_ART_DIR` set in `playwright.config.ts`: Dorinthea Ironsong fills the hero side with that picture, and the page's `--ground` is the value in `hero-colours.json`; Viserai, the Forsaken shows the card, and `--ground` changes with "Hero side"; a hero without an entry has `--ground` `#14162f`; a reader sees the same.
+- [x] **Step 2: Run** `npx vitest run src/server/hero-art.test.ts` and `npx playwright test e2e/hero-pages.spec.ts --no-deps`. Expected: FAIL.
+- [x] **Step 3: Implement** the chosen style. Set `--ground`, `--accent` and `--link` on the article page, with the present colours as default. Inside it, `--night`, `--gold` and `--water` take those values, so most rules stay as they are. `#c98d45` and the fixed `rgb(20 22 47 …)` values of the hero side follow them.
+- [x] **Step 4: Run everything** as in part 1, Task 3, step 8. Also run the e2e tests once with the real art in place: R-18 must pass. Set R-71 to "green".
+- [x] **Step 5: Look at all five heroes** at 1400 x 900 and 900 wide with real pictures. Correct colours that look wrong, with `"fixed": true`. The hero's face must be visible; if the crop hides it, add `"position"` (a CSS `object-position`) to that entry.
+
+### Task 14: Review and trial demo
+
+- [x] **Step 1:** One review by a second agent; fix what is real.
+- [ ] **Step 2: Stop.** The author opens an article for each of the five heroes, and both sides of Viserai, and judges the art and colours. Changes to the style are made here, before the rest.
+
+### Task 15: The other 89 characters
+
+- [ ] **Step 1: Colours for all** with `npm run heroes:colours`. Each character gets an entry, and Min also a back.
+- [ ] **Step 2: Art for the rest**, by the rules of Task 10, at most about three searches or pages per character, in groups by artist. Add to `sources.json`, and run the script again for those found.
+- [ ] **Step 3: Make a contact sheet** in the scratchpad: each hero side, small, with name and colours. Correct what looks wrong.
+- [ ] **Step 4:** Run everything again. The author looks at the sheet, tries a few heroes and accepts. Set R-71 and part 3 to "accepted", and list the characters without art here.
+
+Before the app goes live: ask Legend Story Studios and the artists, or replace the art.
+
+---
 
 # Part 4: dashboard
 
@@ -450,3 +577,17 @@ Outline; write the tasks when part 3 is accepted.
 - Step 2 of Tasks 7 and 8: the e2e tests were run red only for Task 7, where the build itself failed on the old form; R-18 was not run before the code.
 - 2027-01-01: part 2 review fixes: the picked hero and the server's message follow the chosen format, a missing back is asked for again after 7 days, and the text on renamed cards is corrected.
 - 2027-01-01: part 2 accepted. Parts 1 and 2 share many files, so they are one commit.
+- 2027-01-01: part 3 approved; Task 10 done. `https://legendarystories.net` ("with the blessing of Legend Story Studios") has a page per hero, `/heroes-of-rathe/<hero>-about.html`, most with a 4000 x 1800 video of the full art at `https://d2hl7maqck52px.cloudfront.net/heroes-of-rathe/<hero>.mp4`. An upright cut of 1350 x 1800 from one frame gives Azalea, Dorinthea, Gravy Bones and Viserai. This should also cover most of Task 15. Only installed Chrome (`channel: 'chrome'`) plays the videos; the first frame is black.
+- Not found: full art of Viserai, Usurper, so his back keeps the card. Best place to save it by hand: the artist's ArtStation page (Nathaniel Himawan). ArtStation answers 403 to automated requests. `dromai.jpg` stays; its video shows another picture of her.
+- `viserai-option-2.jpg` is Viserai, Between Worlds, 1836 x 2560, as an alternative.
+- The header's links are hard to read over Dorinthea's light art. Task 13 must darken the top of the hero side more.
+- The author saved Viserai, Usurper as `viserai, usurper.jpg`; `viserai-back.jpg` is made from it. They prefer such official prints for every hero. `https://fabtcg.com/digital-assets/hd-assets/` probably has them, but answers 403 to automated requests, so they must be saved by hand.
+- Artists found by comparing with the cards: Azalea is Maxim Kostin, Gravy Bones and both Viserais are Nathaniel Himawan. Not known: the pictures of Dorinthea and Dromai.
+- After Task 15 every hero has colours, so the R-71 test's hero without an entry (Kano) must then be replaced.
+- Tasks 12 and 13 done: 368 unit and 81 e2e tests pass. Nine heroes carry another name before the comma than their character ("Dorinthea Ironsong", "Ser Boltyn"); `hero-slug.ts` lists them. Dorinthea's link colour was corrected by hand (it came out green).
+- R-18 is not run against real art: the e2e tests now always use `e2e/fixtures/hero-art`.
+- Review of part 3: nothing critical. Fixed: one failed card image lost the whole colour run; art names in another case; a back took the front's crop. Left: `sources.json` containing only `null`, or a folder named like a picture, gives an error page. If `heroes:colours` lists heroes without a picture, run it again with those names: a failed Card Vault search pauses searching for 30 seconds.
+- Trial: the author rejected all trial pictures (wrong versions, close-ups) and asked for full art matched by full card name, for every hero. `hero-slug.ts` became `hero-name.ts`; files, `sources.json` and `hero-colours.json` go by card name.
+- Art found for 139 of 161 names: legendarystories.net `heroes-of-rathe/full-hero-art` (mostly 466 x 650), and the backs of full-art printings in the card data (`..._BACK.webp`, 546 x 763, with the hero's name at the bottom). Artists come from the card data.
+- No full art found, for the author to add: Babaza; Babaza, Bloodbeat Heartfather; Blaze, Firemind; Brutus, Summa Rudis; Ira, Crimson Haze; Katsu; Maxx Nitro; Min, Genius; Min, Mad; Min, Half-Genius; Min, Half-Mad; Prism, Advent of Thrones; Ruu'di, Gem Keeper; Teklovossen, Esteemed Magnate; The Librarian, Magister of History; Theryon, Magister of Justice; Viserai; Vynnset; Zane, Broadly Beloved; Zuul; Zuul, Clubcaste; α-01, First Cogwarden. Run `npm run heroes:colours` after adding them.
+- Second trial: the author wanted better quality and the whole picture without fades. The picture now stands alone on the hero side; menu, title and facts are beside it. The 134 small pictures were enlarged four times with Real-ESRGAN (`realesrgan-x4plus`, run once by hand, not part of the project); official prints can still replace them under the same name. `position` in `hero-colours.json` is gone, since nothing is cropped.

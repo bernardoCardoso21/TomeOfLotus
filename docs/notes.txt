@@ -1,0 +1,16 @@
+ enter the app with login for user
+
+ main page:
+ displays all my articles;
+ create article button;
+ click on articles to edit them;
+ delete button for articles on their side;
+
+ article page:
+ hero image;
+ table with decks current record against all heroes legal in the format of the hero's article;
+ page with multiple collapsing sections;
+ each section has a title on creation and it adds the date of creation;
+ latest section is added to the bottom of the page;
+ below the latest section theres a button to add another;
+ section work similar to notion pages where we can add some specific input like text or images.
