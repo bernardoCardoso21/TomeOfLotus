@@ -1,15 +1,10 @@
 import Link from 'next/link';
-import { ArticleCard } from '@/components/ArticleCard';
+import { ArticleListPage } from '@/components/ArticleListPage';
+import { ArticlePanel } from '@/components/ArticlePanel';
 import { AuthForm } from '@/components/AuthForm';
 import { DeleteArticle } from '@/components/DeleteArticle';
-import { PublicArticles } from '@/components/PublicArticles';
-import { SiteHeader } from '@/components/SiteHeader';
-import { visibilityLabels } from '@/lib/visibility-labels';
-import {
-  listFriendsArticles,
-  listPublicArticles,
-} from '@/server/article-lists';
-import { listMyArticles } from '@/server/articles';
+import { listArticlesOf } from '@/server/article-lists';
+import { toPanels } from '@/server/article-panels';
 import { getViewer } from '@/server/viewer';
 
 export default async function Home() {
@@ -29,50 +24,22 @@ export default async function Home() {
       </main>
     );
   }
-  const [articles, publicArticles, friendsArticles] = await Promise.all([
-    listMyArticles(viewer.id),
-    listPublicArticles(),
-    listFriendsArticles(viewer),
-  ]);
+  const articles = await toPanels(await listArticlesOf(viewer, viewer.id));
   return (
-    <>
-      <SiteHeader viewer={viewer} />
-      <main className="page">
-        <section aria-labelledby="my-articles">
-          <h2 id="my-articles">My articles</h2>
-          <Link href="/articles/new" className="button primary">
-            Create article
-          </Link>
-          {articles.length === 0 ? (
-            <p className="muted">No articles yet.</p>
-          ) : (
-            <ul className="row-list">
-              {articles.map((article) => (
-                <li key={article.id}>
-                  <Link href={`/articles/${article.id}`}>{article.title}</Link>
-                  <span className="muted">
-                    {visibilityLabels[article.visibility]}
-                  </span>
-                  <DeleteArticle id={article.id} title={article.title} />
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-        <section aria-labelledby="public-articles">
-          <h2 id="public-articles">Public articles</h2>
-          <PublicArticles articles={publicArticles} />
-        </section>
-        <section aria-labelledby="friends-articles">
-          <h2 id="friends-articles">Friends&apos; articles</h2>
-          {friendsArticles.length === 0 && (
-            <p className="muted">Nothing shared with you yet.</p>
-          )}
-          {friendsArticles.map((article) => (
-            <ArticleCard key={article.id} article={article} />
-          ))}
-        </section>
-      </main>
-    </>
+    <ArticleListPage viewer={viewer} open="My Articles">
+      <div className="list-actions">
+        <Link href="/articles/new" className="button primary">
+          Create article
+        </Link>
+      </div>
+      {articles.length === 0 && <p className="muted">No articles yet.</p>}
+      <div className="panels">
+        {articles.map((article) => (
+          <ArticlePanel key={article.id} article={article} names="visibility">
+            <DeleteArticle id={article.id} title={article.title} />
+          </ArticlePanel>
+        ))}
+      </div>
+    </ArticleListPage>
   );
 }

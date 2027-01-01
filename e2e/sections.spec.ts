@@ -645,7 +645,7 @@ test('R-49 edits survive leaving the article and going back', async ({
   await editor(s).click();
   await editor(s).pressSequentially('Written before leaving');
   await page.getByRole('link', { name: 'Tome of Lotus' }).click();
-  await expect(page.getByRole('region', { name: 'My articles' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'My Articles' })).toBeVisible();
   await page.goBack();
   await expect(section(page, 'Back and forth')).toContainText(
     'Written before leaving',
@@ -748,7 +748,7 @@ test('R-49 a failed save still warns on other pages', async ({ page }) => {
   await editor(s).click();
   await page.keyboard.type('Not sent yet');
   await page.getByRole('link', { name: 'Tome of Lotus' }).click();
-  await expect(page.getByRole('region', { name: 'My articles' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'My Articles' })).toBeVisible();
   await expect(
     page.getByRole('status').filter({ hasText: 'Save failed' }),
   ).toBeVisible();
@@ -760,7 +760,7 @@ test('R-49 a failed save still warns on other pages', async ({ page }) => {
   });
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect.poll(() => question).toContain('not saved');
-  await expect(page.getByRole('region', { name: 'My articles' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'My Articles' })).toBeVisible();
 
   await page.unroute('**/api/sections/*');
   await waitForSaved(page);

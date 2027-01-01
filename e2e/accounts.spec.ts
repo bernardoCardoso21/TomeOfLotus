@@ -37,7 +37,7 @@ test('R-01 sign up with email and password', async ({ page }) => {
   const user = await signUp(page);
   await signOut(page);
   await signIn(page, user);
-  await expect(page.getByRole('region', { name: 'My articles' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'My Articles' })).toBeVisible();
 });
 
 test('R-03 usernames are unique', async ({ browser, page }) => {
@@ -55,7 +55,7 @@ test('R-03 usernames are unique', async ({ browser, page }) => {
   await other.getByLabel('Username').fill(second.username);
   await other.getByRole('button', { name: 'Sign up' }).click();
   await expect(
-    other.getByRole('region', { name: 'My articles' }),
+    other.getByRole('region', { name: 'My Articles' }),
   ).toBeVisible();
 });
 
@@ -67,7 +67,7 @@ test('R-04 reset a forgotten password', async ({ page }) => {
   await resetPassword(page, user.email, newPassword);
 
   await signIn(page, { ...user, password: newPassword });
-  await expect(page.getByRole('region', { name: 'My articles' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'My Articles' })).toBeVisible();
   await signOut(page);
 
   await signIn(page, user);
@@ -139,7 +139,7 @@ test('R-05 signed-out visitors', async ({ browser, page }) => {
   await expect(visitor.getByRole('button', { name: 'Sign in' })).toBeVisible();
   await expect(visitor.getByRole('link', { name: 'Sign up' })).toBeVisible();
   await expect(
-    visitor.getByRole('region', { name: 'My articles' }),
+    visitor.getByRole('region', { name: 'My Articles' }),
   ).toHaveCount(0);
 
   await visitor.goto(article.url);

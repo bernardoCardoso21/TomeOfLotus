@@ -94,7 +94,7 @@ R-10 Create an article for a hero
   When I click "Create article", choose a format and a hero, enter a title, choose a visibility,
     optionally paste a Fabrary deck URL, and submit
   Then the article opens with that hero's image, name and format
-  And it appears under "My articles"
+  And it appears under "My Articles"
   And if I gave a deck, it is the article's first list, shown in the record table
 
 R-11 Reject a deck that does not fit
@@ -107,26 +107,28 @@ R-11 Reject a deck that does not fit
 R-12 My articles
   Given I am signed in and own articles
   When I open the main page
-  Then the "My articles" section lists all my articles, whatever their visibility
+  Then "My Articles" lists all my articles and no others, whatever their visibility
+  And each shows its hero's full art, or the hero's card without it, in the hero's colours,
+    with title, hero, format, the latest list's record, visibility and last-updated date
   And clicking one opens it for editing
 
 R-13 Delete an article
-  Given I am on the main page with an article in "My articles"
+  Given I am on the main page with an article in "My Articles"
   When I click the delete button beside it and confirm
   Then it disappears from the list and its URL no longer opens it, for anyone
   And if I cancel the confirmation nothing changes
 
 R-14 Public articles
   Given other users have public articles
-  When I open the main page
-  Then the "Public articles" section lists public articles from all users, newest first,
-    each showing hero image, title, author, hero, format, the latest list's record and last-updated date
+  When I open "Public Articles" from the main page
+  Then it lists public articles from all users and no others, newest first,
+    each looking as in "My Articles", with the author instead of the visibility
   And I can filter the list by hero and by format
 
 R-15 Friends' articles
   Given a friend has an article with visibility "friends"
-  When I open the main page
-  Then it is listed in the "Friends' articles" section
+  When I open "Friend Articles" from the main page
+  Then it is listed there, looking as in "Public Articles"
   And an article of a user who is not my friend never appears there
 
 R-16 Choose a hero from images
@@ -149,6 +151,13 @@ R-18 Choose the side of a two-sided hero
   And readers, and the lists that show the article's hero, see the same side
   And an article whose hero has one side offers no choice
   And a new article starts with the front
+
+R-19 Switch between the lists
+  Given I am signed in
+  When I click "My Articles", "Public Articles" or "Friend Articles" below the header
+  Then a page opens with only that list, and its tab is marked
+  And reloading it, or going back, shows the same list again
+  And a visitor who is not signed in gets the sign-in page instead
 ```
 
 ### Article settings and visibility
@@ -346,6 +355,7 @@ R-71 An article looks like its hero
 | R-16 | Choose a hero from images               | `e2e/main-page.spec.ts` › `R-16 choose a hero from images`                | accepted  |
 | R-17 | An article without a deck               | `e2e/record.spec.ts` › `R-17 an article without a deck`                   | accepted  |
 | R-18 | Choose the side of a two-sided hero     | `e2e/main-page.spec.ts` › `R-18 choose the side of a two-sided hero`      | accepted  |
+| R-19 | Switch between the lists                | `e2e/main-page.spec.ts` › `R-19 switch between the lists`                 | accepted  |
 | R-20 | Change an article's visibility or title | `e2e/visibility.spec.ts` › `R-20 change an article's visibility or title` | accepted  |
 | R-21 | Public article                          | `e2e/visibility.spec.ts` › `R-21 public article`                          | accepted  |
 | R-22 | Private article                         | `e2e/visibility.spec.ts` › `R-22 private article`                         | accepted  |
@@ -370,4 +380,4 @@ R-71 An article looks like its hero
 | R-52 | Toggle to an older list                 | `e2e/record.spec.ts` › `R-52 toggle to an older list`                     | accepted  |
 | R-53 | Refresh results                         | `e2e/record.spec.ts` › `R-53 refresh results`                             | accepted  |
 | R-70 | Card images come from Card Vault        | `e2e/card-images.spec.ts` › `R-70 card images come from Card Vault`       | accepted  |
-| R-71 | An article looks like its hero          | `e2e/hero-pages.spec.ts` › `R-71 an article looks like its hero`          | green     |
+| R-71 | An article looks like its hero          | `e2e/hero-pages.spec.ts` › `R-71 an article looks like its hero`          | accepted  |

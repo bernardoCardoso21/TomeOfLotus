@@ -11,23 +11,27 @@ function ground(page: Page) {
 }
 
 /** In its own proportions, and nothing catches the mouse over it: the credit lets it through. */
-async function expectWholePicture(page: Page, art: Locator) {
-  await page.evaluate(() => scrollTo(0, 0));
+async function expectWholePicture(art: Locator) {
+  await expect
+    .poll(() => art.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBeGreaterThan(0);
+  await art.evaluate((img) => img.scrollIntoView({ block: 'start' }));
   const shown = await art.evaluate((img: HTMLImageElement) => {
     const { left, top, width, height } = img.getBoundingClientRect();
     const covered: string[] = [];
     for (const x of [0.02, 0.25, 0.5, 0.75, 0.98])
       for (const y of [0.01, 0.05, 0.3, 0.6, 0.8, 0.95]) {
         const [px, py] = [left + width * x, top + height * y];
-        if (py >= innerHeight) continue;
         const first = document.elementFromPoint(px, py);
         if (first !== img) covered.push(`${x},${y}: ${first?.className}`);
       }
-    const fades = [img.parentElement!, img.closest('.hero-side')!].flatMap(
-      (box) =>
-        ['::before', '::after'].filter(
-          (part) => getComputedStyle(box, part).content !== 'none',
-        ),
+    const fades = [
+      img.parentElement!,
+      img.closest('.hero-side, article')!,
+    ].flatMap((box) =>
+      ['::before', '::after'].filter(
+        (part) => getComputedStyle(box, part).content !== 'none',
+      ),
     );
     return {
       covered,
@@ -62,7 +66,7 @@ test('R-71 an article looks like its hero', async ({ browser, page }) => {
     const credit = viewer.getByText('Illustration by Test Artist');
     for (const width of [1400, 800]) {
       await viewer.setViewportSize({ width, height: 900 });
-      await expectWholePicture(viewer, art);
+      await expectWholePicture(art);
       const picture = (await art.boundingBox())!;
       for (const part of [credit, viewer.locator('.fab-logo')]) {
         const box = (await part.boundingBox())!;
@@ -74,6 +78,30 @@ test('R-71 an article looks like its hero', async ({ browser, page }) => {
     }
     expect(await ground(viewer)).toBe(colours['Dorinthea Ironsong'].ground);
   }
+
+  for (const [viewer, list] of [
+    [page, '/'],
+    [reader, '/public'],
+  ] as const) {
+    await viewer.goto(list);
+    const panel = viewer
+      .getByRole('article')
+      .filter({ hasText: dorinthea.title });
+    const art = panel.getByRole('img', { name: 'Dorinthea Ironsong' });
+    await expect(art).toHaveAttribute(
+      'src',
+      /^\/hero-art\/Dorinthea%20Ironsong\.png\?v=\d+&size=small$/,
+    );
+    await art.scrollIntoViewIfNeeded();
+    await expectWholePicture(art);
+    await expect(panel).toContainText('Illustration by Test Artist');
+    expect(
+      await panel.evaluate((element) =>
+        getComputedStyle(element).getPropertyValue('--ground').trim(),
+      ),
+    ).toBe(colours['Dorinthea Ironsong'].ground);
+  }
+  await page.goto('/');
 
   await createArticle(page, { hero: 'Viserai, the Forsaken', deckId: null });
   const card = page.getByRole('img', { name: 'Viserai, the Forsaken' });
@@ -95,6 +123,16 @@ test('R-71 an article looks like its hero', async ({ browser, page }) => {
   await expect(
     page.getByRole('img', { name: 'Dorinthea', exact: true }),
   ).toHaveAttribute('src', /^\/api\/cards\//);
+});
+
+test('R-71 lists get a small picture', async ({ request }) => {
+  const art = '/hero-art/Dorinthea%20Ironsong.png';
+  for (const [url, type] of [
+    [art, 'image/png'],
+    [`${art}?size=small`, 'image/jpeg'],
+    [`${art}?size=other`, 'image/png'],
+  ])
+    expect((await request.get(url)).headers()['content-type']).toBe(type);
 });
 
 test('R-71 only pictures of heroes are served', async ({ request }) => {

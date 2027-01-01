@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: use superpowers:subagent-driven-development or superpowers:executing-plans to implement the current part task by task. Steps use checkbox (`- [ ]`) syntax.
 
-Date: 2027-01-01. Status: **parts 1 and 2 accepted; part 3 in progress: waiting for the author's trial (Task 14, step 2).**
+Date: 2027-01-01. Status: **all parts accepted.**
 
 **Goal:** every hero's article page has its own art and colours, articles start from a hero picker, the dashboard shows articles as hero art, and card images come only from Card Vault.
 
@@ -24,12 +24,12 @@ Paste this: `Read docs/PLAN-heroes.md and continue from the first unticked step.
 
 ## Status
 
-| Part | What the author can do at the demo                                   | State             |
-| ---- | -------------------------------------------------------------------- | ----------------- |
-| 1    | See every card and hero image come from Card Vault                   | accepted          |
-| 2    | Choose a format, then a hero from images; create without a deck      | accepted          |
-| 3    | Open an article and see its hero's full art and colours              | in progress       |
-| 4    | See a One Lotus dashboard with their own articles as large art tiles | tasks not written |
+| Part | What the author can do at the demo                                   | State    |
+| ---- | -------------------------------------------------------------------- | -------- |
+| 1    | See every card and hero image come from Card Vault                   | accepted |
+| 2    | Choose a format, then a hero from images; create without a deck      | accepted |
+| 3    | Open an article and see its hero's full art and colours              | accepted |
+| 4    | Switch between my, public and friends' articles, shown as art panels | accepted |
 
 ## Decisions
 
@@ -45,7 +45,7 @@ Made by the author on 2027-01-01:
 - **Style of the hero pages:** B, the hero's picture blurred behind the writing. Viserai uses the picture of "the Forsaken".
 - **Which picture:** the full art of exactly the hero chosen, matched by the full card name. Each version of a hero has its own picture. (Decided by the author after the trial; it replaces one picture per character.)
 - **Artist's name:** shown with all full art, as on the official prints ("Illustration by ...").
-- **Dashboard:** the author's own articles come first, as large hero art tiles. Public and friends' articles are smaller below. Show 2 or 3 pictures before changing the app.
+- **Dashboard:** three tabs under the header, "My Articles", "Public Articles" and "Friend Articles", each a page of its own that shows only those articles. An article is a panel: the whole art on the left, and on the right, in the hero's colours, title, hero, format, record with diamonds. Two per row. (Chosen from pictures; it replaces one page with three lists.)
 
 Proposed by Claude and not objected to; the author can still change them:
 
@@ -539,14 +539,14 @@ R-71 An article looks like its hero
 ### Task 14: Review and trial demo
 
 - [x] **Step 1:** One review by a second agent; fix what is real.
-- [ ] **Step 2: Stop.** The author opens an article for each of the five heroes, and both sides of Viserai, and judges the art and colours. Changes to the style are made here, before the rest.
+- [x] **Step 2: Stop.** The author opens an article for each of the five heroes, and both sides of Viserai, and judges the art and colours. Changes to the style are made here, before the rest.
 
 ### Task 15: The other 89 characters
 
-- [ ] **Step 1: Colours for all** with `npm run heroes:colours`. Each character gets an entry, and Min also a back.
-- [ ] **Step 2: Art for the rest**, by the rules of Task 10, at most about three searches or pages per character, in groups by artist. Add to `sources.json`, and run the script again for those found.
-- [ ] **Step 3: Make a contact sheet** in the scratchpad: each hero side, small, with name and colours. Correct what looks wrong.
-- [ ] **Step 4:** Run everything again. The author looks at the sheet, tries a few heroes and accepts. Set R-71 and part 3 to "accepted", and list the characters without art here.
+- [x] **Step 1: Colours for all** with `npm run heroes:colours`. Each character gets an entry, and Min also a back.
+- [x] **Step 2: Art for the rest**, by the rules of Task 10, at most about three searches or pages per character, in groups by artist. Add to `sources.json`, and run the script again for those found.
+- [x] **Step 3: Make a contact sheet** in the scratchpad: each hero side, small, with name and colours. Correct what looks wrong.
+- [x] **Step 4:** Run everything again. The author looks at the sheet, tries a few heroes and accepts. Set R-71 and part 3 to "accepted", and list the characters without art here.
 
 Before the app goes live: ask Legend Story Studios and the artists, or replace the art.
 
@@ -554,11 +554,49 @@ Before the app goes live: ask Legend Story Studios and the artists, or replace t
 
 # Part 4: dashboard
 
-Outline; write the tasks when part 3 is accepted.
+## Design
 
-- Show the author 2 or 3 pictures of the page first. Plain font, little ornament, night blue, water, fire and gold, as in DESIGN.md, "Look".
-- "My articles" becomes large tiles with the hero's art, title and record. `listMyArticles` gives neither hero nor record today; `listArticles` in `article-lists.ts` gives both.
-- Public and friends' articles are smaller below. Filters, delete buttons and region names stay, because the e2e tests use them.
+- **Pages:** `/` is My Articles, `/public` is Public Articles, `/friends` is Friend Articles. Each has its own address, so the back button, reload and links work. The tabs are links in a `nav` named "Articles"; the open one has `aria-current="page"`. A signed-out visitor to `/public` or `/friends` goes to `/`, the sign-in page, as now.
+- **Panel:** one component for all three pages and for `/u/<username>`, replacing `ArticleCard` and the plain list. Mine shows visibility and "Delete"; public and friends' articles show "by <author>"; a profile shows visibility, because its title names the author. The artist stands in the text, because on a small picture it would cover the printed hero name. A hero without full art shows the card; one without colours has the night blue.
+- **Small pictures:** the art is up to 1 MB each, too much for a list. `/hero-art/<file>?size=small` gives it 600 pixels wide, made by `sharp`.
+- **Lists:** `listMyArticles` goes; `listArticlesOf` with the viewer's own id gives mine. The access rules do not change.
+- Region names become "My Articles", "Public Articles" and "Friend Articles". Filters and delete buttons keep their labels.
+
+## Review focus
+
+1. No private or friends' article on `/public`, and no stranger's on `/friends`.
+2. Signed out on `/public` and `/friends`.
+3. 160 articles on one page: one read of the art folder, not one per article; pictures load when scrolled to.
+4. A long title, a hero without art, no results yet, and a narrow window.
+5. `size` with any other value gives the whole picture, and the route still serves nothing outside the folder.
+
+### Task 16: Requirements and failing tests
+
+**Files:** `docs/REQUIREMENTS.md`, `docs/DESIGN.md`, `e2e/*.spec.ts`, `e2e/support/app.ts`.
+
+- [x] **Step 1:** R-12, R-14 and R-15 say that each list is a page of its own behind a tab, and that an article shows its hero's art and colours. New R-19 "Switch between the lists": from any of the three pages the tabs open the others, only that list shows, and the open tab is marked.
+- [x] **Step 2:** Tests: R-19 in `main-page.spec.ts`; R-12, R-14, R-15, R-18, R-50, R-70 and the visibility tests go to the page they mean. R-71 also checks the art on a panel.
+- [x] **Step 3: Run** `npx playwright test e2e/main-page.spec.ts --no-deps`. Expected: R-12 (art), R-14, R-15 and R-19 FAIL.
+
+### Task 17: Lists and small pictures
+
+**Files:** `src/server/article-lists.ts`, `articles.ts`, `hero-art.ts`, `src/app/hero-art/[file]/route.ts` and tests.
+
+- [x] **Step 1: Unit tests first:** my articles in every visibility and only mine, newest first, with hero and record; art for many heroes at once; a small picture is 600 wide, and a picture already smaller is not enlarged. Expected: FAIL.
+- [x] **Step 2:** Implement, and run them again. Expected: PASS.
+
+### Task 18: The pages
+
+**Files:** `src/app/page.tsx`, `src/app/public/page.tsx`, `src/app/friends/page.tsx`, `src/app/u/[username]/page.tsx`, `src/components/ArticlePanel.tsx`, `ArticleListPage.tsx`, `PublicArticles.tsx`, `globals.css`; `ArticleCard.tsx` is deleted.
+
+- [x] **Step 1:** Implement. The diamonds come from the record table's own code.
+- [x] **Step 2: Run everything:** unit tests, type check and lint together, then all e2e tests. Expected: PASS.
+- [x] **Step 3:** Photograph the three pages and a profile at 1400 and 800 wide, with the 162 test articles, and correct what looks wrong.
+
+### Task 19: Review and demo
+
+- [x] **Step 1:** Review by a second agent on "Review focus"; fix what it finds.
+- [x] **Step 2: Stop.** Start the app. The author uses the three tabs and accepts. Then R-12, R-14, R-15, R-19 and part 4 become "accepted".
 
 ---
 
@@ -567,7 +605,7 @@ Outline; write the tasks when part 3 is accepted.
 - 2027-01-01: plan written. No code changed.
 - 2027-01-01: part 1, tasks 1 to 3 done. Task 4 not started: the database `tol` is not migrated, so card images fail under `npm run dev` until `npm run db:prepare`.
 - Card Vault image links point at `legendstory-production-s3-public.s3.amazonaws.com`.
-- "My articles" shows no hero picture (part 4 changes that), so the R-70 test checks the main page in "Public articles". A second R-70 test covers a picture that failed before the page was ready.
+- "My articles" shows no hero picture (until part 4), so the R-70 test checks the list "Public Articles". A second R-70 test covers a picture that failed before the page was ready.
 - 2027-01-01: review fixes. A failed card search pauses searching for 30 seconds, so `card-images.spec.ts` runs after the other e2e tests; run it alone with `--no-deps`.
 - 2027-01-01: part 1 accepted. The newer card data has 94 hero characters instead of 83, so part 3 covers more heroes.
 - 2027-01-01: part 2, tasks 5 to 8. Task 9 not started; the database `tol` is untouched. For Task 9 it needs `npm run db:prepare` (migrations: 0009 adds `hero_side`, `has_back`, `back_image_url` and clears every saved image link) and then `npm run cards:import` (newer data, flip sides, `has_back`). Until the migration, `npm run dev` fails on the missing columns; until the import, no hero has a back.
@@ -591,3 +629,4 @@ Outline; write the tasks when part 3 is accepted.
 - Art found for 139 of 161 names: legendarystories.net `heroes-of-rathe/full-hero-art` (mostly 466 x 650), and the backs of full-art printings in the card data (`..._BACK.webp`, 546 x 763, with the hero's name at the bottom). Artists come from the card data.
 - No full art found, for the author to add: Babaza; Babaza, Bloodbeat Heartfather; Blaze, Firemind; Brutus, Summa Rudis; Ira, Crimson Haze; Katsu; Maxx Nitro; Min, Genius; Min, Mad; Min, Half-Genius; Min, Half-Mad; Prism, Advent of Thrones; Ruu'di, Gem Keeper; Teklovossen, Esteemed Magnate; The Librarian, Magister of History; Theryon, Magister of Justice; Viserai; Vynnset; Zane, Broadly Beloved; Zuul; Zuul, Clubcaste; α-01, First Cogwarden. Run `npm run heroes:colours` after adding them.
 - Second trial: the author wanted better quality and the whole picture without fades. The picture now stands alone on the hero side; menu, title and facts are beside it. The 134 small pictures were enlarged four times with Real-ESRGAN (`realesrgan-x4plus`, run once by hand, not part of the project); official prints can still replace them under the same name. `position` in `hero-colours.json` is gone, since nothing is cropped.
+- 2027-01-01: part 4, tasks 16 to 19 step 1. `sharp` keeps its own cache by file name, so a replaced picture stayed the old one; it is off in `hero-art.ts`. The review found no access leak; its findings are fixed.

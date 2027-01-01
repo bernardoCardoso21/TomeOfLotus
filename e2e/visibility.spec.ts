@@ -46,7 +46,7 @@ test('R-20 a new title is there after leaving or reloading at once', async ({
   await page.getByRole('link', { name: 'Tome of Lotus' }).click();
   await expect(
     page
-      .getByRole('region', { name: 'My articles' })
+      .getByRole('region', { name: 'My Articles' })
       .getByRole('link', { name: `${title} v3` }),
   ).toBeVisible();
 });
@@ -114,10 +114,10 @@ test('R-21 public article', async ({ browser }) => {
   await expect(anon.getByRole('link', { name: article.title })).toBeVisible();
 
   const reader = await userPage(browser);
-  await reader.page.goto('/');
+  await reader.page.goto('/public');
   await expect(
     reader.page
-      .getByRole('region', { name: 'Public articles' })
+      .getByRole('region', { name: 'Public Articles' })
       .getByRole('link', { name: article.title }),
   ).toBeVisible();
 });
@@ -132,10 +132,13 @@ test('R-22 private article', async ({ browser }) => {
   const anon = await (await browser.newContext()).newPage();
   await expectNotFound(anon, article.url);
 
-  await friend.page.goto('/');
-  await expect(friend.page.getByText(article.title)).toHaveCount(0);
-  await friend.page.goto(`/u/${owner.user.username}`);
-  await expect(friend.page.getByText(article.title)).toHaveCount(0);
+  for (const url of ['/', '/public', '/friends', `/u/${owner.user.username}`]) {
+    await friend.page.goto(url);
+    await expect(
+      friend.page.getByRole('link', { name: 'Tome of Lotus' }),
+    ).toBeVisible();
+    await expect(friend.page.getByText(article.title)).toHaveCount(0);
+  }
 });
 
 test('R-23 friends article', async ({ browser }) => {

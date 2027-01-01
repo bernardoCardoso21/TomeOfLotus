@@ -1,10 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import type { ArticleSummary } from '@/server/article-lists';
-import { ArticleCard } from './ArticleCard';
+import type { ArticlePanelData } from '@/server/article-panels';
+import { ArticlePanel } from './ArticlePanel';
 
-export function PublicArticles({ articles }: { articles: ArticleSummary[] }) {
+export function PublicArticles({ articles }: { articles: ArticlePanelData[] }) {
   const [hero, setHero] = useState('');
   const [format, setFormat] = useState('');
   const shown = articles.filter(
@@ -36,9 +36,11 @@ export function PublicArticles({ articles }: { articles: ArticleSummary[] }) {
       {shown.length === 0 && (
         <p className="muted">No public articles match these filters.</p>
       )}
-      {shown.map((article) => (
-        <ArticleCard key={article.id} article={article} />
-      ))}
+      <div className="panels">
+        {shown.map((article) => (
+          <ArticlePanel key={article.id} article={article} names="author" />
+        ))}
+      </div>
     </>
   );
 }

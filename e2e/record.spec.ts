@@ -185,10 +185,10 @@ test('R-17 an article without a deck', async ({ browser, page }) => {
   await reader.page.goto(article.url);
   await expect(reader.page.getByText('No deck yet.')).toBeVisible();
   await expect(reader.page.getByText('Add a decklist')).toHaveCount(0);
-  await reader.page.goto('/');
+  await reader.page.goto('/public');
   await expect(
     reader.page
-      .getByRole('region', { name: 'Public articles' })
+      .getByRole('region', { name: 'Public Articles' })
       .getByRole('article')
       .filter({ hasText: article.title }),
   ).toContainText('No results yet');
@@ -208,10 +208,10 @@ test('R-17 an article without a deck', async ({ browser, page }) => {
   await page.reload();
   await expect(noDeck).toBeVisible();
 
-  await page.goto('/');
+  await page.goto('/public');
   await expect(
     page
-      .getByRole('region', { name: 'Public articles' })
+      .getByRole('region', { name: 'Public Articles' })
       .getByRole('article')
       .filter({ hasText: article.title }),
   ).toContainText('No results yet');

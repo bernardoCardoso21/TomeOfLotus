@@ -12,12 +12,7 @@ import {
   memoryStorage,
   resetDb,
 } from '@/test/db';
-import {
-  createArticle,
-  deleteArticle,
-  listMyArticles,
-  updateArticle,
-} from './articles';
+import { createArticle, deleteArticle, updateArticle } from './articles';
 import type { Deck, DeckSource } from './deck-source';
 import { readImage, saveImage } from './images';
 import { getRecords } from './record';
@@ -256,23 +251,6 @@ describe('createArticle', () => {
     });
     await expectNothingSaved();
   });
-});
-
-test('listMyArticles lists every visibility, and only my own', async () => {
-  const me = await makeUser();
-  const other = await makeUser();
-  const { input } = await setupHero();
-  for (const visibility of ['public', 'private', 'friends'] as const) {
-    await createArticle(
-      me.id,
-      { ...input, title: visibility, visibility },
-      working,
-    );
-  }
-  await createArticle(other.id, { ...input, title: 'theirs' }, working);
-
-  const titles = (await listMyArticles(me.id)).map((a) => a.title);
-  expect(titles.sort()).toEqual(['friends', 'private', 'public']);
 });
 
 describe('updateArticle', () => {

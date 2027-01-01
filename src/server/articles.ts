@@ -1,4 +1,4 @@
-import { and, desc, eq, ne, sql } from 'drizzle-orm';
+import { and, eq, ne, sql } from 'drizzle-orm';
 import { db } from '@/db/client';
 import { article, heroSide, image, section, visibility } from '@/db/schema';
 import { maxTitleLength, parseTitle } from '@/lib/title';
@@ -82,18 +82,6 @@ export async function createArticle(
     return created.id;
   });
   return { ok: true, id };
-}
-
-export async function listMyArticles(ownerId: string) {
-  return db
-    .select({
-      id: article.id,
-      title: article.title,
-      visibility: article.visibility,
-    })
-    .from(article)
-    .where(eq(article.ownerId, ownerId))
-    .orderBy(desc(article.updatedAt));
 }
 
 export async function updateArticle(

@@ -31,7 +31,7 @@ test('R-10 create an article for a hero', async ({ page }) => {
   await page.goto('/');
   await expect(
     page
-      .getByRole('region', { name: 'My articles' })
+      .getByRole('region', { name: 'My Articles' })
       .getByRole('link', { name: title }),
   ).toBeVisible();
 });
@@ -86,7 +86,7 @@ test('R-11 reject a deck that does not fit', async ({ page }) => {
   await page.goto('/');
   await expect(
     page
-      .getByRole('region', { name: 'My articles' })
+      .getByRole('region', { name: 'My Articles' })
       .getByRole('link', { name: title }),
   ).toHaveCount(0);
 });
@@ -165,6 +165,59 @@ test('a visitor who is not signed in cannot open the new article page', async ({
   await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
 });
 
+test('R-19 switch between the lists', async ({ browser }) => {
+  const me = await userPage(browser);
+  const friend = await userPage(browser);
+  await befriend(me, friend);
+  const mine = await createArticle(me.page, { visibility: 'Private' });
+  const pub = await createArticle(friend.page, { visibility: 'Public' });
+  const shared = await createArticle(friend.page, { visibility: 'Friends' });
+
+  const { page } = me;
+  await page.goto('/');
+  const tabs = page.getByRole('navigation', { name: 'Articles' });
+  const lists = [
+    { name: 'My Articles', url: '/', title: mine.title },
+    { name: 'Public Articles', url: '/public', title: pub.title },
+    { name: 'Friend Articles', url: '/friends', title: shared.title },
+  ];
+  async function expectOnly(open: (typeof lists)[number]) {
+    await expect(page).toHaveURL(open.url);
+    await expect(page.getByRole('region')).toHaveCount(1);
+    await expect(
+      page
+        .getByRole('region', { name: open.name })
+        .getByRole('link', { name: open.title }),
+    ).toBeVisible();
+    for (const { name, title } of lists) {
+      const tab = tabs.getByRole('link', { name });
+      if (name === open.name)
+        await expect(tab).toHaveAttribute('aria-current', 'page');
+      else {
+        await expect(tab).not.toHaveAttribute('aria-current');
+        await expect(page.getByText(title)).toHaveCount(0);
+      }
+    }
+  }
+  for (const list of [lists[1], lists[2], lists[0], lists[2]]) {
+    await tabs.getByRole('link', { name: list.name }).click();
+    await expectOnly(list);
+  }
+  await page.reload();
+  await expectOnly(lists[2]);
+  await page.goBack();
+  await expectOnly(lists[0]);
+
+  const visitor = await (await browser.newContext()).newPage();
+  for (const { url } of lists) {
+    await visitor.goto(url);
+    await expect(visitor).toHaveURL('/');
+    await expect(
+      visitor.getByRole('button', { name: 'Sign in' }),
+    ).toBeVisible();
+  }
+});
+
 test('R-12 my articles', async ({ page }) => {
   await signUp(page);
   const pub = await createArticle(page, { visibility: 'Public' });
@@ -172,9 +225,26 @@ test('R-12 my articles', async ({ page }) => {
   const friends = await createArticle(page, { visibility: 'Friends' });
 
   await page.goto('/');
-  const mine = page.getByRole('region', { name: 'My articles' });
-  for (const a of [pub, priv, friends]) {
-    await expect(mine.getByRole('link', { name: a.title })).toBeVisible();
+  const mine = page.getByRole('region', { name: 'My Articles' });
+  await expect(mine.getByRole('article')).toHaveCount(3);
+  for (const [a, visibility] of [
+    [pub, 'Public'],
+    [priv, 'Private'],
+    [friends, 'Friends'],
+  ] as const) {
+    const panel = mine.getByRole('article').filter({ hasText: a.title });
+    await expect(panel.getByRole('link', { name: a.title })).toBeVisible();
+    await expect(
+      panel.getByRole('img', { name: 'Viserai, the Forsaken' }),
+    ).toBeVisible();
+    for (const fact of [
+      'Viserai, the Forsaken',
+      'Classic Constructed',
+      '4-3',
+      visibility,
+      /Updated/,
+    ])
+      await expect(panel).toContainText(fact);
   }
 
   await mine.getByRole('link', { name: priv.title }).click();
@@ -188,7 +258,7 @@ test('R-13 delete an article', async ({ browser, page }) => {
   await signUp(page);
   const article = await createArticle(page, { visibility: 'Public' });
   await page.goto('/');
-  const mine = page.getByRole('region', { name: 'My articles' });
+  const mine = page.getByRole('region', { name: 'My Articles' });
 
   await mine.getByRole('button', { name: `Delete ${article.title}` }).click();
   await page
@@ -224,8 +294,8 @@ test('R-14 public articles', async ({ browser, page }) => {
   const hidden = await createArticle(page, { visibility: 'Private' });
 
   const { page: reader } = await userPage(browser);
-  await reader.goto('/');
-  const publicList = reader.getByRole('region', { name: 'Public articles' });
+  await reader.goto('/public');
+  const publicList = reader.getByRole('region', { name: 'Public Articles' });
   const titles = await publicList.getByRole('article').allInnerTexts();
   const newerIndex = titles.findIndex((t) => t.includes(newer.title));
   const olderIndex = titles.findIndex((t) => t.includes(older.title));
@@ -264,9 +334,9 @@ test("R-15 friends' articles", async ({ browser }) => {
     visibility: 'Friends',
   });
 
-  await me.page.goto('/');
+  await me.page.goto('/friends');
   const friendsList = me.page.getByRole('region', {
-    name: "Friends' articles",
+    name: 'Friend Articles',
   });
   await expect(
     friendsList.getByRole('link', { name: shared.title }),
@@ -311,11 +381,11 @@ test('R-18 choose the side of a two-sided hero', async ({ browser, page }) => {
     'card-image-back.png',
   );
   await expect(reader.getByLabel('Hero side')).toHaveCount(0);
-  await reader.goto('/');
+  await reader.goto('/public');
   await expectPicture(
     reader,
     reader
-      .getByRole('region', { name: 'Public articles' })
+      .getByRole('region', { name: 'Public Articles' })
       .getByRole('article')
       .filter({ hasText: title })
       .getByRole('img', { name }),

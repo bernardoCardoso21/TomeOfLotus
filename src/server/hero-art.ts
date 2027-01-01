@@ -15,13 +15,56 @@ export type HeroArt = {
   height: number;
 };
 
-async function artistOf(name: string, folder: string): Promise<string | null> {
-  const sources: Record<string, { artist?: string | null }> = await readFile(
-    path.join(folder, 'sources.json'),
-    'utf8',
-  )
+// It goes by file name, so a replaced picture would stay the old one.
+sharp.cache(false);
+
+/** Null for a file that has just been deleted. */
+async function modifiedAt(file: string) {
+  return stat(file).then(
+    ({ mtimeMs }) => mtimeMs,
+    () => null,
+  );
+}
+
+/** Keeps what was made of a file until the file changes. A failure is not kept. */
+function keepPerFile<T>(make: (file: string) => Promise<T | null>) {
+  const kept = new Map<string, { mtimeMs: number; made: Promise<T | null> }>();
+  return async (file: string) => {
+    const mtimeMs = await modifiedAt(file);
+    if (mtimeMs === null) return null;
+    const known = kept.get(file);
+    if (known?.mtimeMs === mtimeMs) return known.made;
+    const made = make(file);
+    kept.set(file, { mtimeMs, made });
+    const result = await made;
+    if (result === null && kept.get(file)?.made === made) kept.delete(file);
+    return result;
+  };
+}
+
+const sizeOf = keepPerFile((file) =>
+  sharp(file)
+    .metadata()
+    .catch(() => null),
+);
+
+const shrink = keepPerFile((file) =>
+  sharp(file)
+    .resize({ width: 600, withoutEnlargement: true })
+    .jpeg({ quality: 85 })
+    .toBuffer()
+    .catch(() => null),
+);
+
+type Sources = Record<string, { artist?: string | null }>;
+
+async function readSources(folder: string): Promise<Sources> {
+  return readFile(path.join(folder, 'sources.json'), 'utf8')
     .then((text) => JSON.parse(text))
     .catch(() => ({}));
+}
+
+function artistOf(name: string, sources: Sources): string | null {
   const listed = Object.keys(sources).find(
     (source) => nameKey(source) === nameKey(name),
   );
@@ -44,23 +87,44 @@ export async function findHeroArt(
   side: Side,
   folder = heroArtFolder,
 ): Promise<HeroArt | null> {
-  const files = await readdir(folder).catch((): string[] => []);
-  const name = shownName(hero, side);
+  return (await findHeroArts([{ name: hero, side }], folder))[0];
+}
+
+/** Reads the folder once, and each hero's picture once, however many ask for it. */
+export async function findHeroArts(
+  heroes: { name: string; side: Side }[],
+  folder = heroArtFolder,
+): Promise<(HeroArt | null)[]> {
+  const [files, sources] = await Promise.all([
+    readdir(folder).catch((): string[] => []),
+    readSources(folder),
+  ]);
+  const found = new Map<string, Promise<HeroArt | null>>();
+  return Promise.all(
+    heroes.map((hero) => {
+      const name = shownName(hero.name, hero.side);
+      const art = found.get(name) ?? describeArt(name, files, sources, folder);
+      found.set(name, art);
+      return art;
+    }),
+  );
+}
+
+async function describeArt(
+  name: string,
+  files: string[],
+  sources: Sources,
+  folder: string,
+): Promise<HeroArt | null> {
   const found = artFile(files, name);
   if (!found) return null;
   const file = path.join(folder, found);
-  const [size, { mtimeMs }, artist] = await Promise.all([
-    sharp(file)
-      .metadata()
-      .catch(() => null),
-    stat(file),
-    artistOf(name, folder),
-  ]);
-  if (!size) return null;
+  const [size, mtimeMs] = await Promise.all([sizeOf(file), modifiedAt(file)]);
+  if (!size || mtimeMs === null) return null;
   return {
     // Browsers keep a picture for an hour; a replaced one has another address.
     src: `/hero-art/${encodeURIComponent(found)}?v=${Math.round(mtimeMs)}`,
-    artist,
+    artist: artistOf(name, sources),
     width: size.width,
     height: size.height,
   };
@@ -73,4 +137,12 @@ export async function readHeroArt(file: string, folder = heroArtFolder) {
   const bytes = await readFile(path.join(folder, file));
   const mime = imageType(bytes);
   return mime && { bytes, mime };
+}
+
+/** For lists: the whole picture weighs up to 1 MB. */
+export async function readSmallHeroArt(file: string, folder = heroArtFolder) {
+  const files = await readdir(folder).catch((): string[] => []);
+  if (!files.includes(file)) return null;
+  const bytes = await shrink(path.join(folder, file));
+  return bytes && { bytes, mime: 'image/jpeg' };
 }

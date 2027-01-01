@@ -69,10 +69,10 @@ test('R-70 card images come from Card Vault', async ({ page }) => {
   await expectLoaded(list.getByRole('img', { name: conquer.name }));
   await expectNameOnly(list, 'Nimblism');
 
-  await page.goto('/');
+  await page.goto('/public');
   await expectLoaded(
     page
-      .getByRole('region', { name: 'Public articles' })
+      .getByRole('region', { name: 'Public Articles' })
       .getByRole('article')
       .filter({ hasText: title })
       .getByRole('img', { name: hero }),

@@ -79,6 +79,19 @@ describe('listArticlesOf', () => {
     const listed = await listArticlesOf(viewer, owner.id);
     expect(listed.map((a) => a.visibility).sort()).toEqual(allowed.sort());
   });
+
+  test('gives the newest update first', async () => {
+    const { owner, articles } = await makeOwner();
+    const [first, second, third] = articles.map(({ id }) => id);
+    await setUpdated(first, new Date(2026, 11, 30, 12));
+    await setUpdated(second, new Date(2026, 11, 29, 12));
+    await setUpdated(third, new Date(2026, 11, 31, 12));
+    expect((await listArticlesOf(owner, owner.id)).map((a) => a.id)).toEqual([
+      third,
+      first,
+      second,
+    ]);
+  });
 });
 
 test("listFriendsArticles gives friends' friends articles only, newest update first", async () => {

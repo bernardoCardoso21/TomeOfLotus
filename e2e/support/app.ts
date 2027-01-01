@@ -47,7 +47,7 @@ export async function signUp(page: Page, user: User = newUser()) {
   await page.getByLabel('Username').fill(user.username);
   await page.getByLabel('Password').fill(user.password);
   await page.getByRole('button', { name: 'Sign up' }).click();
-  await expect(page.getByRole('region', { name: 'My articles' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'My Articles' })).toBeVisible();
   return user;
 }
 
