@@ -129,8 +129,10 @@ describe('listPublicArticles', () => {
         visibility: 'public',
         format: 'Classic Constructed',
         hero: {
+          cardId: articles[0].heroCardId,
           name: 'Viserai, Rune Blood',
-          imageUrl: 'https://cards.test/hero.png',
+          hasBack: false,
+          side: 'front',
         },
         author: owner.id,
         updatedOn: '2026-12-30',

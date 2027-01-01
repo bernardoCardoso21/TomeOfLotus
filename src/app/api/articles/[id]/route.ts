@@ -1,4 +1,5 @@
 import {
+  isCardSide,
   isVisibility,
   updateArticle,
   type ArticleSettings,
@@ -9,10 +10,11 @@ const statusCodes = { saved: 200, 'not-found': 404, invalid: 400 };
 
 function parsePatch(body: unknown): Partial<ArticleSettings> | null {
   if (typeof body !== 'object' || body === null) return null;
-  const { title, visibility } = body as Record<string, unknown>;
+  const { title, visibility, heroSide } = body as Record<string, unknown>;
   if (title !== undefined && typeof title !== 'string') return null;
   if (visibility !== undefined && !isVisibility(visibility)) return null;
-  return { title, visibility };
+  if (heroSide !== undefined && !isCardSide(heroSide)) return null;
+  return { title, visibility, heroSide };
 }
 
 export async function PUT(

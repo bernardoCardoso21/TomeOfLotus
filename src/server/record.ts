@@ -85,8 +85,10 @@ function orderLists<L extends { id: string; isCreationList: boolean }>(
     const list = lists.find((l) => l.id === id && !l.isCreationList);
     return list ? [{ ...list, place }] : [];
   });
-  const creationList = lists.find((list) => list.isCreationList)!;
-  return [...added, { ...creationList, place: 'first list' }];
+  const creationList = lists.find((list) => list.isCreationList);
+  return creationList
+    ? [...added, { ...creationList, place: 'first list' }]
+    : added;
 }
 
 async function findLists(articleId: string, sections: SectionContent[]) {
@@ -149,8 +151,13 @@ export async function getCurrentTotals(
   return new Map(
     [...listsOf].map(([articleId, own]) => {
       const places = placesOf(sectionsOf.get(articleId) ?? []);
-      const [{ resultsFetchedAt, wins, losses }] = orderLists(own, places);
-      return [articleId, resultsFetchedAt && { wins, losses }];
+      const [current] = orderLists(own, places);
+      return [
+        articleId,
+        current?.resultsFetchedAt
+          ? { wins: current.wins, losses: current.losses }
+          : null,
+      ];
     }),
   );
 }

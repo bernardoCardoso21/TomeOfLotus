@@ -1,6 +1,7 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   befriend,
+  chooseHero,
   createArticle,
   deckUrl,
   recordTable,
@@ -8,13 +9,18 @@ import {
   userPage,
 } from './support/app';
 
-test('R-10 create an article from a Fabrary deck', async ({ page }) => {
+test('R-10 create an article for a hero', async ({ page }) => {
   await signUp(page);
+  await page.getByRole('link', { name: 'Create article' }).click();
+  await expect(page).toHaveURL('/articles/new');
+  await page.getByRole('link', { name: 'Cancel' }).click();
+  await expect(page).toHaveURL('/');
+
   const { title } = await createArticle(page, { deckId: 'TOL-VISERAI-A' });
 
   await expect(page).toHaveURL(/\/articles\/[^/]+$/);
   await expect(
-    page.getByRole('img', { name: 'Viserai, Rune Blood' }),
+    page.getByRole('img', { name: 'Viserai, the Forsaken' }),
   ).toBeVisible();
   await expect(page.getByText('Classic Constructed')).toBeVisible();
   await expect(recordTable(page)).toBeVisible();
@@ -30,29 +36,133 @@ test('R-10 create an article from a Fabrary deck', async ({ page }) => {
   ).toBeVisible();
 });
 
-test('R-11 reject a bad Fabrary URL', async ({ page }) => {
+test('R-11 reject a deck that does not fit', async ({ page }) => {
   await signUp(page);
-  for (const url of [
+  await page.goto('/articles/new');
+  await chooseHero(page);
+  const hero = page.getByText('Viserai, the Forsaken', { exact: true });
+  const title = 'Bad deck';
+  const url = page.getByLabel('Fabrary deck URL (optional)');
+  const alert = page.getByRole('main').getByRole('alert');
+  await page.getByLabel('Title').fill(title);
+  await page.getByLabel('Visibility').selectOption('Private');
+  for (const address of [
     deckUrl('TOL-DOES-NOT-EXIST'),
     'https://example.com/not-a-deck',
   ]) {
-    const title = `Bad ${url}`;
-    await page.goto('/');
-    await page.getByRole('button', { name: 'Create article' }).click();
-    await page.getByLabel('Fabrary deck URL').fill(url);
-    await page.getByLabel('Title').fill(title);
+    await url.fill(address);
     await page.getByRole('button', { name: 'Create' }).click();
-    await expect(page.getByRole('main').getByRole('alert')).toContainText(
-      'could not be read',
-    );
-
-    await page.goto('/');
-    await expect(
-      page
-        .getByRole('region', { name: 'My articles' })
-        .getByRole('link', { name: title }),
-    ).toHaveCount(0);
+    await expect(alert).toContainText('could not be read');
+    await expect(url).toHaveValue(address);
   }
+
+  await url.fill(deckUrl('TOL-KANO-SILVER'));
+  await page.getByRole('button', { name: 'Create' }).click();
+  await expect(alert).toHaveText(
+    'That deck is for Kano in Silver Age, not Viserai, the Forsaken in Classic Constructed.',
+  );
+  await expect(page.getByRole('button', { name: 'Change hero' })).toBeVisible();
+  await expect(hero).toBeVisible();
+  await expect(
+    page.getByRole('radio', { name: 'Classic Constructed' }),
+  ).toBeChecked();
+  await expect(page.getByLabel('Title')).toHaveValue(title);
+  await expect(page.getByLabel('Visibility')).toHaveValue('private');
+  await expect(url).toHaveValue(deckUrl('TOL-KANO-SILVER'));
+
+  // The message is about what was submitted, and goes when that changes.
+  await page.getByRole('radio', { name: 'Living Legend' }).check();
+  await expect(page.getByRole('button', { name: 'Change hero' })).toBeVisible();
+  await expect(alert).toHaveCount(0);
+  await page.getByRole('radio', { name: 'Classic Constructed' }).check();
+  await expect(alert).toBeVisible();
+  await page.getByRole('button', { name: 'Change hero' }).click();
+  await page
+    .getByRole('button', { name: 'Dorinthea Ironsong', exact: true })
+    .click();
+  await expect(page.getByLabel('Title')).toHaveValue(title);
+  await expect(alert).toHaveCount(0);
+
+  await page.goto('/');
+  await expect(
+    page
+      .getByRole('region', { name: 'My articles' })
+      .getByRole('link', { name: title }),
+  ).toHaveCount(0);
+});
+
+test('R-16 choose a hero from images', async ({ page }) => {
+  await signUp(page);
+  await page.goto('/articles/new');
+  const button = (name: string) =>
+    page.getByRole('button', { name, exact: true });
+  await expect(page.getByRole('radio', { checked: true })).toHaveCount(0);
+  await expect(page.getByLabel('Find a hero')).toHaveCount(0);
+  await expect(page.getByLabel('Title')).toBeHidden();
+
+  await page.getByRole('radio', { name: 'Classic Constructed' }).check();
+  const forsaken = button('Viserai, the Forsaken');
+  await expect(forsaken).toBeVisible();
+  await forsaken.scrollIntoViewIfNeeded();
+  await expect
+    .poll(() =>
+      forsaken
+        .locator('img')
+        .evaluate((img: HTMLImageElement) => img.naturalWidth),
+    )
+    .toBeGreaterThan(0);
+  for (const name of ['Viserai, Rune Blood', 'Viserai, Usurper', 'Kano']) {
+    await expect(button(name)).toHaveCount(0);
+  }
+
+  const search = page.getByLabel('Find a hero');
+  await search.fill('nobody at all');
+  await expect(page.getByText('No hero matches.')).toBeVisible();
+  await search.fill('forsak');
+  await expect(page.locator('.hero-grid').getByRole('button')).toHaveCount(1);
+  await search.press('Enter');
+  await expect(page).toHaveURL('/articles/new');
+
+  await forsaken.click();
+  await expect(search).toHaveCount(0);
+  await page.getByLabel('Title').fill('Kept title');
+  await page.getByRole('radio', { name: 'Silver Age' }).check();
+  await expect(page.getByLabel('Title')).toBeHidden();
+  await page.getByLabel('Find a hero').fill('');
+  await button('Kano').click();
+  await expect(page.getByLabel('Title')).toHaveValue('Kept title');
+
+  // Kano is legal in Commoner too, so the hero stays.
+  await page.getByRole('radio', { name: 'Commoner' }).check();
+  await expect(page.getByLabel('Title')).toHaveValue('Kept title');
+  await page.getByRole('button', { name: 'Change hero' }).click();
+  await expect(page.getByLabel('Find a hero')).toBeVisible();
+  await button('Kano').click();
+  await expect(page.getByLabel('Title')).toHaveValue('Kept title');
+
+  // Arrows pass through formats where the hero is not legal.
+  await page.getByRole('radio', { name: 'Classic Constructed' }).check();
+  await forsaken.click();
+  await page.getByRole('radio', { name: 'Classic Constructed' }).focus();
+  for (const format of ['Blitz', 'Commoner', 'Living Legend']) {
+    await page.keyboard.press('ArrowRight');
+    if (format === 'Blitz') {
+      await expect(page.getByLabel('Title')).toBeHidden();
+    }
+    await expect(page.getByRole('radio', { name: format })).toBeChecked();
+  }
+  await expect(page.locator('.chosen-hero')).toContainText(
+    'Viserai, the Forsaken',
+  );
+  await expect(page.getByLabel('Title')).toHaveValue('Kept title');
+});
+
+test('a visitor who is not signed in cannot open the new article page', async ({
+  page,
+}) => {
+  await page.goto('/articles/new');
+  await expect(page).toHaveURL('/');
+  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
 });
 
 test('R-12 my articles', async ({ page }) => {
@@ -106,7 +216,9 @@ test('R-14 public articles', async ({ browser, page }) => {
     visibility: 'Public',
   });
   const newer = await createArticle(page, {
-    deckId: 'TOL-KANO-BLITZ',
+    hero: 'Kano',
+    format: 'Silver Age',
+    deckId: 'TOL-KANO-SILVER',
     visibility: 'Public',
   });
   const hidden = await createArticle(page, { visibility: 'Private' });
@@ -123,10 +235,10 @@ test('R-14 public articles', async ({ browser, page }) => {
 
   const card = publicList.getByRole('article').filter({ hasText: older.title });
   await expect(
-    card.getByRole('img', { name: 'Viserai, Rune Blood' }),
+    card.getByRole('img', { name: 'Viserai, the Forsaken' }),
   ).toBeVisible();
   await expect(card).toContainText(author.username);
-  await expect(card).toContainText('Viserai, Rune Blood');
+  await expect(card).toContainText('Viserai, the Forsaken');
   await expect(card).toContainText('Classic Constructed');
   await expect(card).toContainText('4-3');
   await expect(card).toContainText(/Updated/);
@@ -160,4 +272,61 @@ test("R-15 friends' articles", async ({ browser }) => {
     friendsList.getByRole('link', { name: shared.title }),
   ).toBeVisible();
   await expect(friendsList.getByText(notShared.title)).toHaveCount(0);
+});
+
+async function expectPicture(page: Page, image: Locator, file: string) {
+  await image.scrollIntoViewIfNeeded();
+  await expect
+    .poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBeGreaterThan(0);
+  await expect
+    .poll(async () => {
+      const source = await image.getAttribute('src');
+      const response = await page.request.get(source!, { maxRedirects: 0 });
+      return response.headers().location;
+    })
+    .toBe(`http://localhost:4010/${file}`);
+}
+
+test('R-18 choose the side of a two-sided hero', async ({ browser, page }) => {
+  await signUp(page);
+  const { title, url } = await createArticle(page, { deckId: null });
+  const name = 'Viserai, the Forsaken';
+  const hero = page.getByRole('img', { name });
+  const side = page.getByLabel('Hero side');
+  await expect(side).toHaveValue('front');
+  await expectPicture(page, hero, 'card-image.png');
+
+  await side.selectOption('Back');
+  await expectPicture(page, hero, 'card-image-back.png');
+  await page.reload();
+  await expect(side).toHaveValue('back');
+  await expectPicture(page, hero, 'card-image-back.png');
+
+  const { page: reader } = await userPage(browser);
+  await reader.goto(url);
+  await expectPicture(
+    reader,
+    reader.getByRole('img', { name }),
+    'card-image-back.png',
+  );
+  await expect(reader.getByLabel('Hero side')).toHaveCount(0);
+  await reader.goto('/');
+  await expectPicture(
+    reader,
+    reader
+      .getByRole('region', { name: 'Public articles' })
+      .getByRole('article')
+      .filter({ hasText: title })
+      .getByRole('img', { name }),
+    'card-image-back.png',
+  );
+
+  await createArticle(page, {
+    hero: 'Kano',
+    format: 'Silver Age',
+    deckId: null,
+  });
+  await expect(page.getByLabel('Visibility')).toBeVisible();
+  await expect(side).toHaveCount(0);
 });

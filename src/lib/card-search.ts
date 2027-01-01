@@ -19,11 +19,11 @@ function rank(name: string, query: string): number {
   return 2;
 }
 
-export function rankCards(
-  cards: CardName[],
+export function rankCards<C extends CardName>(
+  cards: C[],
   query: string,
   limit = 10,
-): CardName[] {
+): C[] {
   const folded = fold(query);
   return cards
     .map((card) => ({ card, rank: rank(fold(card.name), folded) }))

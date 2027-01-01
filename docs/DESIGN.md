@@ -68,12 +68,13 @@ Everything runs locally: `docker compose up` starts Postgres and Mailpit; `npm r
 
 ### Articles and the main page (R-10 to R-15)
 
-- Create form: Fabrary URL, title, visibility. The server asks `DeckSource` for the deck; hero, format and hero image come from it. On failure nothing is saved and the form shows the error (R-11).
-- The creation deck is the article's first list (`is_creation_list`).
+- "Create article" on the main page leads to its own page, `/articles/new`, because up to 80 heroes do not fit in a form. It shows one thing after another: the five formats, none chosen; then the heroes legal in the format as picture buttons with a name search (R-16); then, once a hero is picked, the grid closes and shows that hero with "Change hero", followed by title, visibility and the optional Fabrary deck URL. Changing the format keeps the hero if they are legal in the new one, and nothing typed is lost by changing either, or by an error. A signed-out visitor goes to `/`.
+- The server checks again that the hero is legal in the format. A given deck is read through `DeckSource` and refused when it is for another hero or format, naming both, because the record would be about something else; decklist blocks keep accepting any deck. On failure nothing is saved and the page shows the error (R-11).
+- A deck given there is the article's first list (`is_creation_list`). Without one no list is stored, and the first decklist block is the current list (R-17, R-51).
 - Main page has three sections: My articles, Public articles (newest first by last update, filters for hero and format), Friends' articles (only those with visibility "friends"; friends' public articles are in the public list).
 - Public articles are all sent with the page and filtered in the browser; the filters offer the heroes and formats that occur. A card shows the total of the article's latest list, or "No results yet" when its results were never fetched.
 - Delete is a hard delete with a confirmation dialog; sections, lists, results and images go with it (R-13). An image that another article of the owner also shows moves to that article instead, to a public one when there is one.
-- The title and visibility are saved like sections (see Autosave) but two tabs do not conflict: the last save wins. `settings_updated_at` tells a draft kept across a reload whether something was saved after it, and then it is dropped. After such a save the browser refreshes the page's data, so lists show the new title.
+- The title, visibility and hero side are saved like sections (see Autosave) but two tabs do not conflict: the last save wins. `settings_updated_at` tells a draft kept across a reload whether something was saved after it, and then it is dropped. After such a save the browser refreshes the page's data, so lists show the new title and the picture shows the chosen side.
 - A profile shows its owner all their articles, with the visibility on those that are not public.
 
 ### Sections and the editor (R-40 to R-49)
@@ -93,6 +94,7 @@ Everything runs locally: `docker compose up` starts Postgres and Mailpit; `npm r
 
 - "Latest list" is the last decklist block in the section with the highest position that has one; if no section has one, the creation list (R-51). The section content is the only record of which lists an article has and in what order; the `decklist` rows do not repeat it.
 - A list whose block was removed keeps its row until the article is deleted, so undo and cut-and-paste bring it back. Only the owner's page receives such lists; readers never do.
+- An article can have no list: the record then says "No deck yet.", and its card on the main page "No results yet".
 - The page carries the record of every list, so switching needs no request. After a save that changed the lists, the browser refreshes the page's data. "Refresh results" refreshes the list being shown.
 - When lists share a name, the selector adds the section title ("first list" for the creation list).
 - The record table lists every hero legal in the article's format (from card data), with wins and losses for the selected list; heroes with no games show 0-0. Living Legend heroes are not legal, so they are listed only when the list has games against them (R-50); so is any other hero not legal in the format. Heroes with games come first, most games first, then the rest by name. A selector picks an older list (R-52).
@@ -115,8 +117,18 @@ DeckSource
 
 ### Card data
 
-- A script imports the-fab-cube `flesh-and-blood-cards` English JSON into a `cards` table: id, name, types, pitch, hero flag, legal formats, image URL. It is run at setup and can be re-run on new releases.
-- Hero images, card images in decklists and card-reference hovers use these image URLs.
+- A script imports the-fab-cube `flesh-and-blood-cards` English JSON into a `cards` table: id, name, types, pitch, hero flag, legal formats. It is run at setup and can be re-run on new data; it takes no images from that data and keeps the saved links.
+- The data is the `outbreak` branch pinned to commit `f30ed316a87721f16cdbf6c4dda539290d362f2d`, because release v8.2.0 lacks newer heroes such as "Viserai, the Forsaken". It changes only when the pin does, and it keeps every card id of v8.2.0, so articles keep working. Lists store card names, and five cards are renamed in the newer data; a list with an old name loses only that card's picture.
+- A two-sided hero whose front is saved without its back is asked for again after 7 days. The saved front is given meanwhile, also when that search fails, and is never replaced by nothing.
+- `has_back` is true for a hero that is the front of a double-faced card and never its back. Its article's owner can choose which side shows (R-18); a back is asked for through its front, because "Viserai, Usurper" is the back of two Viserais with different pictures.
+- The back of a hero's double-faced card, such as "Viserai, Usurper", is not a hero to pick: a hero with a double-faced back and no double-faced front is legal in no format. It is still listed in a record that has games against it.
+- Card and hero images come only from Card Vault (R-70). Pages get them through `/api/cards/<id>/image` and nowhere else:
+  1. Link saved: redirect to it.
+  2. No link, and Card Vault answered less than 7 days ago: 404.
+  3. Otherwise ask Card Vault. Save the links, or that there are none. If Card Vault fails or takes over 5 seconds, save nothing, answer 404 and search for no card for the next 30 seconds; saved links still work. A later view tries again.
+- The search is `GET <CARD_VAULT_URL>/carddb/api/v1/advanced-search/?q=<name>`, and only a result with the same name and pitch counts. A double-faced card gives two faces, and one search saves the links of both; `?side=back` asks for the back. Each face is a result of its own with the same faces and the same `card_id`, `<front>--<back>`, so a card named after the part behind `--` shows the second face. `CARD_VAULT_URL` defaults to `https://api.cardvault.fabtcg.com`.
+- At most 4 searches run at once, and two requests for the same card share one search, because a decklist asks for about 40 images together. A search still waiting its turn when another fails is not made: 40 hanging requests would hold the browser's connections and delay autosave.
+- Looking up on first view was chosen. Looking up every card at import makes thousands of requests for cards nobody may open; asking on every view is slow and breaks whenever Card Vault is down.
 
 ### Images
 
@@ -129,7 +141,7 @@ Chosen by the author from mockups on 2026-12-31, after the art of the set One Lo
 
 - Dark throughout: night blue pages over the set's blue water, gold (`--gold`) for section headings and the main button, pale text. The colours are the variables at the top of `src/app/globals.css`. One plain font for everything, Source Sans 3.
 - The article page has two sides. The hero side (picture, title, hero, format, visibility) stays in view; the record and the sections scroll beside it. A thin gold line divides them. In a narrow window the writing goes below the hero.
-- The hero side shows large art when `public/art/heroes/<character>.jpg` exists (also png or webp), named after the part of the hero's name before the comma, such as `dromai.jpg`. Every other hero shows its card over a blur of its own colours. A production build only serves art that was there when it was built.
+- The hero side shows large art when `public/art/heroes/<character>.jpg` exists (also png or webp), named after the part of the hero's name before the comma, such as `dromai.jpg`. Every other hero shows its card over a blur of its own colours. The large art is of the front, so an article showing the back shows the back's card. A production build only serves art that was there when it was built.
 - `public/art/`, with the water in `water.jpg`, belongs to Legend Story Studios and is git-ignored, because the repository is public. Without the files the pages are plain night blue. Their rules must be checked before going live.
 - In the record, each game is a diamond: blue for a win, orange for a loss. Above 20 games there are 20, in the same proportion.
 
@@ -146,8 +158,8 @@ friendship
 
 article
   id, owner_id -> user, title, visibility: public | private | friends,
-  hero_card_id, format, created_at, updated_at,
-  settings_updated_at (last change of title or visibility)
+  hero_card_id, format, hero_side: front | back, created_at, updated_at,
+  settings_updated_at (last change of title, visibility or hero side)
 
 section
   id, article_id -> article, position, title, created_on (date), content (jsonb), version, last_writer, updated_at
@@ -166,8 +178,9 @@ image
   id (also the storage key), article_id -> article, mime, bytes (size), created_at
 
 card
-  id, name, types (text[]), pitch, is_hero, legal_formats (text[]), living_legend_formats (text[]),
-  image_url (null when the card data has no image)
+  id, name, types (text[]), pitch, is_hero, has_back, legal_formats (text[]), living_legend_formats (text[]),
+  image_url, back_image_url (Card Vault links; null when not looked up or Card Vault has none),
+  image_checked_at (when Card Vault last answered for this card)
 ```
 
 Deleting an article cascades to its sections, decklists, results and images (files removed through `Storage`), except images moved to another article that shows them. Removing a decklist block or its section keeps the decklist row (see "Decklists and the record table").
@@ -176,18 +189,20 @@ Deleting an article cascades to its sections, decklists, results and images (fil
 
 - Unit (Vitest): access rules, latest-list choice, record table assembly, section ordering, autosave payload handling, card search.
 - e2e (Playwright), one test per requirement, named with its ID. They run against the app with Postgres, Mailpit and the fake `DeckSource`; the database is reset once per run, because tests run in parallel; each test makes its own users and titles.
+- The card image tests run after the others (a Playwright project of their own), because a failed card search pauses searching for the whole app.
 - Done for a slice: its e2e tests pass, the full suite, type check and build pass, and the author accepts it by hand.
 
 ## UI contract used by the e2e tests
 
 Fixed in Phase 3 so the tests can be written before the code. Changing any of these means changing the tests in the same change.
 
-- URLs: `/` (sign-in when signed out, main page when signed in), `/articles/<id>`, `/u/<username>`, `/settings`, `/forgot-password`, `/reset-password`. Unreadable articles return HTTP 404 with a "Not found" heading.
-- Main page regions: "My articles", "Public articles" (each entry an `article` element; "Hero" and "Format" filters), "Friends' articles". "Create article" opens a form with "Fabrary deck URL", "Title", "Visibility" and a "Create" button. Delete buttons are named "Delete <title>" and open a dialog with "Cancel" and "Delete".
-- Article page: the title is the level-1 heading; for the owner, "Article title" and "Visibility" fields, and a status element showing "Saved".
+- URLs: `/` (sign-in when signed out, main page when signed in), `/articles/new`, `/articles/<id>`, `/u/<username>`, `/settings`, `/forgot-password`, `/reset-password`. Unreadable articles return HTTP 404 with a "Not found" heading.
+- Main page regions: "My articles", "Public articles" (each entry an `article` element; "Hero" and "Format" filters), "Friends' articles". "Create article" is a link to `/articles/new`. Delete buttons are named "Delete <title>" and open a dialog with "Cancel" and "Delete".
+- New article page: a radio group "Format", a field "Find a hero", one button per hero named exactly as the hero, then "Change hero", "Title", "Visibility", "Fabrary deck URL (optional)", a "Create" button and a "Cancel" link.
+- Article page: the title is the level-1 heading; for the owner, "Article title" and "Visibility" fields, a "Hero side" field ("Front", "Back") when the hero has a back, and a status element showing "Saved".
 - Sections are regions named by their title, showing the date as `30 Dec 2026`. Owner controls: "Add section" with a "New section title" field, "Section title" field, "Delete section", and "Collapse" / "Expand" toggles for everyone.
 - Blocks are inserted with the BlockNote slash menu (`/image`, `/decklist`). A decklist block is a group named "Decklist <deck name>" with a "Fabrary deck URL" field and "Add decklist" button before it is filled. Card references open a suggestion list after `[[`.
-- Record table: a table named "Record", one row per legal hero with `W-L`; a "List" selector whose current option ends in "(current)"; text "Current list: <deck name>"; owner button "Refresh results".
+- Record table: a table named "Record", one row per legal hero with `W-L`; a "List" selector whose current option ends in "(current)"; text "Current list: <deck name>"; owner button "Refresh results"; without a list, the text "No deck yet.".
 - Friends: profile button "Add friend", then "Request sent"; "Accept request" when that user asked first; text "You are friends". Settings, linked from the header, has regions "Friend requests" ("Accept <username>", "Decline <username>") and "Friends" ("Remove <username>"). The visible labels are Accept, Decline and Remove. `/settings` sends a signed-out visitor to `/`.
 - Sign-in: "Sign in", "Sign up" link, "Forgot password" link, "Send reset link", "New password", "Reset password". Texts: "Check your email", "Your password has been changed.", "This link no longer works". Errors: "That username is taken", "Invalid email or password"; deck errors contain "could not be read".
 

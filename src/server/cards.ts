@@ -1,16 +1,46 @@
-import { and, asc, eq, isNotNull } from 'drizzle-orm';
+import { and, arrayContains, asc, eq, sql } from 'drizzle-orm';
 import { db } from '@/db/client';
-import { card } from '@/db/schema';
+import { card, type heroSide } from '@/db/schema';
 import { rankCards, type CardName } from '@/lib/card-search';
+import { findCardImage } from './card-vault';
+
+const askAgainAfter = 7 * 24 * 60 * 60 * 1000;
+const maxSearches = 4;
+const pauseAfterFailure = 30 * 1000;
 
 export async function findHero(name: string) {
   const [hero] = await db
     .select({ id: card.id, name: card.name })
     .from(card)
-    .where(
-      and(eq(card.name, name), eq(card.isHero, true), isNotNull(card.imageUrl)),
-    )
+    .where(and(eq(card.name, name), eq(card.isHero, true)))
     .limit(1);
+  return hero ?? null;
+}
+
+export type HeroChoice = { id: string; name: string; formats: string[] };
+
+/** The heroes that an article can be created for, in some format. */
+export async function listHeroes(): Promise<HeroChoice[]> {
+  return db
+    .select({ id: card.id, name: card.name, formats: card.legalFormats })
+    .from(card)
+    .where(
+      and(eq(card.isHero, true), sql`cardinality(${card.legalFormats}) > 0`),
+    )
+    .orderBy(asc(card.name));
+}
+
+export async function findLegalHero(id: string, format: string) {
+  const [hero] = await db
+    .select({ id: card.id, name: card.name })
+    .from(card)
+    .where(
+      and(
+        eq(card.id, id),
+        eq(card.isHero, true),
+        arrayContains(card.legalFormats, [format]),
+      ),
+    );
   return hero ?? null;
 }
 
@@ -22,10 +52,86 @@ export async function searchCards(query: string): Promise<CardName[]> {
   return rankCards(names, query);
 }
 
-export async function cardImageUrl(id: string): Promise<string | null> {
+let searching = 0;
+const waiting: (() => void)[] = [];
+
+async function withSearchSlot<T>(search: () => Promise<T>): Promise<T> {
+  if (searching < maxSearches) searching++;
+  else await new Promise<void>((resolve) => waiting.push(resolve));
+  try {
+    return await search();
+  } finally {
+    const next = waiting.shift();
+    if (next) next();
+    else searching--;
+  }
+}
+
+let pausedUntil = 0;
+
+/** A hanging Card Vault would keep the browser's connections, and autosave, waiting. */
+async function searchUnlessPaused(
+  name: string,
+  pitch: number | null,
+  find: typeof findCardImage,
+) {
+  if (Date.now() < pausedUntil) return { ok: false as const };
+  let failed = true;
+  try {
+    const answer = await find(name, pitch);
+    failed = !answer.ok;
+    return answer;
+  } finally {
+    if (failed) pausedUntil = Date.now() + pauseAfterFailure;
+  }
+}
+
+export type CardSide = (typeof heroSide.enumValues)[number];
+
+async function lookUpImages(id: string, find: typeof findCardImage) {
   const [found] = await db
-    .select({ imageUrl: card.imageUrl })
+    .select({
+      name: card.name,
+      pitch: card.pitch,
+      front: card.imageUrl,
+      back: card.backImageUrl,
+      hasBack: card.hasBack,
+      checkedAt: card.imageCheckedAt,
+    })
     .from(card)
     .where(eq(card.id, id));
-  return found?.imageUrl ?? null;
+  if (!found) return null;
+  const saved = { front: found.front, back: found.back };
+  if (found.front && (found.back || !found.hasBack)) return saved;
+  if (found.checkedAt && Date.now() - found.checkedAt.getTime() < askAgainAfter)
+    return saved;
+
+  // Asked inside the slot, so a search that waited sees a failure meanwhile.
+  const answer = await withSearchSlot(() =>
+    searchUnlessPaused(found.name, found.pitch, find),
+  );
+  if (!answer.ok) return saved;
+  // A link once saved stays, whatever a later search finds.
+  const front = answer.front ?? found.front;
+  const back = answer.back ?? found.back;
+  await db
+    .update(card)
+    .set({ imageUrl: front, backImageUrl: back, imageCheckedAt: new Date() })
+    .where(eq(card.id, id));
+  return { front, back };
+}
+
+const lookups = new Map<string, ReturnType<typeof lookUpImages>>();
+
+export async function cardImageUrl(
+  id: string,
+  side: CardSide = 'front',
+  find = findCardImage,
+): Promise<string | null> {
+  let lookup = lookups.get(id);
+  if (!lookup) {
+    lookup = lookUpImages(id, find).finally(() => lookups.delete(id));
+    lookups.set(id, lookup);
+  }
+  return (await lookup)?.[side] ?? null;
 }

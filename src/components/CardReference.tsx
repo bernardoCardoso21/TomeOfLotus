@@ -4,6 +4,7 @@ import { createReactInlineContentSpec } from '@blocknote/react';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { hoverPosition } from '@/lib/hover-position';
+import { CardImage } from './CardImage';
 
 const imageSize = { width: 250, height: 349 };
 
@@ -49,10 +50,9 @@ function CardReference({
       {position &&
         hasImage &&
         createPortal(
-          // eslint-disable-next-line @next/next/no-img-element -- card images come from several outside hosts
-          <img
+          <CardImage
             className="card-image"
-            src={`/api/cards/${encodeURIComponent(cardId)}/image`}
+            cardId={cardId}
             alt={name}
             {...imageSize}
             style={position}

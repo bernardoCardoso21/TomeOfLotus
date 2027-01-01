@@ -6,7 +6,7 @@ This is the single source of truth for what the product does. Changes go here fi
 
 ## What it is
 
-A multi-user web app where Flesh and Blood players keep journals ("articles") about a hero's deck. An article is created from a Fabrary deck, shows the deck's record against every hero legal in its format (results come from Fabrary), and holds dated, Notion-style sections with text, images, decklists and card references. Articles are public, private or shared with friends.
+A multi-user web app where Flesh and Blood players keep journals ("articles") about a hero's deck. An article is created for a hero in a format, shows its deck's record against every hero legal in its format (results come from Fabrary), and holds dated, Notion-style sections with text, images, decklists and card references. Articles are public, private or shared with friends.
 
 ## Users
 
@@ -89,17 +89,20 @@ R-05 Signed-out visitors
 ### Main page
 
 ```
-R-10 Create an article from a Fabrary deck
+R-10 Create an article for a hero
   Given I am signed in on the main page
-  When I click "Create article", paste a Fabrary deck URL, enter a title, choose a visibility, and submit
-  Then the article opens with the hero image, hero and format taken from the deck
-  And the deck is the article's first list, shown in the record table
+  When I click "Create article", choose a format and a hero, enter a title, choose a visibility,
+    optionally paste a Fabrary deck URL, and submit
+  Then the article opens with that hero's image, name and format
   And it appears under "My articles"
+  And if I gave a deck, it is the article's first list, shown in the record table
 
-R-11 Reject a bad Fabrary URL
+R-11 Reject a deck that does not fit
   Given I am creating an article
   When I paste a URL that is not a readable Fabrary deck and submit
   Then I see an error saying the deck could not be read, and no article is created
+  And a deck for another hero or format is refused with a message naming both, and no article is created
+  And what I had entered is still there
 
 R-12 My articles
   Given I am signed in and own articles
@@ -125,6 +128,27 @@ R-15 Friends' articles
   When I open the main page
   Then it is listed in the "Friends' articles" section
   And an article of a user who is not my friend never appears there
+
+R-16 Choose a hero from images
+  Given I am creating an article
+  When I choose a format
+  Then I see the heroes legal in that format, each with image and name, and no others
+  And typing part of a name leaves only the heroes that match
+  And I can change the format or the hero before I submit, without losing the title I typed
+
+R-17 An article without a deck
+  Given I created an article without a deck
+  When anyone allowed to see it opens it
+  Then the record says there is no deck yet
+  And when I add a decklist block, that list becomes the current list and its record shows
+
+R-18 Choose the side of a two-sided hero
+  Given I own an article whose hero has a front and a back
+  When I choose "Back" for the hero's side
+  Then the article shows the back of the hero's card, also after I reload
+  And readers, and the lists that show the article's hero, see the same side
+  And an article whose hero has one side offers no choice
+  And a new article starts with the front
 ```
 
 ### Article settings and visibility
@@ -279,6 +303,17 @@ R-53 Refresh results
   And if the results cannot be fetched, I see an error and the old results stay
 ```
 
+### Card images
+
+```
+R-70 Card images come from Card Vault
+  Given a card or hero is shown anywhere in the app
+  When the page opens
+  Then its image comes from Card Vault, in the same name and pitch
+  And a card that Card Vault does not have shows its name without an image
+  And if Card Vault cannot be reached, the page still opens and shows the names
+```
+
 ## Traceability
 
 | ID   | Requirement                             | E2E test                                                                  | Status    |
@@ -288,12 +323,15 @@ R-53 Refresh results
 | R-03 | Usernames are unique                    | `e2e/accounts.spec.ts` › `R-03 usernames are unique`                      | accepted  |
 | R-04 | Reset a forgotten password              | `e2e/accounts.spec.ts` › `R-04 reset a forgotten password`                | accepted  |
 | R-05 | Signed-out visitors                     | `e2e/accounts.spec.ts` › `R-05 signed-out visitors`                       | accepted  |
-| R-10 | Create an article from a Fabrary deck   | `e2e/main-page.spec.ts` › `R-10 create an article from a Fabrary deck`    | accepted  |
-| R-11 | Reject a bad Fabrary URL                | `e2e/main-page.spec.ts` › `R-11 reject a bad Fabrary URL`                 | accepted  |
+| R-10 | Create an article for a hero            | `e2e/main-page.spec.ts` › `R-10 create an article for a hero`             | accepted  |
+| R-11 | Reject a deck that does not fit         | `e2e/main-page.spec.ts` › `R-11 reject a deck that does not fit`          | accepted  |
 | R-12 | My articles                             | `e2e/main-page.spec.ts` › `R-12 my articles`                              | accepted  |
 | R-13 | Delete an article                       | `e2e/main-page.spec.ts` › `R-13 delete an article`                        | accepted  |
 | R-14 | Public articles                         | `e2e/main-page.spec.ts` › `R-14 public articles`                          | accepted  |
 | R-15 | Friends' articles                       | `e2e/main-page.spec.ts` › `R-15 friends' articles`                        | accepted  |
+| R-16 | Choose a hero from images               | `e2e/main-page.spec.ts` › `R-16 choose a hero from images`                | accepted  |
+| R-17 | An article without a deck               | `e2e/record.spec.ts` › `R-17 an article without a deck`                   | accepted  |
+| R-18 | Choose the side of a two-sided hero     | `e2e/main-page.spec.ts` › `R-18 choose the side of a two-sided hero`      | accepted  |
 | R-20 | Change an article's visibility or title | `e2e/visibility.spec.ts` › `R-20 change an article's visibility or title` | accepted  |
 | R-21 | Public article                          | `e2e/visibility.spec.ts` › `R-21 public article`                          | accepted  |
 | R-22 | Private article                         | `e2e/visibility.spec.ts` › `R-22 private article`                         | accepted  |
@@ -317,3 +355,4 @@ R-53 Refresh results
 | R-51 | Latest list                             | `e2e/record.spec.ts` › `R-51 latest list`                                 | accepted  |
 | R-52 | Toggle to an older list                 | `e2e/record.spec.ts` › `R-52 toggle to an older list`                     | accepted  |
 | R-53 | Refresh results                         | `e2e/record.spec.ts` › `R-53 refresh results`                             | accepted  |
+| R-70 | Card images come from Card Vault        | `e2e/card-images.spec.ts` › `R-70 card images come from Card Vault`       | accepted  |

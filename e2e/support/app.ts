@@ -70,16 +70,35 @@ export async function userPage(browser: Browser) {
   return { page, user };
 }
 
+export const defaultHero = 'Viserai, the Forsaken';
+
+export async function chooseHero(
+  page: Page,
+  hero = defaultHero,
+  format = 'Classic Constructed',
+) {
+  await page.getByRole('radio', { name: format }).check();
+  // Exact, because "Kano" is also the start of another name.
+  await page.getByRole('button', { name: hero, exact: true }).click();
+}
+
 export async function createArticle(
   page: Page,
-  opts: { deckId?: string; title?: string; visibility?: Visibility } = {},
+  opts: {
+    hero?: string;
+    format?: string;
+    /** Null leaves the deck out. */
+    deckId?: string | null;
+    title?: string;
+    visibility?: Visibility;
+  } = {},
 ) {
   const title = opts.title ?? `Article ${randomUUID().slice(0, 8)}`;
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Create article' }).click();
-  await page
-    .getByLabel('Fabrary deck URL')
-    .fill(deckUrl(opts.deckId ?? 'TOL-VISERAI-A'));
+  const deckId = opts.deckId === undefined ? 'TOL-VISERAI-A' : opts.deckId;
+  await page.goto('/articles/new');
+  await chooseHero(page, opts.hero, opts.format);
+  if (deckId)
+    await page.getByLabel('Fabrary deck URL (optional)').fill(deckUrl(deckId));
   await page.getByLabel('Title').fill(title);
   await page.getByLabel('Visibility').selectOption(opts.visibility ?? 'Public');
   await page.getByRole('button', { name: 'Create' }).click();
@@ -176,14 +195,20 @@ export function recordRow(page: Page, hero: string) {
 }
 
 export async function registerDeck(
-  deck: { deckId: string; name: string; hero: string; format: string },
+  deck: {
+    deckId: string;
+    name: string;
+    hero: string;
+    format: string;
+    cards?: { name: string; color?: string; quantity: number }[];
+  },
   results: { opponentHero: string; wins: number; losses: number }[],
 ) {
   const response = await fetch(`${FAKE_DECK_SOURCE}/decks/${deck.deckId}`, {
     method: 'PUT',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({
-      deck: { ...deck, cards: [{ name: 'Nebula Blade', quantity: 1 }] },
+      deck: { cards: [{ name: 'Nebula Blade', quantity: 1 }], ...deck },
       results,
     }),
   });

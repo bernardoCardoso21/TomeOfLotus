@@ -10,7 +10,7 @@ A requirement is done when its e2e test passes (`e2e/*.spec.ts`, test named with
 
 - `docker compose up -d`: Postgres (port 5433, databases `tol` and `tol_test`) and Mailpit (SMTP 1025, UI 8025). Needed for dev and e2e.
 - `npm run db:prepare`: migrate the database and import the card data if there is none. `npm run cards:import` imports again. After changing `src/db/schema.ts`, run `npm run db:generate` first.
-- `npm run dev`: the app on http://localhost:3000. It needs `npm run dev:deck-source` running and a `.env.local` with the variables listed in `playwright.config.ts`, pointing at database `tol` and `APP_URL=http://localhost:3000`.
+- `npm run dev`: the app on http://localhost:3000. It needs `npm run dev:deck-source` running and a `.env.local` with the variables listed in `playwright.config.ts`, pointing at database `tol` and `APP_URL=http://localhost:3000`. Leave `CARD_VAULT_URL` out of `.env.local` to use the real Card Vault.
 - `npm test`: Vitest, against the database `tol_unit`, which it creates.
 - `npm run test:e2e`: Playwright. It starts the fake deck source (port 4010) and a production build of the app on port 3100 against `tol_test`, with the env in `playwright.config.ts`.
 - `npm run typecheck`, `npm run lint`, `npm run build`, `npm run format`.

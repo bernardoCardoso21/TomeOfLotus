@@ -9,13 +9,18 @@ import { VisibilityOptions } from './VisibilityOptions';
 export default function ArticleSettings({
   article,
 }: {
-  article: Settings & { id: string; settingsUpdatedAt: Date };
+  article: Settings & {
+    id: string;
+    settingsUpdatedAt: Date;
+    hero: { hasBack: boolean };
+  };
 }) {
   const [store] = useState(() => browserStores.articleStoreFor(article));
   const [initial] = useState(() => store.settings(article));
   const [title, setTitle] = useState(initial.title);
   const [titleBefore, setTitleBefore] = useState(initial.title);
   const [visibility, setVisibility] = useState(initial.visibility);
+  const [heroSide, setHeroSide] = useState(initial.heroSide);
 
   useEffect(() => () => store.flush(), [store]);
 
@@ -38,6 +43,12 @@ export default function ArticleSettings({
     store.flush();
   }
 
+  function changeHeroSide(next: Settings['heroSide']) {
+    setHeroSide(next);
+    store.change({ heroSide: next });
+    store.flush();
+  }
+
   return (
     <>
       <h1 className="visually-hidden">{title.trim() ? title : titleBefore}</h1>
@@ -57,17 +68,33 @@ export default function ArticleSettings({
         onBlur={leaveTitle}
         onChange={(event) => changeTitle(event.target.value)}
       />
-      <label className="article-visibility">
-        Visibility
-        <select
-          value={visibility}
-          onChange={(event) =>
-            changeVisibility(event.target.value as Settings['visibility'])
-          }
-        >
-          <VisibilityOptions />
-        </select>
-      </label>
+      <div className="article-choices">
+        <label className="article-choice">
+          Visibility
+          <select
+            value={visibility}
+            onChange={(event) =>
+              changeVisibility(event.target.value as Settings['visibility'])
+            }
+          >
+            <VisibilityOptions />
+          </select>
+        </label>
+        {article.hero.hasBack && (
+          <label className="article-choice">
+            Hero side
+            <select
+              value={heroSide}
+              onChange={(event) =>
+                changeHeroSide(event.target.value as Settings['heroSide'])
+              }
+            >
+              <option value="front">Front</option>
+              <option value="back">Back</option>
+            </select>
+          </label>
+        )}
+      </div>
     </>
   );
 }

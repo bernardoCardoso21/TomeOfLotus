@@ -110,6 +110,13 @@ describe('getRecords', () => {
     expect(await getRecord(article)).toMatchObject({ isFetched: true });
   });
 
+  test('gives no record without a list to show', async () => {
+    const { article, hero } = await makeArticle({ visibility: 'public' });
+    expect(await getRecords(article, [])).toEqual([]);
+    await makeList(article.id, hero.id, { isCreationList: false });
+    expect(await getRecords(article, [])).toEqual([]);
+  });
+
   test('does not mix in the results of another article', async () => {
     const { rows } = await setup();
     const other = await makeArticle({ visibility: 'public', hero: 'Azalea' });
@@ -364,6 +371,21 @@ describe('getCurrentTotals', () => {
     const totals = await getCurrentTotals([mine.article.id, theirs.article.id]);
     expect(totals.get(mine.article.id)).toEqual({ wins: 1, losses: 0 });
     expect(totals.get(theirs.article.id)).toEqual({ wins: 5, losses: 0 });
+  });
+
+  test('is null or missing without a list to show', async () => {
+    const without = await makeArticle({ visibility: 'public' });
+    const unnamed = await makeArticle({ visibility: 'public', hero: 'Azalea' });
+    await makeList(unnamed.article.id, unnamed.hero.id, {
+      isCreationList: false,
+      resultsFetchedAt: new Date(),
+    });
+    const totals = await getCurrentTotals([
+      without.article.id,
+      unnamed.article.id,
+    ]);
+    expect(totals.get(without.article.id)).toBeUndefined();
+    expect(totals.get(unnamed.article.id)).toBeNull();
   });
 
   test('gives nothing for no articles', async () => {

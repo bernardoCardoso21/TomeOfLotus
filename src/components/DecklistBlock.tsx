@@ -4,6 +4,7 @@ import { createReactBlockSpec } from '@blocknote/react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { unreadableDeck } from '@/lib/unreadable-deck';
 import type { AddDecklistResult, DecklistView } from '@/server/decklists';
+import { CardImage } from './CardImage';
 import { useDecklists } from './Decklists';
 
 const notAdded = 'The decklist could not be added. Try again.';
@@ -24,21 +25,20 @@ function DeckCard({
   quantity,
   cardId,
 }: DecklistView['groups'][number]['cards'][number]) {
-  const [hasImage, setHasImage] = useState(cardId !== null);
+  const noImage = <span className="no-image" style={imageSize} />;
   return (
     <li>
-      {hasImage ? (
-        // eslint-disable-next-line @next/next/no-img-element -- card images come from several outside hosts
-        <img
-          src={`/api/cards/${encodeURIComponent(cardId!)}/image`}
+      {cardId === null ? (
+        noImage
+      ) : (
+        <CardImage
+          cardId={cardId}
           alt={name}
+          fallback={noImage}
           loading="lazy"
           draggable={false}
           {...imageSize}
-          onError={() => setHasImage(false)}
         />
-      ) : (
-        <span className="no-image" style={imageSize} />
       )}
       <span>
         {quantity} × {name}

@@ -88,10 +88,11 @@ function createArticleStore(
     /** What to show; the page can have been read before the last save landed. */
     settings(fromServer: ArticleFromServer): ArticleSettings {
       const isBehind = fromServer.settingsUpdatedAt.getTime() < knownAt;
-      const { title, visibility } = fromServer;
+      const { title, visibility, heroSide } = fromServer;
       return {
         title,
         visibility,
+        heroSide,
         ...(isBehind && saved),
         ...saver.unsaved(),
       };

@@ -4,6 +4,7 @@ import {
   addDecklistBlock,
   addSection,
   createArticle,
+  section,
   failResults,
   recordRow,
   recordTable,
@@ -82,7 +83,7 @@ test('R-53 refresh results', async ({ browser, page }) => {
     {
       deckId,
       name: 'Refresh test',
-      hero: 'Viserai, Rune Blood',
+      hero: 'Viserai, the Forsaken',
       format: 'Classic Constructed',
     },
     [{ opponentHero: 'Rhinar, Reckless Rampage', wins: 1, losses: 0 }],
@@ -123,7 +124,7 @@ test('R-53 a failed refresh keeps the old results', async ({
     {
       deckId,
       name: 'Failing test',
-      hero: 'Viserai, Rune Blood',
+      hero: 'Viserai, the Forsaken',
       format: 'Classic Constructed',
     },
     [{ opponentHero: rhinar, wins: 1, losses: 0 }],
@@ -158,7 +159,7 @@ test('R-50 results that were never fetched are not shown as a record', async ({
     {
       deckId,
       name: 'Unfetched test',
-      hero: 'Viserai, Rune Blood',
+      hero: 'Viserai, the Forsaken',
       format: 'Classic Constructed',
     },
     [],
@@ -172,4 +173,46 @@ test('R-50 results that were never fetched are not shown as a record', async ({
   await setResults(deckId, []);
   await page.getByRole('button', { name: 'Refresh results' }).click();
   await expect(note).toHaveCount(0);
+});
+
+test('R-17 an article without a deck', async ({ browser, page }) => {
+  await signUp(page);
+  const article = await createArticle(page, { deckId: null });
+  const noDeck = page.getByText('No deck yet.');
+  await expect(noDeck).toBeVisible();
+
+  const reader = await userPage(browser);
+  await reader.page.goto(article.url);
+  await expect(reader.page.getByText('No deck yet.')).toBeVisible();
+  await expect(reader.page.getByText('Add a decklist')).toHaveCount(0);
+  await reader.page.goto('/');
+  await expect(
+    reader.page
+      .getByRole('region', { name: 'Public articles' })
+      .getByRole('article')
+      .filter({ hasText: article.title }),
+  ).toContainText('No results yet');
+
+  await addDecklistBlock(await addSection(page, 'List'), 'TOL-VISERAI-B');
+  await expect(page.getByText('Current list: Viserai Aggro v2')).toBeVisible();
+  await expect(recordRow(page, 'Dorinthea Ironsong')).toContainText('5-0');
+
+  await section(page, 'List')
+    .getByRole('button', { name: 'Delete section' })
+    .click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Delete' })
+    .click();
+  await expect(noDeck).toBeVisible();
+  await page.reload();
+  await expect(noDeck).toBeVisible();
+
+  await page.goto('/');
+  await expect(
+    page
+      .getByRole('region', { name: 'Public articles' })
+      .getByRole('article')
+      .filter({ hasText: article.title }),
+  ).toContainText('No results yet');
 });

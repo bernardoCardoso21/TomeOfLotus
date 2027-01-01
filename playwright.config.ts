@@ -14,7 +14,21 @@ export default defineConfig({
     baseURL: `http://localhost:${appPort}`,
     trace: 'retain-on-failure',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    {
+      name: 'chromium',
+      testIgnore: 'card-images.spec.ts',
+      use: { ...devices['Desktop Chrome'] },
+    },
+    // A failed card search pauses searching for the whole app, so the tests
+    // that make one run after the others.
+    {
+      name: 'card-images',
+      testMatch: 'card-images.spec.ts',
+      dependencies: ['chromium'],
+      use: { ...devices['Desktop Chrome'] },
+    },
+  ],
   webServer: [
     {
       command: 'node e2e/fake-deck-source/server.mjs',
@@ -35,6 +49,7 @@ export default defineConfig({
         AUTH_RATE_LIMIT: 'off',
         DECK_SOURCE: 'fake',
         FAKE_DECK_SOURCE_URL: 'http://localhost:4010',
+        CARD_VAULT_URL: 'http://localhost:4010/card-vault',
         UPLOAD_DIR: 'test-results/uploads',
         SMTP_HOST: 'localhost',
         SMTP_PORT: '1025',

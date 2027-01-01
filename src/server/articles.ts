@@ -1,9 +1,10 @@
 import { and, desc, eq, ne, sql } from 'drizzle-orm';
 import { db } from '@/db/client';
-import { article, image, section, visibility } from '@/db/schema';
+import { article, heroSide, image, section, visibility } from '@/db/schema';
 import { maxTitleLength, parseTitle } from '@/lib/title';
 import { unreadableDeck } from '@/lib/unreadable-deck';
 import { getEditableArticle, type Viewer } from './access';
+import { findLegalHero, type CardSide } from './cards';
 import { insertList, readDeck } from './decklists';
 import type { DeckSource } from './deck-source';
 import { imageIdsIn, removeFiles } from './images';
@@ -12,12 +13,25 @@ import type { Storage } from './storage';
 
 export type Visibility = (typeof visibility.enumValues)[number];
 
-export type ArticleSettings = { title: string; visibility: Visibility };
-type NewArticle = ArticleSettings & { url: string };
+export type ArticleSettings = {
+  title: string;
+  visibility: Visibility;
+  heroSide: CardSide;
+};
+type NewArticle = Omit<ArticleSettings, 'heroSide'> & {
+  heroId: string;
+  format: string;
+  /** Blank for an article without a deck. */
+  url: string;
+};
 type CreateResult = { ok: true; id: string } | { ok: false; error: string };
 
 export function isVisibility(value: unknown): value is Visibility {
   return (visibility.enumValues as readonly unknown[]).includes(value);
+}
+
+export function isCardSide(value: unknown): value is CardSide {
+  return (heroSide.enumValues as readonly unknown[]).includes(value);
 }
 
 export async function createArticle(
@@ -34,11 +48,22 @@ export async function createArticle(
     };
   }
 
-  const read = await readDeck(input.url, source);
-  if (!read) {
+  const hero = await findLegalHero(input.heroId, input.format);
+  if (!hero) {
     return {
       ok: false,
-      error: unreadableDeck,
+      error: 'Choose a format and a hero who is legal in it.',
+    };
+  }
+
+  const hasDeck = input.url.trim() !== '';
+  const read = hasDeck ? await readDeck(input.url, source) : null;
+  if (hasDeck && !read) return { ok: false, error: unreadableDeck };
+  // The record would be about something else than the article.
+  if (read && (read.heroId !== hero.id || read.deck.format !== input.format)) {
+    return {
+      ok: false,
+      error: `That deck is for ${read.deck.hero} in ${read.deck.format}, not ${hero.name} in ${input.format}.`,
     };
   }
 
@@ -49,11 +74,11 @@ export async function createArticle(
         ownerId,
         title,
         visibility: input.visibility,
-        heroCardId: read.heroId,
-        format: read.deck.format,
+        heroCardId: hero.id,
+        format: input.format,
       })
       .returning({ id: article.id });
-    await insertList(tx, created.id, read, true);
+    if (read) await insertList(tx, created.id, read, true);
     return created.id;
   });
   return { ok: true, id };
@@ -74,13 +99,20 @@ export async function listMyArticles(ownerId: string) {
 export async function updateArticle(
   viewer: Viewer,
   id: string,
-  { title, visibility }: Partial<ArticleSettings>,
+  { title, visibility, heroSide }: Partial<ArticleSettings>,
 ): Promise<
   | { status: 'saved'; settingsUpdatedAt: Date }
   | { status: 'not-found' }
   | { status: 'invalid' }
 > {
-  if (!(await getEditableArticle(viewer, id))) return { status: 'not-found' };
+  const found = await getEditableArticle(viewer, id);
+  if (!found) return { status: 'not-found' };
+  if (
+    heroSide !== undefined &&
+    !(isCardSide(heroSide) && (heroSide === 'front' || found.hero.hasBack))
+  ) {
+    return { status: 'invalid' };
+  }
   const parsedTitle = title === undefined ? undefined : parseTitle(title);
   if (parsedTitle === null) return { status: 'invalid' };
   const now = new Date();
@@ -89,6 +121,7 @@ export async function updateArticle(
     .set({
       title: parsedTitle,
       visibility,
+      heroSide,
       updatedAt: now,
       settingsUpdatedAt: now,
     })

@@ -8,10 +8,10 @@ import { getStorage } from '@/server/storage';
 import { getViewer } from '@/server/viewer';
 
 export type CreateArticleState = {
-  url: string;
-  title: string;
-  visibility: string;
   error?: string;
+  /** What was submitted, which the error is about. */
+  format?: string;
+  hero?: string;
 };
 
 export async function createArticleAction(
@@ -21,20 +21,25 @@ export async function createArticleAction(
   const viewer = await getViewer();
   if (!viewer) redirect('/');
 
-  const url = String(form.get('url'));
-  const title = String(form.get('title'));
-  const visibility = String(form.get('visibility'));
-  const values = { url, title, visibility };
+  const text = (name: string) => String(form.get(name) ?? '');
+  const submitted = { format: text('format'), hero: text('hero') };
+  const visibility = text('visibility');
   if (!isVisibility(visibility)) {
-    return { ...values, error: 'Choose who can see the article' };
+    return { ...submitted, error: 'Choose who can see the article' };
   }
 
   const result = await createArticle(
     viewer.id,
-    { url, title, visibility },
+    {
+      heroId: submitted.hero,
+      format: submitted.format,
+      title: text('title'),
+      url: text('url'),
+      visibility,
+    },
     getDeckSource(),
   );
-  if (!result.ok) return { ...values, error: result.error };
+  if (!result.ok) return { ...submitted, error: result.error };
   redirect(`/articles/${result.id}`);
 }
 

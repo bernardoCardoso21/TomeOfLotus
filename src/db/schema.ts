@@ -34,7 +34,10 @@ export const card = pgTable(
     isHero: boolean('is_hero').notNull(),
     legalFormats: text('legal_formats').array().notNull(),
     livingLegendFormats: text('living_legend_formats').array().notNull(),
+    hasBack: boolean('has_back').notNull().default(false),
     imageUrl: text('image_url'),
+    backImageUrl: text('back_image_url'),
+    imageCheckedAt: timestamp('image_checked_at', { withTimezone: true }),
   },
   (table) => [index('card_name_idx').on(table.name)],
 );
@@ -44,6 +47,8 @@ export const visibility = pgEnum('visibility', [
   'private',
   'friends',
 ]);
+
+export const heroSide = pgEnum('hero_side', ['front', 'back']);
 
 export const friendshipStatus = pgEnum('friendship_status', [
   'pending',
@@ -93,13 +98,15 @@ export const article = pgTable(
       .notNull()
       .references(() => card.id),
     format: text('format').notNull(),
+    /** Which side of a two-sided hero the article shows. */
+    heroSide: heroSide('hero_side').notNull().default('front'),
     createdAt: timestamp('created_at', { withTimezone: true })
       .notNull()
       .defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true })
       .notNull()
       .defaultNow(),
-    /** When the title or visibility last changed; sections move only updated_at. */
+    /** When the title, visibility or hero side last changed; sections move only updated_at. */
     settingsUpdatedAt: timestamp('settings_updated_at', { withTimezone: true })
       .notNull()
       .defaultNow(),

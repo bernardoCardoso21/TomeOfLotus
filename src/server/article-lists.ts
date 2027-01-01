@@ -4,6 +4,7 @@ import { article, card, user } from '@/db/schema';
 import { localDate } from '@/lib/dates';
 import { readableBy, type Viewer } from './access';
 import type { Visibility } from './articles';
+import type { CardSide } from './cards';
 import { getCurrentTotals } from './record';
 
 export type ArticleSummary = {
@@ -11,7 +12,7 @@ export type ArticleSummary = {
   title: string;
   visibility: Visibility;
   format: string;
-  hero: { name: string; imageUrl: string | null };
+  hero: { cardId: string; name: string; hasBack: boolean; side: CardSide };
   author: string;
   updatedOn: string;
   /** Null when the results of the current list were never fetched. */
@@ -25,7 +26,12 @@ async function listArticles(where: SQL): Promise<ArticleSummary[]> {
       title: article.title,
       visibility: article.visibility,
       format: article.format,
-      hero: { name: card.name, imageUrl: card.imageUrl },
+      hero: {
+        cardId: card.id,
+        name: card.name,
+        hasBack: card.hasBack,
+        side: article.heroSide,
+      },
       author: user.username,
       updatedAt: article.updatedAt,
     })

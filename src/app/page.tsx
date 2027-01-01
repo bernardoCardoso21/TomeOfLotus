@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import { ArticleCard } from '@/components/ArticleCard';
 import { AuthForm } from '@/components/AuthForm';
-import { CreateArticle } from '@/components/CreateArticle';
 import { DeleteArticle } from '@/components/DeleteArticle';
 import { PublicArticles } from '@/components/PublicArticles';
 import { SiteHeader } from '@/components/SiteHeader';
@@ -41,11 +40,11 @@ export default async function Home() {
       <main className="page">
         <section aria-labelledby="my-articles">
           <h2 id="my-articles">My articles</h2>
-          <CreateArticle />
+          <Link href="/articles/new" className="button primary">
+            Create article
+          </Link>
           {articles.length === 0 ? (
-            <p className="muted">
-              No articles yet. Create one from a Fabrary deck.
-            </p>
+            <p className="muted">No articles yet.</p>
           ) : (
             <ul className="row-list">
               {articles.map((article) => (

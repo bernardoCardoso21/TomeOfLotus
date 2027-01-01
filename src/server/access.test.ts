@@ -47,13 +47,13 @@ describe('loading an article', () => {
   beforeEach(resetDb);
 
   test('a reader gets a public article with its hero, but not for editing', async () => {
-    const { article } = await makeArticle({ visibility: 'public' });
+    const { article, hero } = await makeArticle({ visibility: 'public' });
     const reader = await makeUser();
     expect(await getReadableArticle(reader, article.id)).toMatchObject({
       id: article.id,
       title: article.title,
       format: 'Classic Constructed',
-      hero: { name: 'Viserai, Rune Blood' },
+      hero: { cardId: hero.id, name: 'Viserai, Rune Blood' },
     });
     expect(await getEditableArticle(reader, article.id)).toBeNull();
   });

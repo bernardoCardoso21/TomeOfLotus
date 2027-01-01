@@ -371,6 +371,7 @@ describe('article settings', () => {
     id: 'a1',
     title: 'Old',
     visibility: 'private' as const,
+    heroSide: 'front' as const,
     settingsUpdatedAt: new Date(1000),
   };
 
@@ -434,6 +435,7 @@ describe('article settings', () => {
     expect(store.settings(page)).toEqual({
       title: 'Renamed',
       visibility: 'private',
+      heroSide: 'front',
     });
 
     const newer = {
@@ -446,6 +448,7 @@ describe('article settings', () => {
     expect(store.settings(newer)).toEqual({
       title: 'Other tab',
       visibility: 'public',
+      heroSide: 'front',
     });
   });
 

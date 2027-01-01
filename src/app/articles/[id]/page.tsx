@@ -37,7 +37,9 @@ export default async function ArticlePage({
       <main className="article-page">
         <HeroSide hero={article.hero} art={heroArt}>
           {isOwner ? (
-            <ArticleSettings article={article} />
+            <ArticleSettings
+              article={{ ...article, heroSide: article.hero.side }}
+            />
           ) : (
             <h1 className="article-title" data-size={titleSize(article.title)}>
               {article.title}
@@ -51,7 +53,7 @@ export default async function ArticlePage({
         </HeroSide>
         <div className="article-writing">
           <RecordTable
-            key={records[0].listId}
+            key={records[0]?.listId}
             records={records}
             canRefresh={isOwner}
           />

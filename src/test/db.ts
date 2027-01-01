@@ -38,7 +38,6 @@ export async function makeHero(
     isHero: true,
     legalFormats: ['Classic Constructed'],
     livingLegendFormats: [],
-    imageUrl: 'https://cards.test/hero.png',
     ...legality,
   };
   await db.insert(card).values(row);

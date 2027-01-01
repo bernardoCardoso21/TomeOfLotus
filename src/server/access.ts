@@ -3,6 +3,7 @@ import { db } from '@/db/client';
 import { article, card, friendship } from '@/db/schema';
 import { isUuid } from '@/lib/uuid';
 import type { Visibility } from './articles';
+import type { CardSide } from './cards';
 import { friendshipWith, getFriendState } from './friends';
 
 export type Viewer = { id: string } | null;
@@ -13,7 +14,7 @@ export type ArticleView = ArticleAccess & {
   id: string;
   title: string;
   format: string;
-  hero: { name: string; imageUrl: string | null };
+  hero: { cardId: string; name: string; hasBack: boolean; side: CardSide };
   settingsUpdatedAt: Date;
 };
 
@@ -57,7 +58,12 @@ async function findArticle(id: string): Promise<ArticleView | null> {
       visibility: article.visibility,
       title: article.title,
       format: article.format,
-      hero: { name: card.name, imageUrl: card.imageUrl },
+      hero: {
+        cardId: card.id,
+        name: card.name,
+        hasBack: card.hasBack,
+        side: article.heroSide,
+      },
       settingsUpdatedAt: article.settingsUpdatedAt,
     })
     .from(article)

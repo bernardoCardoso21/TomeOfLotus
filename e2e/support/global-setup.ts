@@ -18,6 +18,10 @@ async function resetDatabase() {
     "select quote_ident(tablename) as name from pg_tables where schemaname = 'public' and tablename <> 'card'",
   );
   await client.query(`truncate ${rows.map((row) => row.name).join(', ')}`);
+  // Cards stay between runs; links saved by the last run must not.
+  await client.query(
+    'update card set image_url = null, back_image_url = null, image_checked_at = null',
+  );
   await client.end();
 }
 

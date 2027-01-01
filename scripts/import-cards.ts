@@ -4,20 +4,22 @@ import path from 'node:path';
 import { sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { card } from '../src/db/schema';
+import { formatNames, type FormatName } from '../src/lib/formats';
 
-const release = 'v8.2.0';
+// The `outbreak` branch, for heroes that no release has yet. Pinned to a commit
+// so that the data changes only when we choose.
+const release = 'f30ed316a87721f16cdbf6c4dda539290d362f2d';
 const sourceUrl = `https://raw.githubusercontent.com/the-fab-cube/flesh-and-blood-cards/${release}/json/english/card.json`;
 const cacheFile = path.resolve('.cache', `cards-${release}.json`);
 
-const formats = [
-  ['cc', 'Classic Constructed'],
-  ['blitz', 'Blitz'],
-  ['commoner', 'Commoner'],
-  ['ll', 'Living Legend'],
-  ['silver_age', 'Silver Age'],
-] as const;
-
-type FormatKey = (typeof formats)[number][0];
+const formatKeys = {
+  'Classic Constructed': 'cc',
+  Blitz: 'blitz',
+  Commoner: 'commoner',
+  'Living Legend': 'll',
+  'Silver Age': 'silver_age',
+} as const satisfies Record<FormatName, string>;
+type FormatKey = (typeof formatKeys)[FormatName];
 type FormatFlag = 'legal' | 'banned' | 'suspended' | 'living_legend';
 
 export type RawCard = {
@@ -25,16 +27,41 @@ export type RawCard = {
   name: string;
   pitch: string;
   types: string[];
-  printings: { image_url: string | null }[];
+  printings?: {
+    double_sided_card_info?: { is_front: boolean; is_DFC: boolean }[] | null;
+  }[];
 } & Partial<Record<`${FormatKey}_${FormatFlag}`, boolean>>;
 
 export type CardRow = typeof card.$inferInsert;
 
+/**
+ * Which sides of a double-faced card this one is. A flip side, such as
+ * "Viserai, Usurper", is a back only.
+ */
+function doubleFacedSides(raw: RawCard) {
+  const sides = (raw.printings ?? [])
+    .flatMap((printing) => printing.double_sided_card_info ?? [])
+    .filter((side) => side.is_DFC);
+  return {
+    isFront: sides.some((side) => side.is_front),
+    isBack: sides.some((side) => !side.is_front),
+  };
+}
+
 export function toCardRow(raw: RawCard): CardRow {
-  const playable = formats.filter(
-    ([key]) =>
-      raw[`${key}_legal`] && !raw[`${key}_banned`] && !raw[`${key}_suspended`],
-  );
+  const isHero = raw.types.includes('Hero');
+  const { isFront, isBack } = doubleFacedSides(raw);
+  const playable =
+    isHero && isBack && !isFront
+      ? []
+      : formatNames.filter((name) => {
+          const key = formatKeys[name];
+          return (
+            raw[`${key}_legal`] &&
+            !raw[`${key}_banned`] &&
+            !raw[`${key}_suspended`]
+          );
+        });
   const isRetired = (key: FormatKey) => !!raw[`${key}_living_legend`];
 
   return {
@@ -42,14 +69,10 @@ export function toCardRow(raw: RawCard): CardRow {
     name: raw.name,
     types: raw.types,
     pitch: raw.pitch ? Number(raw.pitch) : null,
-    isHero: raw.types.includes('Hero'),
-    legalFormats: playable
-      .filter(([key]) => !isRetired(key))
-      .map(([, name]) => name),
-    livingLegendFormats: playable
-      .filter(([key]) => isRetired(key))
-      .map(([, name]) => name),
-    imageUrl: raw.printings.find((p) => p.image_url)?.image_url ?? null,
+    isHero,
+    hasBack: isHero && isFront && !isBack,
+    legalFormats: playable.filter((name) => !isRetired(formatKeys[name])),
+    livingLegendFormats: playable.filter((name) => isRetired(formatKeys[name])),
   };
 }
 
@@ -66,8 +89,7 @@ async function loadRawCards(): Promise<RawCard[]> {
   return JSON.parse(await readFile(cacheFile, 'utf8'));
 }
 
-export async function importCards(db: NodePgDatabase) {
-  const rows = (await loadRawCards()).map(toCardRow);
+export async function saveCards(db: NodePgDatabase, rows: CardRow[]) {
   const batchSize = 1000;
   await db.transaction(async (tx) => {
     for (let i = 0; i < rows.length; i += batchSize) {
@@ -81,12 +103,17 @@ export async function importCards(db: NodePgDatabase) {
             types: sql`excluded.types`,
             pitch: sql`excluded.pitch`,
             isHero: sql`excluded.is_hero`,
+            hasBack: sql`excluded.has_back`,
             legalFormats: sql`excluded.legal_formats`,
             livingLegendFormats: sql`excluded.living_legend_formats`,
-            imageUrl: sql`excluded.image_url`,
           },
         });
     }
   });
+}
+
+export async function importCards(db: NodePgDatabase) {
+  const rows = (await loadRawCards()).map(toCardRow);
+  await saveCards(db, rows);
   return rows.length;
 }

@@ -13,8 +13,23 @@ export function RecordTable({
   records: ListRecord[];
   canRefresh: boolean;
 }) {
-  const [current] = records;
-  const [pickedId, setPickedId] = useState(current.listId);
+  const current = records[0];
+  const [pickedId, setPickedId] = useState(current?.listId);
+  if (!current) {
+    return (
+      <div className="record">
+        <div className="record-head">
+          <h2 id="record">Record</h2>
+        </div>
+        <p className="muted">No deck yet.</p>
+        {canRefresh && (
+          <p className="muted">
+            Add a decklist to a section to see its record.
+          </p>
+        )}
+      </div>
+    );
+  }
   const shown = records.find((r) => r.listId === pickedId) ?? current;
 
   return (

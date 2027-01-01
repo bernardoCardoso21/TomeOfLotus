@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { db } from '@/db/client';
-import { article, decklist, image, result, section } from '@/db/schema';
+import { article, card, decklist, image, result, section } from '@/db/schema';
 import {
   makeArticle,
   makeFriends,
@@ -39,10 +39,11 @@ const failing: DeckSource = {
   getDeck: async () => ({ ok: false }),
   getResults: async () => ({ ok: false }),
 };
-const input = {
+const chosen = {
   url: 'https://fabrary.net/decks/A',
   title: 'My journal',
   visibility: 'private',
+  format: 'Classic Constructed',
 } as const;
 
 beforeEach(resetDb);
@@ -52,10 +53,15 @@ async function expectNothingSaved() {
   expect(await db.$count(decklist)).toBe(0);
 }
 
+async function setupHero(name?: string) {
+  const hero = await makeHero(name);
+  return { hero, input: { ...chosen, heroId: hero.id } };
+}
+
 describe('createArticle', () => {
-  test('saves the article with the hero and format of the deck', async () => {
+  test('saves the article with the chosen hero and format', async () => {
     const owner = await makeUser();
-    const hero = await makeHero();
+    const { hero, input } = await setupHero();
     const result = await createArticle(
       owner.id,
       { ...input, title: '  My journal ' },
@@ -75,7 +81,7 @@ describe('createArticle', () => {
 
   test('saves the deck as the first list', async () => {
     const owner = await makeUser();
-    await makeHero();
+    const { input } = await setupHero();
     await createArticle(owner.id, input, working);
 
     expect(await db.select().from(decklist)).toMatchObject([
@@ -91,7 +97,7 @@ describe('createArticle', () => {
 
   test('saves the results of the deck', async () => {
     const owner = await makeUser();
-    await makeHero();
+    const { input } = await setupHero();
     await createArticle(owner.id, input, working);
 
     const [saved] = await db.select().from(article);
@@ -103,7 +109,7 @@ describe('createArticle', () => {
 
   test('results that cannot be read do not stop the article', async () => {
     const owner = await makeUser();
-    await makeHero();
+    const { input } = await setupHero();
     const result = await createArticle(owner.id, input, {
       ...working,
       getResults: failing.getResults,
@@ -119,7 +125,7 @@ describe('createArticle', () => {
 
   test('a deck that cannot be read saves nothing', async () => {
     const owner = await makeUser();
-    await makeHero();
+    const { input } = await setupHero();
     const result = await createArticle(owner.id, input, failing);
     expect(result).toMatchObject({
       ok: false,
@@ -130,6 +136,7 @@ describe('createArticle', () => {
 
   test('a deck with an unknown hero saves nothing', async () => {
     const owner = await makeUser();
+    const { input } = await setupHero('Viserai, the Forsaken');
     const result = await createArticle(owner.id, input, working);
     expect(result).toMatchObject({
       ok: false,
@@ -140,7 +147,7 @@ describe('createArticle', () => {
 
   test('a blank title saves nothing', async () => {
     const owner = await makeUser();
-    await makeHero();
+    const { input } = await setupHero();
     const result = await createArticle(
       owner.id,
       { ...input, title: '   ' },
@@ -152,7 +159,7 @@ describe('createArticle', () => {
 
   test('a title that could not be saved again later saves nothing', async () => {
     const owner = await makeUser();
-    await makeHero();
+    const { input } = await setupHero();
     const result = await createArticle(
       owner.id,
       { ...input, title: 'x'.repeat(201) },
@@ -164,12 +171,97 @@ describe('createArticle', () => {
     });
     await expectNothingSaved();
   });
+
+  test('a blank deck address saves the article and no list', async () => {
+    const owner = await makeUser();
+    const { hero, input } = await setupHero();
+    const source = { getDeck: vi.fn(), getResults: vi.fn() };
+    const result = await createArticle(
+      owner.id,
+      { ...input, url: '  ' },
+      source,
+    );
+
+    expect(result).toMatchObject({ ok: true });
+    expect(await db.select().from(article)).toMatchObject([
+      { heroCardId: hero.id, format: 'Classic Constructed' },
+    ]);
+    expect(await db.$count(decklist)).toBe(0);
+    expect(source.getDeck).not.toHaveBeenCalled();
+    expect(source.getResults).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    [
+      'retired from the format',
+      {
+        legalFormats: ['Living Legend'],
+        livingLegendFormats: ['Classic Constructed'],
+      },
+      {},
+    ],
+    ['an unknown card', {}, { heroId: 'unknown' }],
+    ['in an unknown format', {}, { format: 'Draft' }],
+  ])('a hero who is %s saves nothing', async (_, legality, change) => {
+    const owner = await makeUser();
+    const hero = await makeHero('Viserai, Rune Blood', legality);
+    const result = await createArticle(
+      owner.id,
+      { ...chosen, heroId: hero.id, ...change },
+      working,
+    );
+    expect(result).toEqual({
+      ok: false,
+      error: 'Choose a format and a hero who is legal in it.',
+    });
+    await expectNothingSaved();
+  });
+
+  test('a card that is not a hero saves nothing', async () => {
+    const owner = await makeUser();
+    const { hero, input } = await setupHero();
+    await db.update(card).set({ isHero: false }).where(eq(card.id, hero.id));
+    expect(await createArticle(owner.id, input, working)).toEqual({
+      ok: false,
+      error: 'Choose a format and a hero who is legal in it.',
+    });
+    await expectNothingSaved();
+  });
+
+  test.each([
+    [
+      'another hero',
+      { hero: 'Kano', format: 'Silver Age' },
+      'That deck is for Kano in Silver Age, not Viserai, the Forsaken in Classic Constructed.',
+    ],
+    [
+      'another format',
+      { hero: 'Viserai, the Forsaken', format: 'Blitz' },
+      'That deck is for Viserai, the Forsaken in Blitz, not Viserai, the Forsaken in Classic Constructed.',
+    ],
+  ])('a deck for %s saves nothing', async (_, theirs, error) => {
+    const owner = await makeUser();
+    const { input } = await setupHero('Viserai, the Forsaken');
+    await makeHero('Kano', { legalFormats: ['Silver Age'] });
+    const source = {
+      ...working,
+      getDeck: async () => ({
+        ok: true as const,
+        deck: { ...deck, ...theirs },
+      }),
+    };
+    expect(await createArticle(owner.id, input, source)).toEqual({
+      ok: false,
+      error,
+    });
+    await expectNothingSaved();
+  });
 });
 
 test('listMyArticles lists every visibility, and only my own', async () => {
   const me = await makeUser();
   const other = await makeUser();
-  await makeHero();
+  const { input } = await setupHero();
   for (const visibility of ['public', 'private', 'friends'] as const) {
     await createArticle(
       me.id,
@@ -226,6 +318,50 @@ describe('updateArticle', () => {
       expect(await saved(before.id)).toEqual(before);
     },
   );
+
+  test('saves the side of a hero with a back', async () => {
+    const {
+      owner,
+      hero,
+      article: before,
+    } = await makeArticle({
+      visibility: 'public',
+    });
+    expect(before.heroSide).toBe('front');
+    await db.update(card).set({ hasBack: true }).where(eq(card.id, hero.id));
+
+    for (const heroSide of ['back', 'front'] as const) {
+      expect(await updateArticle(owner, before.id, { heroSide })).toMatchObject(
+        { status: 'saved' },
+      );
+      expect(await saved(before.id)).toMatchObject({
+        title: before.title,
+        heroSide,
+      });
+    }
+    expect(
+      await updateArticle(await makeUser(), before.id, { heroSide: 'back' }),
+    ).toEqual({ status: 'not-found' });
+    expect((await saved(before.id)).heroSide).toBe('front');
+  });
+
+  test.each([
+    ['another side', 'left', true],
+    ['the back of a hero without one', 'back', false],
+  ])('refuses %s', async (_, side, hasBack) => {
+    const {
+      owner,
+      hero,
+      article: before,
+    } = await makeArticle({
+      visibility: 'public',
+    });
+    await db.update(card).set({ hasBack }).where(eq(card.id, hero.id));
+    expect(
+      await updateArticle(owner, before.id, { heroSide: side as 'back' }),
+    ).toEqual({ status: 'invalid' });
+    expect(await saved(before.id)).toEqual(before);
+  });
 
   test('refuses anyone but the owner, without saying why', async () => {
     const { owner, article: before } = await makeArticle({

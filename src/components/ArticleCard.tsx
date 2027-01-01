@@ -2,15 +2,18 @@ import Link from 'next/link';
 import { formatDate } from '@/lib/dates';
 import { visibilityLabels } from '@/lib/visibility-labels';
 import type { ArticleSummary } from '@/server/article-lists';
+import { CardImage } from './CardImage';
 
 export function ArticleCard({ article }: { article: ArticleSummary }) {
   const { hero, record, visibility } = article;
   return (
     <article className="article-card">
-      {hero.imageUrl && (
-        // eslint-disable-next-line @next/next/no-img-element -- card images come from several outside hosts
-        <img src={hero.imageUrl} alt={hero.name} loading="lazy" />
-      )}
+      <CardImage
+        cardId={hero.cardId}
+        side={hero.side}
+        alt={hero.name}
+        loading="lazy"
+      />
       <div>
         <h3>
           <Link href={`/articles/${article.id}`}>{article.title}</Link>

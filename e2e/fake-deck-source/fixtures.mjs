@@ -15,7 +15,7 @@ export const fixtures = {
     deck: {
       deckId: 'TOL-VISERAI-A',
       name: 'Viserai Arcane Midrange',
-      hero: 'Viserai, Rune Blood',
+      hero: 'Viserai, the Forsaken',
       format: 'Classic Constructed',
       cards: viseraiCards,
     },
@@ -28,7 +28,7 @@ export const fixtures = {
     deck: {
       deckId: 'TOL-VISERAI-B',
       name: 'Viserai Aggro v2',
-      hero: 'Viserai, Rune Blood',
+      hero: 'Viserai, the Forsaken',
       format: 'Classic Constructed',
       cards: viseraiCards,
     },
@@ -37,12 +37,12 @@ export const fixtures = {
       { opponentHero: 'Kano, Dracai of Aether', wins: 0, losses: 2 },
     ],
   },
-  'TOL-KANO-BLITZ': {
+  'TOL-KANO-SILVER': {
     deck: {
-      deckId: 'TOL-KANO-BLITZ',
-      name: 'Kano Blitz Burn',
+      deckId: 'TOL-KANO-SILVER',
+      name: 'Kano Silver Age Burn',
       hero: 'Kano',
-      format: 'Blitz',
+      format: 'Silver Age',
       cards: [
         { name: 'Crucible of Aetherweave', quantity: 1 },
         { name: 'Metacarpus Node', quantity: 1 },
