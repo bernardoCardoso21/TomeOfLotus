@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: use superpowers:subagent-driven-development or superpowers:executing-plans to implement the current part task by task. Steps use checkbox (`- [ ]`) syntax.
 
-Date: 2027-01-01. Status: **all parts accepted.**
+Date: 2027-01-01. Status: **parts 1 to 4 accepted; part 5 waiting for the author's trial.**
 
 **Goal:** every hero's article page has its own art and colours, articles start from a hero picker, the dashboard shows articles as hero art, and card images come only from Card Vault.
 
@@ -24,12 +24,13 @@ Paste this: `Read docs/PLAN-heroes.md and continue from the first unticked step.
 
 ## Status
 
-| Part | What the author can do at the demo                                   | State    |
-| ---- | -------------------------------------------------------------------- | -------- |
-| 1    | See every card and hero image come from Card Vault                   | accepted |
-| 2    | Choose a format, then a hero from images; create without a deck      | accepted |
-| 3    | Open an article and see its hero's full art and colours              | accepted |
-| 4    | Switch between my, public and friends' articles, shown as art panels | accepted |
+| Part | What the author can do at the demo                                                           | State    |
+| ---- | -------------------------------------------------------------------------------------------- | -------- |
+| 1    | See every card and hero image come from Card Vault                                           | accepted |
+| 2    | Choose a format, then a hero from images; create without a deck                              | accepted |
+| 3    | Open an article and see its hero's full art and colours                                      | accepted |
+| 4    | Switch between my, public and friends' articles, shown as art panels                         | accepted |
+| 5    | Choose among three formats and the playable heroes with art; One Lotus header; plain buttons | to try   |
 
 ## Decisions
 
@@ -597,6 +598,19 @@ Before the app goes live: ask Legend Story Studios and the artists, or replace t
 
 - [x] **Step 1:** Review by a second agent on "Review focus"; fix what it finds.
 - [x] **Step 2: Stop.** Start the app. The author uses the three tabs and accepts. Then R-12, R-14, R-15, R-19 and part 4 become "accepted".
+
+---
+
+# Part 5: fewer choices, One Lotus header
+
+Asked for by the author on 2027-01-02 (`docs/notes.txt`); header and buttons chosen from pictures.
+
+- [x] Only Classic Constructed, Silver Age and Living Legend are offered (R-16).
+- [x] Seven heroes that are not playable are gone from the choice and the record table (R-16, R-50).
+- [x] The 20 heroes without full art cannot be chosen; `docs/MISSING-ART.md` lists them.
+- [x] The main buttons are plain.
+- [x] Every page has a slim header with the page links on the right, and the lists have a strip of the One Lotus water below it (R-72). This replaces the large One Lotus header.
+- [ ] The author tries it and accepts.
 
 ---
 

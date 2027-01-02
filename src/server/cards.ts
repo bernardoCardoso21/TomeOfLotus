@@ -1,7 +1,16 @@
-import { and, arrayContains, asc, eq, sql } from 'drizzle-orm';
+import {
+  and,
+  arrayContains,
+  arrayOverlaps,
+  asc,
+  eq,
+  notInArray,
+} from 'drizzle-orm';
 import { db } from '@/db/client';
 import { card, type heroSide } from '@/db/schema';
 import { rankCards, type CardName } from '@/lib/card-search';
+import { formatNames } from '@/lib/formats';
+import { missingArt, notPlayable } from '@/lib/left-out-heroes';
 import { findCardImage } from './card-vault';
 
 const askAgainAfter = 7 * 24 * 60 * 60 * 1000;
@@ -17,27 +26,35 @@ export async function findHero(name: string) {
   return hero ?? null;
 }
 
+const isOffered = and(
+  eq(card.isHero, true),
+  notInArray(card.name, [...notPlayable, ...missingArt]),
+);
+
 export type HeroChoice = { id: string; name: string; formats: string[] };
 
 /** The heroes that an article can be created for, in some format. */
 export async function listHeroes(): Promise<HeroChoice[]> {
-  return db
+  const heroes = await db
     .select({ id: card.id, name: card.name, formats: card.legalFormats })
     .from(card)
-    .where(
-      and(eq(card.isHero, true), sql`cardinality(${card.legalFormats}) > 0`),
-    )
+    .where(and(isOffered, arrayOverlaps(card.legalFormats, [...formatNames])))
     .orderBy(asc(card.name));
+  return heroes.map((hero) => ({
+    ...hero,
+    formats: formatNames.filter((name) => hero.formats.includes(name)),
+  }));
 }
 
 export async function findLegalHero(id: string, format: string) {
+  if (!formatNames.some((name) => name === format)) return null;
   const [hero] = await db
     .select({ id: card.id, name: card.name })
     .from(card)
     .where(
       and(
         eq(card.id, id),
-        eq(card.isHero, true),
+        isOffered,
         arrayContains(card.legalFormats, [format]),
       ),
     );

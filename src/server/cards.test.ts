@@ -47,11 +47,14 @@ test('lists a name printed in three pitches once, with its lowest pitch', async 
   ]);
 });
 
-test('lists the heroes legal somewhere, by name, with their formats', async () => {
+test('lists the heroes offered in some format, by name, with their formats', async () => {
   const viserai = await makeHero('Viserai, the Forsaken');
   const kano = await makeHero('Kano', {
     legalFormats: ['Commoner', 'Silver Age'],
   });
+  await makeHero('Azalea', { legalFormats: ['Blitz', 'Commoner'] });
+  for (const name of ['Kavdaen, Trader of Skins', 'Zuul'])
+    await makeHero(name, { legalFormats: ['Silver Age'] });
   await makeHero('Viserai, Usurper', { legalFormats: [] });
   await makeHero('Chane', {
     legalFormats: [],
@@ -64,7 +67,7 @@ test('lists the heroes legal somewhere, by name, with their formats', async () =
     .where(eq(card.name, 'Snatch'));
 
   expect(await listHeroes()).toEqual([
-    { id: kano.id, name: 'Kano', formats: ['Commoner', 'Silver Age'] },
+    { id: kano.id, name: 'Kano', formats: ['Silver Age'] },
     {
       id: viserai.id,
       name: 'Viserai, the Forsaken',
@@ -92,6 +95,17 @@ test('finds a hero only in a format they are legal in', async () => {
   expect(await findLegalHero(viserai.id, 'Draft')).toBeNull();
   expect(await findLegalHero(snatch, 'Living Legend')).toBeNull();
   expect(await findLegalHero('unknown', 'Living Legend')).toBeNull();
+});
+
+test('finds no hero in a format that is not offered, and none that is left out', async () => {
+  const everywhere = { legalFormats: ['Blitz', 'Silver Age'] };
+  const kano = await makeHero('Kano', everywhere);
+  const kavdaen = await makeHero('Kavdaen, Trader of Skins', everywhere);
+  const zuul = await makeHero('Zuul', everywhere);
+  expect(await findLegalHero(kano.id, 'Silver Age')).not.toBeNull();
+  expect(await findLegalHero(kano.id, 'Blitz')).toBeNull();
+  expect(await findLegalHero(kavdaen.id, 'Silver Age')).toBeNull();
+  expect(await findLegalHero(zuul.id, 'Silver Age')).toBeNull();
 });
 
 const url = 'https://vault.test/snatch.webp';

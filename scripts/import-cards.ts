@@ -4,7 +4,6 @@ import path from 'node:path';
 import { sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { card } from '../src/db/schema';
-import { formatNames, type FormatName } from '../src/lib/formats';
 
 // The `outbreak` branch, for heroes that no release has yet. Pinned to a commit
 // so that the data changes only when we choose.
@@ -18,7 +17,9 @@ const formatKeys = {
   Commoner: 'commoner',
   'Living Legend': 'll',
   'Silver Age': 'silver_age',
-} as const satisfies Record<FormatName, string>;
+} as const;
+type FormatName = keyof typeof formatKeys;
+const formatNames = Object.keys(formatKeys) as FormatName[];
 type FormatKey = (typeof formatKeys)[FormatName];
 type FormatFlag = 'legal' | 'banned' | 'suspended' | 'living_legend';
 

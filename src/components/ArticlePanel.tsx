@@ -5,6 +5,7 @@ import { visibilityLabels } from '@/lib/visibility-labels';
 import type { ArticlePanelData } from '@/server/article-panels';
 import { CardImage } from './CardImage';
 import { GamePips } from './GamePips';
+import { HeroCredit } from './HeroCredit';
 
 export function ArticlePanel({
   article,
@@ -51,6 +52,7 @@ export function ArticlePanel({
             fallback={<span className="no-image">{hero.name}</span>}
           />
         )}
+        {art && <HeroCredit artist={art.artist} />}
       </Link>
       <div className="panel-facts">
         <h2>
@@ -79,9 +81,6 @@ export function ArticlePanel({
           )}{' '}
           · Updated {formatDate(article.updatedOn)}
         </p>
-        {art?.artist && (
-          <p className="muted panel-credit">Illustration by {art.artist}</p>
-        )}
         {children}
       </div>
     </article>

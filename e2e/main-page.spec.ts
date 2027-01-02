@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { missingArt, notPlayable } from '../src/lib/left-out-heroes';
 import {
   befriend,
   chooseHero,
@@ -8,6 +9,8 @@ import {
   signUp,
   userPage,
 } from './support/app';
+
+const notOffered = new Set<string>([...notPlayable, ...missingArt]);
 
 test('R-10 create an article for a hero', async ({ page }) => {
   await signUp(page);
@@ -100,7 +103,16 @@ test('R-16 choose a hero from images', async ({ page }) => {
   await expect(page.getByLabel('Find a hero')).toHaveCount(0);
   await expect(page.getByLabel('Title')).toBeHidden();
 
-  await page.getByRole('radio', { name: 'Classic Constructed' }).check();
+  const formats = page.getByRole('group', { name: 'Format' });
+  await expect(formats.getByRole('radio')).toHaveCount(3);
+  for (const format of ['Silver Age', 'Living Legend', 'Classic Constructed']) {
+    await formats.getByRole('radio', { name: format }).check();
+    await expect(page.locator('.hero-grid button').first()).toBeVisible();
+    const offered = await page.locator('.hero-grid button').allInnerTexts();
+    expect(offered.length).toBeGreaterThan(20);
+    expect(offered.filter((name) => notOffered.has(name.trim()))).toEqual([]);
+  }
+
   const forsaken = button('Viserai, the Forsaken');
   await expect(forsaken).toBeVisible();
   await forsaken.scrollIntoViewIfNeeded();
@@ -132,9 +144,6 @@ test('R-16 choose a hero from images', async ({ page }) => {
   await button('Kano').click();
   await expect(page.getByLabel('Title')).toHaveValue('Kept title');
 
-  // Kano is legal in Commoner too, so the hero stays.
-  await page.getByRole('radio', { name: 'Commoner' }).check();
-  await expect(page.getByLabel('Title')).toHaveValue('Kept title');
   await page.getByRole('button', { name: 'Change hero' }).click();
   await expect(page.getByLabel('Find a hero')).toBeVisible();
   await button('Kano').click();
@@ -144,9 +153,9 @@ test('R-16 choose a hero from images', async ({ page }) => {
   await page.getByRole('radio', { name: 'Classic Constructed' }).check();
   await forsaken.click();
   await page.getByRole('radio', { name: 'Classic Constructed' }).focus();
-  for (const format of ['Blitz', 'Commoner', 'Living Legend']) {
+  for (const format of ['Silver Age', 'Living Legend']) {
     await page.keyboard.press('ArrowRight');
-    if (format === 'Blitz') {
+    if (format === 'Silver Age') {
       await expect(page.getByLabel('Title')).toBeHidden();
     }
     await expect(page.getByRole('radio', { name: format })).toBeChecked();
@@ -163,6 +172,61 @@ test('a visitor who is not signed in cannot open the new article page', async ({
   await page.goto('/articles/new');
   await expect(page).toHaveURL('/');
   await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
+});
+
+test('R-72 one header on every page, with art on the lists', async ({
+  page,
+}) => {
+  await signUp(page);
+  const { title } = await createArticle(page);
+  await page.goto('/');
+  const article = await page
+    .getByRole('link', { name: title })
+    .getAttribute('href');
+  const header = page.getByRole('banner');
+  const strip = page.locator('.art-strip');
+  const create = page.getByRole('link', { name: 'Create article' });
+  const lists = ['/', '/public', '/friends'];
+  for (const url of [...lists, '/articles/new', '/settings', article!]) {
+    await page.goto(url);
+    for (const width of [1400, 1000, 375]) {
+      await page.setViewportSize({ width, height: 900 });
+      const bar = (await header.boundingBox())!;
+      expect(bar.width).toBe(width);
+      if (width > 960) expect(bar.height).toBeLessThan(70);
+      for (const part of [
+        header.getByRole('link', { name: 'Tome of Lotus' }),
+        header.getByRole('button', { name: 'Sign out' }),
+        ...['My Articles', 'Public Articles', 'Friend Articles'].map((name) =>
+          header.getByRole('link', { name }),
+        ),
+      ]) {
+        const box = (await part.boundingBox())!;
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(width);
+        expect(box.y + box.height).toBeLessThanOrEqual(bar.y + bar.height);
+      }
+
+      await expect(create).toHaveCount(url === '/' ? 1 : 0);
+      if (lists.includes(url)) {
+        const art = (await strip.boundingBox())!;
+        expect(art.width).toBe(width);
+        expect(art.y).toBeCloseTo(bar.y + bar.height, 0);
+        expect(
+          await strip.evaluate(
+            (element) => getComputedStyle(element).backgroundImage,
+          ),
+        ).toContain('/art/strip.jpg');
+      } else {
+        await expect(strip).toHaveCount(0);
+      }
+      if (url === article) {
+        const hero = (await page.locator('.hero-side').boundingBox())!;
+        expect(hero.y).toBeGreaterThanOrEqual(bar.y + bar.height - 0.5);
+        if (width > 960) expect(hero.y + hero.height).toBeCloseTo(900, 0);
+      }
+    }
+  }
 });
 
 test('R-19 switch between the lists', async ({ browser }) => {

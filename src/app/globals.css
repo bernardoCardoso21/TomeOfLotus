@@ -11,6 +11,7 @@
   --lost: #f0692e;
   --danger: #ff9d8a;
   --divider: #c98d45;
+  --header: 57px;
   color-scheme: dark;
 }
 
@@ -81,29 +82,17 @@ button:hover {
 }
 
 .primary {
-  padding: 9px 30px;
+  padding: 7px 16px;
   border: 0;
-  border-radius: 0;
+  border-radius: 6px;
   background: var(--gold);
   color: var(--night);
   font-weight: 650;
-  clip-path: polygon(
-    14px 0,
-    calc(100% - 14px) 0,
-    100% 50%,
-    calc(100% - 14px) 100%,
-    14px 100%,
-    0 50%
-  );
 }
 
-/* The clipped shape would cut off an outline. */
-.primary:focus-visible {
-  outline: 0;
-  box-shadow: inset 0 0 0 3px var(--night);
-}
-
+button.primary:hover,
 .primary:hover {
+  background: var(--gold);
   filter: brightness(1.1);
 }
 
@@ -151,20 +140,61 @@ button:disabled {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 24px;
+  gap: 4px 24px;
+  min-height: var(--header);
+  padding: 0 24px;
   border-bottom: 1px solid var(--line);
+  background: var(--night);
 }
 
 .wordmark {
-  color: var(--ink);
+  flex: none;
+  color: #fff;
+  font-size: 1.35rem;
   font-weight: 650;
   text-decoration: none;
 }
 
+.header-links,
+.list-links,
 .account {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 4px 24px;
+  min-width: 0;
+}
+
+.list-links a,
+.account a,
+.account button {
+  flex: none;
+  padding: 2px 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.list-links a:hover,
+.account a:hover,
+.account button:hover {
+  color: #fff;
+}
+
+.list-links a[aria-current] {
+  border-color: var(--gold);
+  color: #fff;
+  font-weight: 650;
+}
+
+.account .account-name {
+  flex: 0 1 auto;
+  overflow: hidden;
+  color: var(--gold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .muted {
@@ -384,39 +414,20 @@ button:disabled {
   background: var(--night);
 }
 
-.tabs {
+/* Like the other art, the picture is not in the repository. */
+.art-strip {
+  height: clamp(150px, 12.6vw, 400px);
+  background: var(--night) url('/art/strip.jpg') 50% 50% / cover;
+}
+
+.list-action {
   display: flex;
-  gap: 8px 36px;
-  padding: 0 24px;
-  border-bottom: 1px solid var(--line);
-}
-
-.tabs a {
-  padding: 14px 2px 11px;
-  border-bottom: 3px solid transparent;
-  color: var(--muted);
-  font-size: 1.15rem;
-  text-decoration: none;
-}
-
-.tabs a:hover {
-  color: var(--ink);
-}
-
-.tabs a[aria-current] {
-  border-color: var(--gold);
-  color: var(--gold);
-  font-weight: 650;
+  justify-content: end;
+  margin-bottom: 24px;
 }
 
 .article-lists {
   max-width: 1260px;
-}
-
-.list-actions {
-  display: flex;
-  justify-content: flex-end;
-  margin-bottom: 20px;
 }
 
 .panels {
@@ -435,24 +446,44 @@ button:disabled {
   background: var(--ground);
 }
 
+/* One shape for every hero, so that the panels line up. */
 .panel-picture {
+  position: relative;
   flex: 0 0 45%;
+  aspect-ratio: 522 / 739;
+  overflow: hidden;
 }
 
 .panel-picture img {
-  display: block;
+  position: absolute;
   width: 100%;
-  height: auto;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 30%;
 }
 
 .panel-picture .no-image {
   display: grid;
   place-items: center;
-  aspect-ratio: 546 / 763;
+  height: 100%;
   padding: 16px;
   background: var(--panel);
   color: var(--muted);
   text-align: center;
+}
+
+.panel-picture .hero-credit {
+  right: 8px;
+  bottom: 6px;
+  left: 8px;
+  gap: 6px;
+  font-size: 0.6875rem;
+}
+
+.panel-picture .fab-logo {
+  flex: none;
+  width: 46px;
+  height: 24px;
 }
 
 .panel-facts {
@@ -502,24 +533,11 @@ button:disabled {
   line-height: 1;
 }
 
-.panel-facts .panel-credit {
-  font-size: 0.8125rem;
-}
-
 .panel-facts button.quiet {
   margin: 4px 0 -4px -8px;
 }
 
 @media (max-width: 560px) {
-  .tabs {
-    justify-content: space-between;
-    gap: 12px;
-  }
-
-  .tabs a {
-    font-size: 1rem;
-  }
-
   .panel-facts {
     padding: 14px;
   }
@@ -529,13 +547,10 @@ button:disabled {
   }
 }
 
-/* Beside the picture, so that nothing covers it. */
 .site-header:has(+ .article-page) {
-  position: absolute;
-  inset: 0 0 auto auto;
+  position: sticky;
+  top: 0;
   z-index: 2;
-  gap: 24px;
-  border: 0;
 }
 
 /* The page sets --ground, --accent and --link to the hero's colours. */
@@ -580,18 +595,19 @@ button:disabled {
 
 .article-writing {
   max-width: 900px;
-  padding: 88px 64px 160px 72px;
+  padding: 48px 64px 160px 72px;
 }
 
 /* As wide as the picture is at full height, or as the card needs. */
 .hero-side {
-  --width: min(50vw, 100vh * var(--ratio, 0.66));
+  --height: calc(100vh - var(--header));
+  --width: min(50vw, var(--height) * var(--ratio, 0.66));
   position: sticky;
-  top: 0;
+  top: var(--header);
   z-index: 1;
   display: grid;
   align-items: center;
-  height: 100vh;
+  height: var(--height);
   border-right: 2px solid var(--divider);
   background: var(--night);
 }
@@ -599,7 +615,9 @@ button:disabled {
 .hero-art {
   display: block;
   width: var(--width);
-  height: auto;
+  height: var(--height);
+  object-fit: cover;
+  object-position: 50% 30%;
 }
 
 .hero-full {
@@ -655,7 +673,7 @@ button:disabled {
   display: block;
   box-sizing: border-box;
   width: var(--width);
-  height: 100vh;
+  height: var(--height);
   padding: 40px;
   object-fit: contain;
   filter: drop-shadow(0 18px 30px rgb(13 9 24 / 70%));
@@ -1038,6 +1056,22 @@ button:disabled {
 
 /* A window too narrow for both: the writing goes below the hero. */
 @media (max-width: 960px) {
+  .site-header,
+  .header-links {
+    flex-wrap: wrap;
+  }
+
+  .site-header {
+    padding-block: 10px;
+  }
+
+  .list-links,
+  .account {
+    flex-wrap: wrap;
+    max-width: 100%;
+    gap: 4px 16px;
+  }
+
   .site-header:has(+ .article-page) {
     position: relative;
   }
@@ -1052,6 +1086,10 @@ button:disabled {
     justify-items: center;
     height: auto;
     border-right: 0;
+  }
+
+  .hero-art {
+    height: auto;
   }
 
   .article-writing {

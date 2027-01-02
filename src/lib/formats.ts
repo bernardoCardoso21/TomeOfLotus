@@ -1,9 +1,6 @@
+/** The formats an article can be created for. The card data has more. */
 export const formatNames = [
   'Classic Constructed',
-  'Blitz',
-  'Commoner',
-  'Living Legend',
   'Silver Age',
+  'Living Legend',
 ] as const;
-
-export type FormatName = (typeof formatNames)[number];

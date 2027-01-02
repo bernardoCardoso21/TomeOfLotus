@@ -26,12 +26,15 @@ export default async function Home() {
   }
   const articles = await toPanels(await listArticlesOf(viewer, viewer.id));
   return (
-    <ArticleListPage viewer={viewer} open="My Articles">
-      <div className="list-actions">
+    <ArticleListPage
+      viewer={viewer}
+      open="My Articles"
+      action={
         <Link href="/articles/new" className="button primary">
           Create article
         </Link>
-      </div>
+      }
+    >
       {articles.length === 0 && <p className="muted">No articles yet.</p>}
       <div className="panels">
         {articles.map((article) => (

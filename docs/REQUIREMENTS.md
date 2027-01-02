@@ -135,6 +135,8 @@ R-16 Choose a hero from images
   Given I am creating an article
   When I choose a format
   Then I see the heroes legal in that format, each with image and name, and no others
+  And the formats are Classic Constructed, Silver Age and Living Legend, for now
+  And heroes that are not playable, or whose full art is missing (docs/MISSING-ART.md), are not offered
   And typing part of a name leaves only the heroes that match
   And I can change the format or the hero before I submit, without losing the title I typed
 
@@ -154,8 +156,8 @@ R-18 Choose the side of a two-sided hero
 
 R-19 Switch between the lists
   Given I am signed in
-  When I click "My Articles", "Public Articles" or "Friend Articles" below the header
-  Then a page opens with only that list, and its tab is marked
+  When I click "My Articles", "Public Articles" or "Friend Articles" in the header
+  Then a page opens with only that list, and its link is marked
   And reloading it, or going back, shows the same list again
   And a visitor who is not signed in gets the sign-in page instead
 ```
@@ -290,6 +292,7 @@ R-50 Record against every legal hero
   Then the record table shows that list's wins and losses against every hero legal in the article's format
   And legal heroes never played against show 0-0
   And a retired (Living Legend) hero, or any other hero not legal in the format, is listed only if that list has games against it
+  And so is a hero that is not playable; a hero whose full art is missing is listed as any other
   And if the list's results were never fetched, the page says so
 
 R-51 Latest list
@@ -330,54 +333,66 @@ R-71 An article looks like its hero
   Given an article for a hero
   When anyone allowed to see it opens it
   Then the page uses that hero's own colours and background
-  And if there is full art named after the hero's card, the whole picture shows, without fading and with nothing over it but the credit; if not, the hero's card shows
+  And if there is full art named after the hero's card, that picture shows, without fading and with nothing over it but the credit; if not, the hero's card shows
+  And the picture fills its box, on the article and in the lists; only one of other proportions than the box loses a little at its edges
+  And no picture has the hero's name or class printed on it
   And art of another version of the hero is not used
-  And if the artist of the full art is known, "Illustration by" and their name show at the bottom of the picture, beside a small Flesh and Blood logo
+  And if the artist of the full art is known, "Illustration by" and their name show at the bottom of the picture, beside a small Flesh and Blood logo, on the article and in the lists
   And if the back is chosen, the picture and colours are those of the back
   And all text stays readable
+
+R-72 One header on every page, with art below it on the lists
+  Given I am signed in
+  When I open any page
+  Then a slim header shows the app's name on the left, and on the right the links "My Articles", "Public Articles" and "Friend Articles" and my account
+  And on those three pages a strip of the art of the set One Lotus, without its logo, lies between the header and the list
+  And "Create article" is above the list on "My Articles"
+  And on an article the header does not cover the hero's picture
+  And in a narrow window nothing in the header is cut off
 ```
 
 ## Traceability
 
-| ID   | Requirement                             | E2E test                                                                  | Status    |
-| ---- | --------------------------------------- | ------------------------------------------------------------------------- | --------- |
-| R-01 | Sign up with email and password         | `e2e/accounts.spec.ts` › `R-01 sign up with email and password`           | accepted  |
-| R-02 | Sign in with Google                     | none                                                                      | postponed |
-| R-03 | Usernames are unique                    | `e2e/accounts.spec.ts` › `R-03 usernames are unique`                      | accepted  |
-| R-04 | Reset a forgotten password              | `e2e/accounts.spec.ts` › `R-04 reset a forgotten password`                | accepted  |
-| R-05 | Signed-out visitors                     | `e2e/accounts.spec.ts` › `R-05 signed-out visitors`                       | accepted  |
-| R-10 | Create an article for a hero            | `e2e/main-page.spec.ts` › `R-10 create an article for a hero`             | accepted  |
-| R-11 | Reject a deck that does not fit         | `e2e/main-page.spec.ts` › `R-11 reject a deck that does not fit`          | accepted  |
-| R-12 | My articles                             | `e2e/main-page.spec.ts` › `R-12 my articles`                              | accepted  |
-| R-13 | Delete an article                       | `e2e/main-page.spec.ts` › `R-13 delete an article`                        | accepted  |
-| R-14 | Public articles                         | `e2e/main-page.spec.ts` › `R-14 public articles`                          | accepted  |
-| R-15 | Friends' articles                       | `e2e/main-page.spec.ts` › `R-15 friends' articles`                        | accepted  |
-| R-16 | Choose a hero from images               | `e2e/main-page.spec.ts` › `R-16 choose a hero from images`                | accepted  |
-| R-17 | An article without a deck               | `e2e/record.spec.ts` › `R-17 an article without a deck`                   | accepted  |
-| R-18 | Choose the side of a two-sided hero     | `e2e/main-page.spec.ts` › `R-18 choose the side of a two-sided hero`      | accepted  |
-| R-19 | Switch between the lists                | `e2e/main-page.spec.ts` › `R-19 switch between the lists`                 | accepted  |
-| R-20 | Change an article's visibility or title | `e2e/visibility.spec.ts` › `R-20 change an article's visibility or title` | accepted  |
-| R-21 | Public article                          | `e2e/visibility.spec.ts` › `R-21 public article`                          | accepted  |
-| R-22 | Private article                         | `e2e/visibility.spec.ts` › `R-22 private article`                         | accepted  |
-| R-23 | Friends article                         | `e2e/visibility.spec.ts` › `R-23 friends article`                         | accepted  |
-| R-24 | Readers cannot edit                     | `e2e/visibility.spec.ts` › `R-24 readers cannot edit`                     | accepted  |
-| R-30 | Profile page                            | `e2e/friends.spec.ts` › `R-30 profile page`                               | accepted  |
-| R-31 | Send a friend request                   | `e2e/friends.spec.ts` › `R-31 send a friend request`                      | accepted  |
-| R-32 | Accept or decline a request in Settings | `e2e/friends.spec.ts` › `R-32 accept or decline a request in Settings`    | accepted  |
-| R-33 | Remove a friend                         | `e2e/friends.spec.ts` › `R-33 remove a friend`                            | accepted  |
-| R-40 | Add a section                           | `e2e/sections.spec.ts` › `R-40 add a section`                             | accepted  |
-| R-41 | Rename a section                        | `e2e/sections.spec.ts` › `R-41 rename a section`                          | accepted  |
-| R-42 | Delete a section                        | `e2e/sections.spec.ts` › `R-42 delete a section`                          | accepted  |
-| R-43 | Collapse and expand sections            | `e2e/sections.spec.ts` › `R-43 collapse and expand sections`              | accepted  |
-| R-44 | Text block                              | `e2e/sections.spec.ts` › `R-44 text block`                                | accepted  |
-| R-45 | Image block                             | `e2e/sections.spec.ts` › `R-45 image block`                               | accepted  |
-| R-46 | Card reference                          | `e2e/sections.spec.ts` › `R-46 card reference`                            | accepted  |
-| R-47 | Decklist block                          | `e2e/sections.spec.ts` › `R-47 decklist block`                            | accepted  |
-| R-48 | Arrange blocks                          | `e2e/sections.spec.ts` › `R-48 arrange blocks`                            | accepted  |
-| R-49 | Autosave                                | `e2e/sections.spec.ts` › `R-49 autosave`                                  | accepted  |
-| R-50 | Record against every legal hero         | `e2e/record.spec.ts` › `R-50 record against every legal hero`             | accepted  |
-| R-51 | Latest list                             | `e2e/record.spec.ts` › `R-51 latest list`                                 | accepted  |
-| R-52 | Toggle to an older list                 | `e2e/record.spec.ts` › `R-52 toggle to an older list`                     | accepted  |
-| R-53 | Refresh results                         | `e2e/record.spec.ts` › `R-53 refresh results`                             | accepted  |
-| R-70 | Card images come from Card Vault        | `e2e/card-images.spec.ts` › `R-70 card images come from Card Vault`       | accepted  |
-| R-71 | An article looks like its hero          | `e2e/hero-pages.spec.ts` › `R-71 an article looks like its hero`          | accepted  |
+| ID   | Requirement                                     | E2E test                                                                         | Status    |
+| ---- | ----------------------------------------------- | -------------------------------------------------------------------------------- | --------- |
+| R-01 | Sign up with email and password                 | `e2e/accounts.spec.ts` › `R-01 sign up with email and password`                  | accepted  |
+| R-02 | Sign in with Google                             | none                                                                             | postponed |
+| R-03 | Usernames are unique                            | `e2e/accounts.spec.ts` › `R-03 usernames are unique`                             | accepted  |
+| R-04 | Reset a forgotten password                      | `e2e/accounts.spec.ts` › `R-04 reset a forgotten password`                       | accepted  |
+| R-05 | Signed-out visitors                             | `e2e/accounts.spec.ts` › `R-05 signed-out visitors`                              | accepted  |
+| R-10 | Create an article for a hero                    | `e2e/main-page.spec.ts` › `R-10 create an article for a hero`                    | accepted  |
+| R-11 | Reject a deck that does not fit                 | `e2e/main-page.spec.ts` › `R-11 reject a deck that does not fit`                 | accepted  |
+| R-12 | My articles                                     | `e2e/main-page.spec.ts` › `R-12 my articles`                                     | accepted  |
+| R-13 | Delete an article                               | `e2e/main-page.spec.ts` › `R-13 delete an article`                               | accepted  |
+| R-14 | Public articles                                 | `e2e/main-page.spec.ts` › `R-14 public articles`                                 | accepted  |
+| R-15 | Friends' articles                               | `e2e/main-page.spec.ts` › `R-15 friends' articles`                               | accepted  |
+| R-16 | Choose a hero from images                       | `e2e/main-page.spec.ts` › `R-16 choose a hero from images`                       | green     |
+| R-17 | An article without a deck                       | `e2e/record.spec.ts` › `R-17 an article without a deck`                          | accepted  |
+| R-18 | Choose the side of a two-sided hero             | `e2e/main-page.spec.ts` › `R-18 choose the side of a two-sided hero`             | accepted  |
+| R-19 | Switch between the lists                        | `e2e/main-page.spec.ts` › `R-19 switch between the lists`                        | accepted  |
+| R-20 | Change an article's visibility or title         | `e2e/visibility.spec.ts` › `R-20 change an article's visibility or title`        | accepted  |
+| R-21 | Public article                                  | `e2e/visibility.spec.ts` › `R-21 public article`                                 | accepted  |
+| R-22 | Private article                                 | `e2e/visibility.spec.ts` › `R-22 private article`                                | accepted  |
+| R-23 | Friends article                                 | `e2e/visibility.spec.ts` › `R-23 friends article`                                | accepted  |
+| R-24 | Readers cannot edit                             | `e2e/visibility.spec.ts` › `R-24 readers cannot edit`                            | accepted  |
+| R-30 | Profile page                                    | `e2e/friends.spec.ts` › `R-30 profile page`                                      | accepted  |
+| R-31 | Send a friend request                           | `e2e/friends.spec.ts` › `R-31 send a friend request`                             | accepted  |
+| R-32 | Accept or decline a request in Settings         | `e2e/friends.spec.ts` › `R-32 accept or decline a request in Settings`           | accepted  |
+| R-33 | Remove a friend                                 | `e2e/friends.spec.ts` › `R-33 remove a friend`                                   | accepted  |
+| R-40 | Add a section                                   | `e2e/sections.spec.ts` › `R-40 add a section`                                    | accepted  |
+| R-41 | Rename a section                                | `e2e/sections.spec.ts` › `R-41 rename a section`                                 | accepted  |
+| R-42 | Delete a section                                | `e2e/sections.spec.ts` › `R-42 delete a section`                                 | accepted  |
+| R-43 | Collapse and expand sections                    | `e2e/sections.spec.ts` › `R-43 collapse and expand sections`                     | accepted  |
+| R-44 | Text block                                      | `e2e/sections.spec.ts` › `R-44 text block`                                       | accepted  |
+| R-45 | Image block                                     | `e2e/sections.spec.ts` › `R-45 image block`                                      | accepted  |
+| R-46 | Card reference                                  | `e2e/sections.spec.ts` › `R-46 card reference`                                   | accepted  |
+| R-47 | Decklist block                                  | `e2e/sections.spec.ts` › `R-47 decklist block`                                   | accepted  |
+| R-48 | Arrange blocks                                  | `e2e/sections.spec.ts` › `R-48 arrange blocks`                                   | accepted  |
+| R-49 | Autosave                                        | `e2e/sections.spec.ts` › `R-49 autosave`                                         | accepted  |
+| R-50 | Record against every legal hero                 | `e2e/record.spec.ts` › `R-50 record against every legal hero`                    | green     |
+| R-51 | Latest list                                     | `e2e/record.spec.ts` › `R-51 latest list`                                        | accepted  |
+| R-52 | Toggle to an older list                         | `e2e/record.spec.ts` › `R-52 toggle to an older list`                            | accepted  |
+| R-53 | Refresh results                                 | `e2e/record.spec.ts` › `R-53 refresh results`                                    | accepted  |
+| R-70 | Card images come from Card Vault                | `e2e/card-images.spec.ts` › `R-70 card images come from Card Vault`              | accepted  |
+| R-71 | An article looks like its hero                  | `e2e/hero-pages.spec.ts` › `R-71 an article looks like its hero`                 | green     |
+| R-72 | One header on every page, with art on the lists | `e2e/main-page.spec.ts` › `R-72 one header on every page, with art on the lists` | green     |

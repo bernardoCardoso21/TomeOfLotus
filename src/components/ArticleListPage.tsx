@@ -1,41 +1,27 @@
 import type { ReactNode } from 'react';
-import Link from 'next/link';
-import { SiteHeader } from './SiteHeader';
-
-const lists = [
-  { url: '/', name: 'My Articles' },
-  { url: '/public', name: 'Public Articles' },
-  { url: '/friends', name: 'Friend Articles' },
-] as const;
+import { SiteHeader, type ListName } from './SiteHeader';
 
 export function ArticleListPage({
   viewer,
   open,
+  action,
   children,
 }: {
   viewer: { username: string };
-  open: (typeof lists)[number]['name'];
+  open: ListName;
+  action?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <>
-      <SiteHeader viewer={viewer} />
-      <nav className="tabs" aria-label="Articles">
-        {lists.map(({ url, name }) => (
-          <Link
-            key={url}
-            href={url}
-            aria-current={name === open ? 'page' : undefined}
-          >
-            {name}
-          </Link>
-        ))}
-      </nav>
+      <SiteHeader viewer={viewer} open={open} />
+      <div className="art-strip" />
       <main className="page article-lists">
         <section aria-labelledby="list-name">
           <h1 id="list-name" className="visually-hidden">
             {open}
           </h1>
+          {action && <div className="list-action">{action}</div>}
           {children}
         </section>
       </main>

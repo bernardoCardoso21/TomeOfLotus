@@ -1,6 +1,16 @@
-import { and, arrayContains, asc, eq, inArray, or, sql } from 'drizzle-orm';
+import {
+  and,
+  arrayContains,
+  asc,
+  eq,
+  inArray,
+  notInArray,
+  or,
+  sql,
+} from 'drizzle-orm';
 import { db, type Transaction } from '@/db/client';
 import { card, decklist, result, section } from '@/db/schema';
+import { notPlayable } from '@/lib/left-out-heroes';
 import { listIdsIn } from '@/lib/list-ids';
 import { isUuid } from '@/lib/uuid';
 import { getEditableArticle, type Viewer } from './access';
@@ -181,18 +191,22 @@ export async function getRecords(
         lists.map((list) => list.id),
       ),
     );
+  const isOpponent = and(
+    arrayContains(card.legalFormats, [article.format]),
+    notInArray(card.name, [...notPlayable]),
+  );
   const heroes = await db
     .select({
       id: card.id,
       name: card.name,
-      isLegal: sql<boolean>`${arrayContains(card.legalFormats, [article.format])}`,
+      isLegal: sql<boolean>`${isOpponent}`,
     })
     .from(card)
     .where(
       and(
         eq(card.isHero, true),
         or(
-          arrayContains(card.legalFormats, [article.format]),
+          isOpponent,
           inArray(
             card.id,
             games.map((game) => game.heroId),

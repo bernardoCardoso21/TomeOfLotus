@@ -86,6 +86,20 @@ describe('getRecords', () => {
     ]);
   });
 
+  test('lists a hero who is not playable only when there are games', async () => {
+    const { refresh, rows } = await setup();
+    const taipanis = 'Taipanis, Dracai of Judgement';
+    await makeHero(taipanis);
+    await makeHero('Zuul, Clubcaste');
+    expect(await rows()).toEqual([`${viserai} 0-0`, 'Zuul, Clubcaste 0-0']);
+    await refresh([{ opponentHero: taipanis, wins: 1, losses: 0 }]);
+    expect(await rows()).toEqual([
+      `${taipanis} 1-0`,
+      `${viserai} 0-0`,
+      'Zuul, Clubcaste 0-0',
+    ]);
+  });
+
   test('leaves out cards that are not heroes', async () => {
     const { rows } = await setup();
     await db.insert(card).values({

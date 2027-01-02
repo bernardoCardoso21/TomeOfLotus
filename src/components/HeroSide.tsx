@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import type { HeroArt } from '@/server/hero-art';
 import { CardImage } from './CardImage';
+import { HeroCredit } from './HeroCredit';
 
 export function HeroSide({
   hero,
@@ -25,12 +26,7 @@ export function HeroSide({
             width={art.width}
             height={art.height}
           />
-          {art.artist && (
-            <p className="hero-credit">
-              <span className="fab-logo" />
-              <span>Illustration by {art.artist}</span>
-            </p>
-          )}
+          <HeroCredit artist={art.artist} />
         </div>
       </div>
     );
